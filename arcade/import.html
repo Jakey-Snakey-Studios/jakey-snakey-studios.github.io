@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moving Your Saves</title>
+<style>html,body{margin:0;height:100%;background:#07060c;color:#e8eef2;font:600 16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}</style>
+</head><body><div id="m">Bringing your saved games over…</div>
+<script>
+(function(){
+  var h=location.hash.slice(1),p={};
+  h.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)p[kv.slice(0,i)]=kv.slice(i+1)});
+  var to=(p.to||'').replace(/[^a-z0-9-]/g,''),n=0;
+  try{
+    if(p.d){
+      var data=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(p.d)))));
+      for(var k in data){ if(localStorage.getItem(k)===null){ localStorage.setItem(k,data[k]); n++; } }
+    }
+  }catch(e){}
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  document.getElementById('m').textContent=n?('Moved '+n+' saved items. Loading…'):'Loading…';
+  setTimeout(function(){ location.replace('/'+(to?to+'/':'')+(p.q?decodeURIComponent(p.q):'')); },400);
+})();
+</script></body></html>
