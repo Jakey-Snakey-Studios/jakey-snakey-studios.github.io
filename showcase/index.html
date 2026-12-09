@@ -24,14 +24,13 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 #tap{position:absolute;inset:0;z-index:2}
 /* film-style vignette and scanlines over the demo */
 #fx{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%),linear-gradient(to top,rgba(0,0,0,.82) 0,rgba(0,0,0,.35) 22%,transparent 40%),linear-gradient(to bottom,rgba(0,0,0,.6) 0,transparent 16%)}
-#fx::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
 
 /* top bar */
 #top{position:absolute;z-index:5;transition:opacity .35s;top:calc(var(--st) + 12px);left:calc(var(--sl) + 18px);right:calc(var(--sr) + 18px);display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
 .brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
 .brand b{font-family:Monoton;font-weight:400;font-size:clamp(17px,2.4vw,26px);letter-spacing:.04em;color:#fff;text-shadow:0 0 8px var(--c),0 0 22px var(--c)}
 .brand span{font-size:clamp(10px,1.2vw,13px);letter-spacing:.32em;text-transform:uppercase;color:var(--dim)}
-.live{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#fff;padding:6px 11px;border:1px solid rgba(255,255,255,.18);background:rgba(5,6,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:3px}
+.live{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#fff;padding:6px 11px;border:1px solid rgba(255,255,255,.18);background:rgba(5,6,10,.78);border-radius:3px}
 .live i{width:7px;height:7px;border-radius:50%;background:#ff3352;box-shadow:0 0 10px #ff3352;animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.25}}
 
@@ -44,12 +43,25 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 #bar{height:3px;width:min(360px,52vw);background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden;margin-top:2px}
 #bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c),var(--c2));box-shadow:0 0 12px var(--c)}
 #ctl{display:flex;gap:8px;align-items:center;pointer-events:auto;grid-column:3;transition:opacity .35s,transform .35s}
-.b{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(5,6,10,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;height:46px;min-width:46px;border-radius:4px;display:grid;place-items:center;cursor:pointer;font:700 13px Sora,sans-serif;letter-spacing:.08em;transition:border-color .2s,background .2s,transform .1s}
+.b{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(5,6,10,.8);color:#fff;height:46px;min-width:46px;border-radius:4px;display:grid;place-items:center;cursor:pointer;font:700 13px Sora,sans-serif;letter-spacing:.08em;transition:border-color .2s,background .2s,transform .1s}
 .b:hover{border-color:var(--c)}.b:active{transform:scale(.96)}
 .b svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .b.play{padding:0 18px;background:var(--c);border-color:var(--c);color:#05060a;box-shadow:0 0 22px color-mix(in srgb,var(--c) 55%,transparent);text-transform:uppercase;white-space:nowrap}
 .b.play svg{stroke:#05060a;width:16px;height:16px;margin-right:8px}
 .b.play span{display:flex;align-items:center}
+
+/* attract captions: each move the demo shows, called out like an old arcade attract mode */
+#cap{position:absolute;z-index:5;left:50%;bottom:calc(var(--sb) + clamp(120px,24vh,200px));transform:translateX(-50%);text-align:center;pointer-events:none;width:min(90vw,720px)}
+#cap .k{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.42em;text-transform:uppercase;color:#05060a;background:var(--c);padding:4px 10px 4px 14px;margin-bottom:8px}
+#cap .t{font-family:Sora,sans-serif;font-weight:700;font-size:clamp(26px,5.2vw,56px);line-height:1;text-transform:uppercase;letter-spacing:.04em;color:#fff;text-shadow:0 0 18px var(--c),0 0 42px color-mix(in srgb,var(--c) 60%,transparent),0 3px 0 rgba(0,0,0,.6)}
+#cap .s{margin-top:8px;font-size:clamp(12px,1.5vw,16px);color:#e3eaf4;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+#cap{opacity:0;transition:opacity .25s}
+#cap.on{opacity:1;animation:capIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes capIn{0%{transform:translateX(-50%) scale(1.25);filter:brightness(2)}100%{transform:translateX(-50%) scale(1);filter:none}}
+#coin{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 18px);font-size:11px;font-weight:700;letter-spacing:.4em;text-transform:uppercase;color:#fff;text-shadow:0 0 10px var(--c);animation:coin 1.1s steps(1) infinite;pointer-events:none;white-space:nowrap}
+@keyframes coin{50%{opacity:0}}
+@media (max-width:900px){#coin{display:none}}
+@media (max-height:500px){#cap{bottom:calc(var(--sb) + 96px)}#cap .k{display:none}}
 
 /* game strip */
 #strip{position:absolute;z-index:5;right:calc(var(--sr) + 18px);top:calc(var(--st) + 58px);display:flex;flex-direction:column;gap:7px;transition:opacity .35s,transform .35s}
@@ -100,6 +112,9 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
     <div class="live"><i></i>Live Gameplay</div>
   </div>
 
+  <div id="cap"><div class="k">Attract Mode</div><div class="t"></div><div class="s"></div></div>
+  <div id="coin">Tap Play To Jump In</div>
+
   <div id="strip"></div>
 
   <div id="lower">
@@ -122,7 +137,7 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
   <div id="start"><div class="in">
     <h2>Jakey Snakey Studios</h2>
     <h1>Showcase</h1>
-    <p>Seven games, playing themselves. Each one runs live for 45 seconds, then the next one loads. Tap Play on any game to jump in.</p>
+    <p>Seven games in attract mode, like the old arcade cabinets: each one plays itself live and shows off every move, then the next one loads. Tap Play on any game to jump in.</p>
     <button class="b" id="go">Start The Show</button>
     <small>Demos play without sound</small>
   </div></div>
@@ -131,15 +146,15 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 'use strict';
 // The games, in show order. slug = the game's folder on the studio site. Each game supports #showcase (plays itself).
 const GAMES = [
-  {slug:'scrap-dome',     title:'Scrap Dome',     tag:'Car combat arena. Last car running wins.',          c:'#ff3b2b', c2:'#ffc21a'},
-  {slug:'nova-lanes',     title:'Void Ace',       tag:'Space combat and trading across the frontier.',     c:'#3fd0ff', c2:'#ffc24a'},
-  {slug:'slam-squad',     title:'Slam Squad',     tag:'2 on 2 arcade hoops. Dunks, blocks and hot streaks.',c:'#ff8a1a', c2:'#ffd84a'},
-  {slug:'storm-talon',    title:'Storm Talon',    tag:'Air strike shooter over land and sea.',             c:'#ffa62b', c2:'#e8f1ff'},
-  {slug:'major-invasion', title:'Major Invasion', tag:'Pop up, shoot, duck. Hold the street.',             c:'#3cffd2', c2:'#e8eef2'},
-  {slug:'crumple-zone',   title:'Crumple Zone',   tag:'Soft-body crash sandbox in an open city.',          c:'#ff3b2b', c2:'#ffffff'},
-  {slug:'wreck-rally',    title:'Wreck Rally',    tag:'Top-down combat racing. Guns, rockets and spikes.', c:'#ff3b2b', c2:'#ffffff'},
+  {slug:'scrap-dome',     run:50, title:'Scrap Dome',     tag:'Car combat arena. Last car running wins.',          c:'#ff3b2b', c2:'#ffc21a'},
+  {slug:'nova-lanes',     run:52, title:'Void Ace',       tag:'Space combat and trading across the frontier.',     c:'#3fd0ff', c2:'#ffc24a'},
+  {slug:'slam-squad',     run:45, title:'Slam Squad',     tag:'2 on 2 arcade hoops. Dunks, blocks and hot streaks.',c:'#ff8a1a', c2:'#ffd84a'},
+  {slug:'storm-talon',    run:62, title:'Storm Talon',    tag:'Air strike shooter over land and sea.',             c:'#ffa62b', c2:'#e8f1ff'},
+  {slug:'major-invasion', run:50, title:'Major Invasion', tag:'Pop up, shoot, duck. Hold the street.',             c:'#3cffd2', c2:'#e8eef2'},
+  {slug:'crumple-zone',   run:52, title:'Crumple Zone',   tag:'Soft-body crash sandbox in an open city.',          c:'#ff3b2b', c2:'#ffffff'},
+  {slug:'wreck-rally',    run:45, title:'Wreck Rally',    tag:'Top-down combat racing. Guns, rockets and spikes.', c:'#ff3b2b', c2:'#ffffff'},
 ];
-const RUN = 45;          // seconds of gameplay per game
+const RUN = 45;          // default seconds of gameplay per game (each game can set its own run)
 const MIN_LOAD = 2.5;    // keep the title card up at least this long
 const MAX_LOAD = 18;     // start the clock anyway after this long
 
@@ -166,6 +181,7 @@ function go(i) {
   history.replaceState(null, '', '#' + g.slug);
   // one game at a time: drop the old one completely so its 3D memory is freed
   if (frame) { try { frame.src = 'about:blank' } catch (e) {} frame.remove(); frame = null }
+  hideCap(); capQ = [];
   ready = false; t = 0; loadT = 0; $('bar').firstChild.style.width = '0';
   setTimeout(() => {
     if (cur !== i) return;
@@ -187,16 +203,23 @@ function tick(now) {
   requestAnimationFrame(tick);
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (cur < 0) return;
+  capTick(dt);
   if (!ready) {
     loadT += dt;
     if ((loadT > MIN_LOAD && isLive()) || loadT > MAX_LOAD) { ready = true; setTimeout(() => card.classList.add('off'), 900) }
     return;
   }
-  if (!paused) { t += dt; if (t >= RUN) { go(cur + 1); return } }
-  $('bar').firstChild.style.width = (t / RUN * 100) + '%';
+  const run = GAMES[cur].run || RUN;
+  if (!paused) { t += dt; if (t >= run) { go(cur + 1); return } }
+  $('bar').firstChild.style.width = (t / run * 100) + '%';
   idleT += dt; if (idleT > 4 && !paused) app.classList.add('idle');
 }
 
+// captions sent by the game in the frame (postMessage {jssCap:{t,s}}), queued so each gets its moment
+let capQ = [], capT = 0, capOn = false;
+addEventListener('message', e => { const d = e.data && e.data.jssCap; if (!d || !frame || e.source !== frame.contentWindow) return; capQ.push(d); if (capQ.length > 3) capQ.shift() });
+function hideCap() { $('cap').classList.remove('on'); capOn = false }
+function capTick(dt) { capT -= dt; if (capOn && capT <= 0) { hideCap(); capT = .35 } if (!capOn && capT <= 0 && capQ.length && ready) { const c = capQ.shift(), el = $('cap'); el.querySelector('.t').textContent = c.t; el.querySelector('.s').textContent = c.s || ''; void el.offsetWidth; el.classList.add('on'); capOn = true; capT = 2.9 } }
 function wake() { idleT = 0; app.classList.remove('idle') }
 function setPause(p) { paused = p; $('pIc').setAttribute('d', p ? 'M8 5l11 7-11 7z' : 'M9 5v14M15 5v14'); $('bPause').setAttribute('aria-label', p ? 'Resume' : 'Pause'); wake() }
 function playNow() { const g = GAMES[cur]; if (g) location.href = `../${g.slug}/` }
