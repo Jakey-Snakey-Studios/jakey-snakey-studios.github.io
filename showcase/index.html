@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05060a">
+<title>Game Showcase · Jakey Snakey Studios</title>
+<link rel="apple-touch-icon" href="../arcade/icon-180.png">
+<link rel="icon" href="../arcade/icon-192.png">
+<style>
+@font-face{font-family:'Monoton';font-weight:400;font-display:block;src:url(../arcade/fonts/monoton-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:400;font-display:swap;src:url(../arcade/fonts/sora-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:700;font-display:swap;src:url(../arcade/fonts/sora-latin-700-normal.woff2) format('woff2')}
+:root{--c:#3fd0ff;--c2:#ffffff;--ink:#e9f2ff;--dim:#8a97ad;--bg:#05060a;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-family:Sora,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;height:100dvh}
+#stage{position:absolute;inset:0;background:#000}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+/* tap layer: catches taps so they never reach the game */
+#tap{position:absolute;inset:0;z-index:2}
+/* film-style vignette and scanlines over the demo */
+#fx{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%),linear-gradient(to top,rgba(0,0,0,.82) 0,rgba(0,0,0,.35) 22%,transparent 40%),linear-gradient(to bottom,rgba(0,0,0,.6) 0,transparent 16%)}
+#fx::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+
+/* top bar */
+#top{position:absolute;z-index:5;transition:opacity .35s;top:calc(var(--st) + 12px);left:calc(var(--sl) + 18px);right:calc(var(--sr) + 18px);display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
+.brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.brand b{font-family:Monoton;font-weight:400;font-size:clamp(17px,2.4vw,26px);letter-spacing:.04em;color:#fff;text-shadow:0 0 8px var(--c),0 0 22px var(--c)}
+.brand span{font-size:clamp(10px,1.2vw,13px);letter-spacing:.32em;text-transform:uppercase;color:var(--dim)}
+.live{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#fff;padding:6px 11px;border:1px solid rgba(255,255,255,.18);background:rgba(5,6,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:3px}
+.live i{width:7px;height:7px;border-radius:50%;background:#ff3352;box-shadow:0 0 10px #ff3352;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* lower third */
+#lower{position:absolute;z-index:5;left:calc(var(--sl) + 18px);right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 14px);display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:18px;pointer-events:none}
+#info{display:flex;flex-direction:column;gap:8px;max-width:min(560px,62vw)}
+#num{font-size:11px;font-weight:700;letter-spacing:.3em;color:var(--c);text-transform:uppercase}
+#mq{height:clamp(44px,8.5vh,78px);width:auto;max-width:100%;aspect-ratio:4/1;object-fit:contain;object-position:left center;filter:drop-shadow(0 6px 18px rgba(0,0,0,.7))}
+#tag{font-size:clamp(13px,1.6vw,17px);color:#d5deea;letter-spacing:.01em}
+#bar{height:3px;width:min(360px,52vw);background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden;margin-top:2px}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c),var(--c2));box-shadow:0 0 12px var(--c)}
+#ctl{display:flex;gap:8px;align-items:center;pointer-events:auto;grid-column:3;transition:opacity .35s,transform .35s}
+.b{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(5,6,10,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;height:46px;min-width:46px;border-radius:4px;display:grid;place-items:center;cursor:pointer;font:700 13px Sora,sans-serif;letter-spacing:.08em;transition:border-color .2s,background .2s,transform .1s}
+.b:hover{border-color:var(--c)}.b:active{transform:scale(.96)}
+.b svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.b.play{padding:0 18px;background:var(--c);border-color:var(--c);color:#05060a;box-shadow:0 0 22px color-mix(in srgb,var(--c) 55%,transparent);text-transform:uppercase;white-space:nowrap}
+.b.play svg{stroke:#05060a;width:16px;height:16px;margin-right:8px}
+.b.play span{display:flex;align-items:center}
+
+/* game strip */
+#strip{position:absolute;z-index:5;right:calc(var(--sr) + 18px);top:calc(var(--st) + 58px);display:flex;flex-direction:column;gap:7px;transition:opacity .35s,transform .35s}
+.th{position:relative;width:96px;aspect-ratio:4/3;border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,.16);cursor:pointer;opacity:.55;transition:opacity .2s,border-color .2s,transform .2s;background:#111 center/cover}
+.th:hover{opacity:.9}
+.th.on{opacity:1;border-color:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent);transform:translateX(-6px)}
+.th span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:linear-gradient(transparent,rgba(0,0,0,.85));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idle #ctl,.idle #strip,.idle #top{opacity:0;pointer-events:none}
+.idle #strip{transform:translateX(12px)}
+
+/* loading card between games */
+#card{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#05060a;transition:opacity .6s;overflow:hidden}
+#card.off{opacity:0;pointer-events:none}
+#card .bg{position:absolute;inset:-30px;background:center/cover;filter:blur(18px) brightness(.38) saturate(1.2);transform:scale(1.05)}
+#card .grid{position:absolute;inset:0;background:linear-gradient(transparent 0 calc(100% - 1px),color-mix(in srgb,var(--c) 22%,transparent) 0) 0 0/100% 46px,linear-gradient(90deg,transparent 0 calc(100% - 1px),color-mix(in srgb,var(--c) 22%,transparent) 0) 0 0/46px 100%;mask-image:radial-gradient(70% 60% at 50% 55%,#000,transparent);-webkit-mask-image:radial-gradient(70% 60% at 50% 55%,#000,transparent)}
+#card .in{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px;text-align:center}
+#card img{width:min(640px,82vw);aspect-ratio:4/1;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.8))}
+#card .ld{font-size:11px;font-weight:700;letter-spacing:.36em;text-transform:uppercase;color:var(--dim)}
+#card .lb{width:min(300px,60vw);height:2px;background:rgba(255,255,255,.12);overflow:hidden;border-radius:2px}
+#card .lb i{display:block;height:100%;width:35%;background:var(--c);box-shadow:0 0 10px var(--c);animation:sweep 1.1s ease-in-out infinite}
+@keyframes sweep{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+
+/* first screen */
+#start{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:radial-gradient(80% 70% at 50% 40%,#0c1830 0,#05060a 70%);transition:opacity .5s}
+#start.off{opacity:0;pointer-events:none}
+#start .in{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px}
+#start h1{font-family:Monoton;font-weight:400;font-size:clamp(34px,7vw,74px);line-height:1;color:#fff;text-shadow:0 0 10px #3fd0ff,0 0 34px #3fd0ff,0 0 70px #1a6dff}
+#start h2{font-size:clamp(12px,1.6vw,15px);font-weight:700;letter-spacing:.42em;text-transform:uppercase;color:#ff3fae;text-shadow:0 0 12px #ff3fae}
+#start p{max-width:460px;color:#aab6c8;font-size:14px;line-height:1.55;margin-top:4px}
+#go{margin-top:12px;height:54px;padding:0 34px;font-size:15px;background:#3fd0ff;border-color:#3fd0ff;color:#05060a;text-transform:uppercase;letter-spacing:.16em;box-shadow:0 0 30px rgba(63,208,255,.45)}
+#start small{color:#5e6a7e;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+
+/* small screens */
+@media (max-height:500px){#strip{display:none}#mq{height:40px}#tag{font-size:12px}.b{height:40px;min-width:40px}#lower{bottom:calc(var(--sb) + 10px)}#top{top:calc(var(--st) + 8px)}}
+@media (max-width:700px){#strip{display:none}#lower{grid-template-columns:1fr;gap:12px}#ctl{grid-column:1}#info{max-width:100%}.live{display:none}}
+@media (prefers-reduced-motion:reduce){#card .lb i{animation:none;width:100%}.live i{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="tap"></div>
+  <div id="fx"></div>
+  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><img alt=""><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
+
+  <div id="top">
+    <div class="brand"><b>Jakey Snakey</b><span>Game Showcase</span></div>
+    <div class="live"><i></i>Live Gameplay</div>
+  </div>
+
+  <div id="strip"></div>
+
+  <div id="lower">
+    <div id="info">
+      <div id="num"></div>
+      <img id="mq" alt="">
+      <div id="tag"></div>
+      <div id="bar"><i></i></div>
+    </div>
+    <div></div>
+    <div id="ctl">
+      <button class="b" id="bPrev" aria-label="Previous Game"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="b" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="pIc" d="M9 5v14M15 5v14"/></svg></button>
+      <button class="b" id="bNext" aria-label="Next Game"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="b" id="bFull" aria-label="Full Screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="b play" id="bPlay"><span><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg><em id="playT" style="font-style:normal">Play</em></span></button>
+    </div>
+  </div>
+
+  <div id="start"><div class="in">
+    <h2>Jakey Snakey Studios</h2>
+    <h1>Showcase</h1>
+    <p>Seven games, playing themselves. Each one runs live for 45 seconds, then the next one loads. Tap Play on any game to jump in.</p>
+    <button class="b" id="go">Start The Show</button>
+    <small>Demos play without sound</small>
+  </div></div>
+</div>
+<script>
+'use strict';
+// The games, in show order. slug = the game's folder on the studio site. Each game supports #showcase (plays itself).
+const GAMES = [
+  {slug:'scrap-dome',     title:'Scrap Dome',     tag:'Car combat arena. Last car running wins.',          c:'#ff3b2b', c2:'#ffc21a'},
+  {slug:'nova-lanes',     title:'Void Ace',       tag:'Space combat and trading across the frontier.',     c:'#3fd0ff', c2:'#ffc24a'},
+  {slug:'slam-squad',     title:'Slam Squad',     tag:'2 on 2 arcade hoops. Dunks, blocks and hot streaks.',c:'#ff8a1a', c2:'#ffd84a'},
+  {slug:'storm-talon',    title:'Storm Talon',    tag:'Air strike shooter over land and sea.',             c:'#ffa62b', c2:'#e8f1ff'},
+  {slug:'major-invasion', title:'Major Invasion', tag:'Pop up, shoot, duck. Hold the street.',             c:'#3cffd2', c2:'#e8eef2'},
+  {slug:'crumple-zone',   title:'Crumple Zone',   tag:'Soft-body crash sandbox in an open city.',          c:'#ff3b2b', c2:'#ffffff'},
+  {slug:'wreck-rally',    title:'Wreck Rally',    tag:'Top-down combat racing. Guns, rockets and spikes.', c:'#ff3b2b', c2:'#ffffff'},
+];
+const RUN = 45;          // seconds of gameplay per game
+const MIN_LOAD = 2.5;    // keep the title card up at least this long
+const MAX_LOAD = 18;     // start the clock anyway after this long
+
+const $ = id => document.getElementById(id);
+const app = $('app'), stage = $('stage'), card = $('card');
+let cur = -1, frame = null, ready = false, t = 0, paused = false, loadT = 0, last = performance.now(), idleT = 0;
+
+// strip of games
+GAMES.forEach((g, i) => {
+  const d = document.createElement('div'); d.className = 'th'; d.style.backgroundImage = `url(../arcade/tex/scr-${g.slug}.webp)`;
+  d.innerHTML = `<span>${g.title}</span>`; d.onclick = e => { e.stopPropagation(); go(i); wake() }; $('strip').appendChild(d);
+});
+
+function go(i) {
+  i = (i + GAMES.length) % GAMES.length; cur = i; const g = GAMES[i];
+  document.documentElement.style.setProperty('--c', g.c); document.documentElement.style.setProperty('--c2', g.c2);
+  // title card while the next game boots
+  card.querySelector('.bg').style.backgroundImage = `url(../arcade/tex/scr-${g.slug}.webp)`;
+  card.querySelector('img').src = `../arcade/tex/mq-${g.slug}.webp`; card.classList.remove('off');
+  $('num').textContent = `Game ${i + 1} Of ${GAMES.length}`;
+  $('mq').src = `../arcade/tex/mq-${g.slug}.webp`; $('mq').alt = g.title; $('tag').textContent = g.tag;
+  $('playT').textContent = 'Play ' + g.title;
+  document.querySelectorAll('.th').forEach((el, k) => el.classList.toggle('on', k === i));
+  history.replaceState(null, '', '#' + g.slug);
+  // one game at a time: drop the old one completely so its 3D memory is freed
+  if (frame) { try { frame.src = 'about:blank' } catch (e) {} frame.remove(); frame = null }
+  ready = false; t = 0; loadT = 0; $('bar').firstChild.style.width = '0';
+  setTimeout(() => {
+    if (cur !== i) return;
+    frame = document.createElement('iframe');
+    frame.setAttribute('allow', 'autoplay; fullscreen; gamepad');
+    frame.setAttribute('tabindex', '-1');
+    frame.src = `../${g.slug}/#showcase`;
+    frame.onload = () => { if (cur === i) frame.dataset.loaded = '1' };
+    stage.appendChild(frame);
+  }, 250);
+}
+
+function isLive() {
+  if (!frame || !frame.dataset.loaded) return false;
+  try { return frame.contentDocument.documentElement.classList.contains('showcase') } catch (e) { return true }
+}
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (cur < 0) return;
+  if (!ready) {
+    loadT += dt;
+    if ((loadT > MIN_LOAD && isLive()) || loadT > MAX_LOAD) { ready = true; setTimeout(() => card.classList.add('off'), 900) }
+    return;
+  }
+  if (!paused) { t += dt; if (t >= RUN) { go(cur + 1); return } }
+  $('bar').firstChild.style.width = (t / RUN * 100) + '%';
+  idleT += dt; if (idleT > 4 && !paused) app.classList.add('idle');
+}
+
+function wake() { idleT = 0; app.classList.remove('idle') }
+function setPause(p) { paused = p; $('pIc').setAttribute('d', p ? 'M8 5l11 7-11 7z' : 'M9 5v14M15 5v14'); $('bPause').setAttribute('aria-label', p ? 'Resume' : 'Pause'); wake() }
+function playNow() { const g = GAMES[cur]; if (g) location.href = `../${g.slug}/` }
+function full() { const d = document, el = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el) }
+if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('bFull').style.display = 'none';
+
+$('bPrev').onclick = e => { e.stopPropagation(); go(cur - 1); wake() };
+$('bNext').onclick = e => { e.stopPropagation(); go(cur + 1); wake() };
+$('bPause').onclick = e => { e.stopPropagation(); setPause(!paused) };
+$('bFull').onclick = e => { e.stopPropagation(); full() };
+$('bPlay').onclick = e => { e.stopPropagation(); playNow() };
+$('tap').onclick = () => { if (app.classList.contains('idle')) wake(); else app.classList.add('idle') };
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake() });
+addEventListener('keydown', e => {
+  if ($('start').classList.contains('off') === false) { if (e.key === 'Enter' || e.key === ' ') begin(); return }
+  if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1);
+  else if (e.key === ' ') { e.preventDefault(); setPause(!paused) } else if (e.key === 'f' || e.key === 'F') full();
+  else if (e.key === 'Enter') playNow(); else return; wake();
+});
+
+function begin() {
+  $('start').classList.add('off');
+  const want = GAMES.findIndex(g => '#' + g.slug === location.hash);
+  go(want >= 0 ? want : 0); wake();
+}
+$('go').onclick = begin;
+// a direct link to one game (…/showcase/#slam-squad) skips the start screen
+if (GAMES.some(g => '#' + g.slug === location.hash)) begin();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
