@@ -91,7 +91,7 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 #start h1{font-family:Monoton;font-weight:400;font-size:clamp(34px,7vw,74px);line-height:1;color:#fff;text-shadow:0 0 10px #3fd0ff,0 0 34px #3fd0ff,0 0 70px #1a6dff}
 #start h2{font-size:clamp(12px,1.6vw,15px);font-weight:700;letter-spacing:.42em;text-transform:uppercase;color:#ff3fae;text-shadow:0 0 12px #ff3fae}
 #start p{max-width:460px;color:#aab6c8;font-size:14px;line-height:1.55;margin-top:4px}
-#go{margin-top:12px;height:54px;padding:0 34px;font-size:15px;background:#3fd0ff;border-color:#3fd0ff;color:#05060a;text-transform:uppercase;letter-spacing:.16em;box-shadow:0 0 30px rgba(63,208,255,.45)}
+#go{display:inline-flex;align-items:center;justify-content:center;margin-top:12px;height:54px;padding:0 34px;font-size:15px;background:#3fd0ff;border-color:#3fd0ff;color:#05060a;text-transform:uppercase;letter-spacing:.16em;box-shadow:0 0 30px rgba(63,208,255,.45)}
 #start small{color:#5e6a7e;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 
 /* small screens */
@@ -138,8 +138,8 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
     <h2>Jakey Snakey Studios</h2>
     <h1>Showcase</h1>
     <p>Seven games in attract mode, like the old arcade cabinets: each one plays itself live and shows off every move, then the next one loads. Tap Play on any game to jump in.</p>
-    <button class="b" id="go">Start The Show</button>
-    <small>Demos play without sound</small>
+    <button class="b" id="go"><svg viewBox="0 0 24 24" style="width:18px;height:18px;margin-right:10px;vertical-align:-3px"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Play</button>
+    <small>Nothing loads until you press Play · Demos play without sound</small>
   </div></div>
 </div>
 <script>
@@ -246,8 +246,8 @@ function begin() {
   go(want >= 0 ? want : 0); wake();
 }
 $('go').onclick = begin;
-// a direct link to one game (…/showcase/#slam-squad) skips the start screen
-if (GAMES.some(g => '#' + g.slug === location.hash)) begin();
+// nothing loads until Play is pressed; a link to one game (…/showcase/#slam-squad) just picks where the show starts
+{ const g = GAMES.find(g => '#' + g.slug === location.hash); if (g) $('go').lastChild.textContent = 'Play From ' + g.title }
 requestAnimationFrame(tick);
 </script>
 </body>
