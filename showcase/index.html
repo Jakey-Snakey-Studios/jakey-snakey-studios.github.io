@@ -63,6 +63,34 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 @media (max-width:900px){#coin{display:none}}
 @media (max-height:500px){#cap{bottom:calc(var(--sb) + 96px)}#cap .k{display:none}}
 
+
+/* ---- portrait: a card view to browse in, then turn sideways to watch ---- */
+#card .shot{display:none}
+#card .tg,#card .hint,#card .num{display:none}
+#rot{position:absolute;inset:0;z-index:8;display:none;place-items:center;background:radial-gradient(80% 60% at 50% 40%,#0c1830,#05060a 75%);text-align:center;padding:24px}
+#rot.on{display:grid}
+#rot .ph{width:70px;height:116px;border:4px solid #fff;border-radius:14px;margin:0 auto 26px;position:relative;box-shadow:0 0 24px var(--c);animation:turn 1.8s ease-in-out infinite}
+#rot .ph::after{content:'';position:absolute;left:50%;bottom:7px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:#fff}
+@keyframes turn{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
+#rot h3{font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 0 14px var(--c)}
+#rot p{margin-top:8px;color:#aab6c8;font-size:14px}
+#rot button{margin:22px auto 0;height:44px;padding:0 20px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+@media (orientation:portrait){
+ .carding #lower #info,.carding .live,.carding #bPause,.carding #bFull{display:none}
+ .carding #lower{grid-template-columns:1fr}
+ .carding #ctl{grid-column:1;display:grid;grid-template-columns:52px 1fr 52px;gap:10px;opacity:1!important;pointer-events:auto!important;transform:none!important}
+ .carding #bPrev{grid-column:1;grid-row:1}.carding #bNext{grid-column:3;grid-row:1}
+ .carding #bPlay{grid-column:2;grid-row:1;padding:0 10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3);box-shadow:none;font-size:11px}
+ .carding #bPlay svg{stroke:#fff;fill:#fff}
+ .carding #top{opacity:1!important}
+ #card .in{gap:16px;width:100%;max-width:440px}
+ #card img.mq{width:100%}
+ #card .shot{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 0 28px color-mix(in srgb,var(--c) 30%,transparent),0 12px 40px rgba(0,0,0,.6)}
+ #card .tg{display:block;color:#d5deea;font-size:15px;line-height:1.4;padding:0 6px}
+ #card .hint{display:block;color:#7f8ba0;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+ #card .num{display:block;font-size:11px;font-weight:700;letter-spacing:.3em;color:var(--c);text-transform:uppercase}
+}
+
 /* game strip */
 #strip{position:absolute;z-index:5;right:calc(var(--sr) + 18px);top:calc(var(--st) + 58px);display:flex;flex-direction:column;gap:7px;transition:opacity .35s,transform .35s}
 .th{position:relative;width:96px;aspect-ratio:4/3;border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,.16);cursor:pointer;opacity:.55;transition:opacity .2s,border-color .2s,transform .2s;background:#111 center/cover}
@@ -109,7 +137,8 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
   <div id="stage"></div>
   <div id="tap"></div>
   <div id="fx"></div>
-  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><img alt=""><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Play Demo</button><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
+  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><div class="num" id="cNum"></div><img class="mq" alt=""><img class="shot" alt=""><div class="tg" id="cTag"></div><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Play Demo</button><div class="hint">Best watched sideways</div><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
+  <div id="rot"><div><div class="ph"></div><h3>Turn Your Phone Sideways</h3><p id="rotP">The demo starts as soon as you do</p><button class="b" id="rotX">Back To Games</button></div></div>
 
   <div id="top">
     <div class="brand"><b>Jakey Snakey</b><span>Game Showcase</span></div>
@@ -177,7 +206,7 @@ function go(i) {
   document.documentElement.style.setProperty('--c', g.c); document.documentElement.style.setProperty('--c2', g.c2);
   // title card while the next game boots
   card.querySelector('.bg').style.backgroundImage = `url(../arcade/tex/scr-${g.slug}.webp)`;
-  card.querySelector('img').src = `../arcade/tex/mq-${g.slug}.webp`; card.classList.remove('off');
+  card.querySelector('img.mq').src = `../arcade/tex/mq-${g.slug}.webp`; card.querySelector('img.shot').src = `../arcade/tex/scr-${g.slug}.webp`; $('cNum').textContent = `Game ${i + 1} Of ${GAMES.length}`; $('cTag').textContent = g.tag; card.classList.remove('off'); app.classList.add('carding'); $('rot').classList.remove('on'); wantPlay = false;
   $('num').textContent = `Game ${i + 1} Of ${GAMES.length}`;
   $('mq').src = `../arcade/tex/mq-${g.slug}.webp`; $('mq').alt = g.title; $('tag').textContent = g.tag;
   $('playT').textContent = 'Play ' + g.title;
@@ -189,7 +218,11 @@ function go(i) {
   ready = false; playing = false; t = 0; loadT = 0; $('bar').firstChild.style.width = '0'; card.classList.remove('loading'); wake();
 }
 // the demo only loads when Play Demo is tapped
-function playDemo() { const i = cur, g = GAMES[i]; if (playing) return; playing = true; card.classList.add('loading'); loadT = 0;
+const portrait = () => innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches;
+let wantPlay = false;
+function playDemo() { const i = cur, g = GAMES[i]; if (playing) return;
+  if (portrait()) { wantPlay = true; $('rotP').textContent = 'The ' + g.title + ' demo starts as soon as you do'; $('rot').classList.add('on'); try { screen.orientation.lock('landscape').catch(() => {}) } catch (e) {} return }
+  wantPlay = false; $('rot').classList.remove('on'); app.classList.remove('carding'); playing = true; card.classList.add('loading'); loadT = 0;
   setTimeout(() => {
     if (cur !== i || !playing) return;
     frame = document.createElement('iframe');
@@ -255,6 +288,10 @@ function begin() {
 }
 $('go').onclick = begin;
 $('bDemo').onclick = e => { e.stopPropagation(); playDemo() };
+$('rotX').onclick = e => { e.stopPropagation(); go(cur) };
+// turning sideways starts the waiting demo; turning back upright mid-demo asks to turn again
+const onTurn = () => { if (wantPlay && !portrait()) playDemo(); else if (playing && portrait()) { $('rotP').textContent = 'Turn back to keep watching'; $('rot').classList.add('on') } else if (playing) $('rot').classList.remove('on') };
+addEventListener('resize', () => setTimeout(onTurn, 120)); try { screen.orientation.addEventListener('change', () => setTimeout(onTurn, 120)) } catch (e) {}
 // open straight on a game's card (the one in the link, or the first); nothing loads until Play Demo is tapped
 begin();
 requestAnimationFrame(tick);
