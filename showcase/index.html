@@ -200,6 +200,39 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 @media (max-height:500px){#strip{display:none}#mq{height:40px}#tag{font-size:12px}.b{height:40px;min-width:40px}#lower{bottom:calc(var(--sb) + 10px)}#top{top:calc(var(--st) + 8px)}}
 @media (max-width:700px){#strip{display:none}#lower{grid-template-columns:1fr;gap:12px}#ctl{grid-column:1}#info{max-width:100%}.live{display:none}}
 @media (prefers-reduced-motion:reduce){#card .lb i{animation:none;width:100%}.live i{animation:none}}
+
+/* ---- offline: save games to play with no connection ---- */
+#bOff{pointer-events:auto;height:34px;padding:0 12px;display:inline-flex;gap:7px;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+#bOff svg{width:16px;height:16px}
+#bOff b{font-weight:700;color:var(--c)}
+#top .rt{display:flex;align-items:center;gap:8px}
+@media (max-width:520px){.brand span{display:none}#top{right:calc(var(--sr) + 12px)}}
+body.offline .live{display:none}
+.th em{position:absolute;top:4px;right:4px;font-style:normal;font-size:8px;font-weight:700;letter-spacing:.1em;padding:2px 5px;border-radius:2px;background:#2bdc8a;color:#05060a;display:none}
+.th.sv em{display:block}
+body.offline .th:not(.sv){filter:grayscale(1) brightness(.6)}
+#card .ns{display:none;font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#ffb347}
+body.offline #card.nosave .ns{display:block}
+body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-events:none}
+#off{position:absolute;inset:0;z-index:10;display:none;background:rgba(3,4,8,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:auto;padding:calc(var(--st) + 18px) calc(var(--sr) + 18px) calc(var(--sb) + 18px) calc(var(--sl) + 18px)}
+#off.on{display:block}
+#off .w{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#off .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+#off h3{font-size:18px;letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 0 12px var(--c)}
+#off .st{font-size:12px;color:var(--dim);letter-spacing:.04em}
+#off .tip{font-size:12px;color:#ffcf7a;border:1px solid #ffcf7a55;background:#ffcf7a12;padding:8px 10px;border-radius:4px;display:none}
+#off .row{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:12px;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.03)}
+#off .row img{width:76px;aspect-ratio:4/3;object-fit:cover;border-radius:2px}
+#off .row .n{font-weight:700;font-size:14px;letter-spacing:.04em}
+#off .row .z{font-size:11px;color:var(--dim);margin-top:3px}
+#off .row .pg{height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;margin-top:6px;display:none}
+#off .row .pg i{display:block;height:100%;width:0;background:var(--c);box-shadow:0 0 8px var(--c)}
+#off .row.busy .pg{display:block}
+#off .row .b{height:38px;padding:0 14px;font-size:11px;text-transform:uppercase;white-space:nowrap}
+#off .row .b.sv{border-color:#2bdc8a;color:#2bdc8a}
+#off .ft{display:flex;gap:8px;margin-top:6px}
+#off .ft .b{flex:1;height:44px;font-size:12px;text-transform:uppercase}
+#off .ft .all{background:var(--c);border-color:var(--c);color:#05060a}
 </style>
 </head>
 <body>
@@ -207,13 +240,21 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
   <div id="stage"></div>
   <div id="tap"></div>
   <div id="fx"></div>
-  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><div class="num" id="cNum"></div><img class="mq" alt=""><img class="shot" alt=""><div class="tg" id="cTag"></div><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Play Demo</button><div class="hint" id="cHint">Best watched sideways</div><div class="swh"><i>‹</i>Swipe For More Games<i>›</i></div><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
+  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><div class="num" id="cNum"></div><img class="mq" alt=""><img class="shot" alt=""><div class="tg" id="cTag"></div><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Play Demo</button><div class="ns">Not Saved · Connect To Play</div><div class="hint" id="cHint">Best watched sideways</div><div class="swh"><i>‹</i>Swipe For More Games<i>›</i></div><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
   <div id="sweep"></div>
   <div id="rot"><div><div class="ph"></div><h3>Turn Your Phone Sideways</h3><p id="rotP">The demo starts as soon as you do</p><button class="b" id="rotX">Back To Games</button></div></div>
 
+  <div id="off"><div class="w">
+    <div class="hd"><h3>Play Offline</h3><button class="b" id="offX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="st" id="offSt"></div>
+    <div class="tip" id="offTip"></div>
+    <div id="offL"></div>
+    <div class="ft"><button class="b all" id="offAll">Save All</button></div>
+  </div></div>
+
   <div id="top">
     <div class="brand"><b>Jakey Snakey</b><span>Game Showcase</span></div>
-    <div class="live"><i></i>Live Gameplay</div>
+    <div class="rt"><div class="live"><i></i>Live Gameplay</div><button class="b" id="bOff" aria-label="Play Offline"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Offline <b id="offN"></b></button></div>
   </div>
 
   <div id="cap"><div class="k">Attract Mode</div><div class="t"></div><div class="s"></div></div>
@@ -269,7 +310,7 @@ let cur = -1, frame = null, ready = false, playing = false, t = 0, paused = fals
 // strip of games
 GAMES.forEach((g, i) => {
   const d = document.createElement('div'); d.className = 'th'; d.style.backgroundImage = `url(../arcade/tex/scr-${g.slug}.webp)`;
-  d.innerHTML = `<span>${g.title}</span>`; d.onclick = e => { e.stopPropagation(); if (i !== cur) go(i, i > cur ? 1 : -1); wake() }; $('strip').appendChild(d);
+  d.innerHTML = `<span>${g.title}</span><em>Offline</em>`; d.onclick = e => { e.stopPropagation(); if (i !== cur) go(i, i > cur ? 1 : -1); wake() }; $('strip').appendChild(d);
 });
 
 function go(i, dir) {
@@ -283,7 +324,7 @@ function go(i, dir) {
   $('mq').src = `../arcade/tex/mq-${g.slug}.webp`; $('mq').alt = g.title; $('tag').textContent = g.tag;
   $('playT').textContent = 'Play ' + g.title;
   document.querySelectorAll('.th').forEach((el, k) => el.classList.toggle('on', k === i));
-  history.replaceState(null, '', '#' + g.slug);
+  history.replaceState(null, '', '#' + g.slug); offMark();
   // warm the browser cache with this game's page while you read the card, so Play Demo starts sooner
   try { let pf = document.getElementById('pf'); if (!pf) { pf = document.createElement('link'); pf.id = 'pf'; pf.rel = 'prefetch'; document.head.appendChild(pf) } pf.href = `../${g.slug}/` } catch (e) {}
   // portrait games (Storm Talon) play in a column: fill the sides with the game's own art, dimmed, instead of black bars
@@ -296,7 +337,7 @@ function go(i, dir) {
 // the demo only loads when Play Demo is tapped
 const portrait = () => innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches && !(GAMES[cur] || {}).port;  /* Storm Talon plays upright, so it never asks to turn */
 let wantPlay = false;
-function playDemo() { const i = cur, g = GAMES[i]; if (playing) return;
+function playDemo() { const i = cur, g = GAMES[i]; if (playing) return; if (!navigator.onLine && !OFF.saved[g.slug]) { openOff(); return }
   if (portrait()) { wantPlay = true; $('rotP').textContent = 'The ' + g.title + ' demo starts as soon as you do'; $('rot').classList.add('on'); try { screen.orientation.lock('landscape').catch(() => {}) } catch (e) {} return }
   wantPlay = false; $('rot').classList.remove('on'); app.classList.remove('carding'); playing = true; card.classList.add('loading'); loadT = 0;
   setTimeout(() => {
@@ -340,7 +381,7 @@ function hideCap() { $('cap').classList.remove('on'); capOn = false }
 function capTick(dt) { capT -= dt; if (capOn && capT <= 0) { hideCap(); capT = .35 } if (!capOn && capT <= 0 && capQ.length && ready) { const c = capQ.shift(), el = $('cap'); el.querySelector('.t').textContent = c.t; el.querySelector('.s').textContent = c.s || ''; void el.offsetWidth; el.classList.add('on'); capOn = true; capT = 2.9 } }
 function wake() { idleT = 0; app.classList.remove('idle') }
 function setPause(p) { paused = p; $('pIc').setAttribute('d', p ? 'M8 5l11 7-11 7z' : 'M9 5v14M15 5v14'); $('bPause').setAttribute('aria-label', p ? 'Resume' : 'Pause'); wake() }
-function playNow() { const g = GAMES[cur]; if (g) location.href = `../${g.slug}/` }
+function playNow() { const g = GAMES[cur]; if (g && !navigator.onLine && !OFF.saved[g.slug]) { openOff(); return } if (g) location.href = `../${g.slug}/` }
 function full() { const d = document, el = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el) }
 if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('bFull').style.display = 'none';
 
@@ -399,6 +440,116 @@ function sweepIn(dir, g) {
   for (const n of [card, $('tap')]) { n.addEventListener('pointerdown', down); n.addEventListener('pointermove', move); n.addEventListener('pointerup', up); n.addEventListener('pointercancel', up) }
   card.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false } }, true);
 })();
+
+// ---- offline play ----
+// Save a game: every file in its GitHub repo (minus build sources) is copied into the cache jss-g-<slug>,
+// which /sw.js serves when there's no connection. Saved games re-sync on launch whenever we're online.
+const OFF = {
+  org: 'Jakey-Snakey-Studios',
+  skip: /^(app|src|tools)\/|(^|\/)\.|\.md$|codemagic\.yaml$|\.(py|sh|blend|psd|zip)$|(^|\/)package(-lock)?\.json$/,
+  // files a game borrows from another game's folder
+  deps: { 'scrap-dome': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'], 'major-invasion': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'] },
+  saved: {}, size: {}, busy: {}, trees: {}, prog: {}
+};
+const GP = 'jss-g-', mfKey = s => `/__jss/${s}.json`, hasCache = 'caches' in window && 'serviceWorker' in navigator;
+const mb = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+async function tree(repo) {
+  if (OFF.trees[repo]) return OFF.trees[repo];
+  const r = await fetch(window.JSS_TREE ? window.JSS_TREE(repo) : `https://api.github.com/repos/${OFF.org}/${repo}/git/trees/main?recursive=1`, { cache: 'no-store' });
+  if (!r.ok) throw new Error('list ' + r.status);
+  const j = await r.json(); return (OFF.trees[repo] = j.tree.filter(t => t.type === 'blob'));
+}
+async function fileList(slug) {
+  const out = [];
+  for (const t of await tree(slug)) if (!OFF.skip.test(t.path)) out.push({ p: `/${slug}/${t.path}`, sha: t.sha, n: t.size });
+  for (const d of OFF.deps[slug] || []) { const [repo, ...rest] = d.split('/'), pre = rest.join('/');
+    for (const t of await tree(repo)) if (t.path === pre || (pre.endsWith('/') && t.path.startsWith(pre))) out.push({ p: `/${repo}/${t.path}`, sha: t.sha, n: t.size }) }
+  return out;
+}
+async function readMf(slug) { try { if (!(await caches.has(GP + slug))) return null; const m = await (await caches.open(GP + slug)).match(mfKey(slug)); return m ? await m.json() : null } catch (e) { return null } }
+function tellSW() { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ jss: 'saved' }) } catch (e) {} }
+// files more than one game uses live once, in jss-shared
+const SHARED = ['/crumple-zone/assets/cars/', '/crumple-zone/assets/hdri/night.exr'], isShared = p => SHARED.some(x => x.endsWith('/') ? p.startsWith(x) : p === x);
+async function saveGame(slug) {
+  if (OFF.busy[slug] || !hasCache) return; OFF.busy[slug] = 1; offRender();
+  try {
+    try { navigator.storage && navigator.storage.persist && await navigator.storage.persist() } catch (e) {}
+    const list = await fileList(slug), c = await caches.open(GP + slug), sh = await caches.open('jss-shared'), old = (await readMf(slug)) || { files: {} };
+    const files = Object.assign({}, old.files), want = new Set(list.map(f => f.p));
+    const todo = list.filter(f => files[f.p] !== f.sha), total = todo.reduce((a, f) => a + f.n, 0) || 1; let done = 0, k = 0, fails = 0;
+    OFF.size[slug] = list.reduce((a, f) => a + f.n, 0);
+    const one = async f => {
+      const to = isShared(f.p) ? sh : c;
+      const have = await to.match(f.p); if (have && have.headers.get('x-sha') === f.sha) { files[f.p] = f.sha; done += f.n; return }
+      for (let tries = 0; tries < 3; tries++) {
+        try {
+          const r = await fetch(f.p, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+          const b = await r.blob(); if (b.size !== f.n) throw new Error('short');
+          const h = new Headers({ 'x-sha': f.sha }); for (const x of ['content-type', 'etag', 'last-modified']) { const v = r.headers.get(x); if (v) h.set(x === 'etag' ? 'x-etag' : x, v) }
+          await to.put(f.p, new Response(b, { headers: h }));
+          if (f.p.endsWith('/index.html')) await to.put(f.p.slice(0, -10), new Response(b, { headers: h }));
+          files[f.p] = f.sha; done += f.n; OFF.prog[slug] = done / total; offProg(slug);
+          if (++k % 25 === 0) await c.put(mfKey(slug), new Response(JSON.stringify({ complete: !!old.complete, size: OFF.size[slug], files })));
+          return;
+        } catch (e) { await new Promise(r => setTimeout(r, 800 * (tries + 1))) }
+      }
+      fails++;
+    };
+    const q = todo.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) await one(q.shift()) }));
+    for (const p of Object.keys(files)) if (!want.has(p)) { delete files[p]; if (!isShared(p)) { await c.delete(p); if (p.endsWith('/index.html')) await c.delete(p.slice(0, -10)) } }
+    const complete = fails === 0 || !!old.complete;
+    await c.put(mfKey(slug), new Response(JSON.stringify({ complete, size: OFF.size[slug], files, at: Date.now() })));
+    if (fails === 0) { OFF.saved[slug] = 1; localStorage.setItem('jssSync_' + slug, Date.now()) }
+    tellSW();
+  } catch (e) { console.warn('save', slug, e) }
+  OFF.busy[slug] = 0; OFF.prog[slug] = 0; offRender(); offMark();
+}
+async function dropGame(slug) {
+  await caches.delete(GP + slug); delete OFF.saved[slug]; tellSW(); offRender(); offMark();
+  // shared files nobody else needs go too
+  try { const keep = new Set(); for (const g of GAMES) { const m = await readMf(g.slug); if (m) Object.keys(m.files).forEach(p => keep.add(p)) }
+    const sh = await caches.open('jss-shared'); for (const r of await sh.keys()) if (!keep.has(new URL(r.url).pathname)) await sh.delete(r) } catch (e) {}
+}
+async function offLoad() {
+  if (!hasCache) return;
+  for (const g of GAMES) { const m = await readMf(g.slug); if (m && m.complete) OFF.saved[g.slug] = 1; if (m) OFF.size[g.slug] = m.size }
+  offRender(); offMark();
+  if (navigator.onLine) {   // keep saved games current (each checked at most every 20 minutes)
+    for (const g of GAMES) if (OFF.saved[g.slug] && Date.now() - (+localStorage.getItem('jssSync_' + g.slug) || 0) > 12e5) await saveGame(g.slug);
+    for (const g of GAMES) if (!OFF.size[g.slug]) fileList(g.slug).then(l => { OFF.size[g.slug] = l.reduce((a, f) => a + f.n, 0); offRender() }).catch(() => {});
+  }
+}
+function offProg(slug) { const r = document.querySelector(`#off .row[data-s="${slug}"] .pg i`); if (r) r.style.width = Math.round((OFF.prog[slug] || 0) * 100) + '%'; const z = document.querySelector(`#off .row[data-s="${slug}"] .z`); if (z) z.textContent = 'Saving ' + Math.round((OFF.prog[slug] || 0) * 100) + '%' }
+function offRender() {
+  const n = GAMES.filter(g => OFF.saved[g.slug]).length; $('offN').textContent = n ? n + '/' + GAMES.length : '';
+  document.querySelectorAll('.th').forEach((el, i) => el.classList.toggle('sv', !!OFF.saved[GAMES[i].slug]));
+  if (!$('off').classList.contains('on')) return;
+  const on = navigator.onLine;
+  $('offL').innerHTML = GAMES.map(g => { const s = g.slug, sv = OFF.saved[s], busy = OFF.busy[s];
+    const z = busy ? 'Saving ' + Math.round((OFF.prog[s] || 0) * 100) + '%' : sv ? 'Saved · ' + mb(OFF.size[s] || 0) : OFF.size[s] ? mb(OFF.size[s]) : on ? '' : 'Needs A Connection';
+    const btn = busy ? '' : sv ? `<button class="b sv" data-x="${s}">Remove</button>` : on ? `<button class="b" data-v="${s}">Save</button>` : '';
+    return `<div class="row${busy ? ' busy' : ''}" data-s="${s}"><img src="../arcade/tex/scr-${s}.webp" alt=""><div><div class="n">${g.title}</div><div class="z">${z}</div><div class="pg"><i style="width:${Math.round((OFF.prog[s] || 0) * 100)}%"></i></div></div>${btn}</div>` }).join('');
+  $('offAll').style.display = on && GAMES.some(g => !OFF.saved[g.slug] && !OFF.busy[g.slug]) ? '' : 'none';
+  $('offSt').textContent = !hasCache ? 'This browser can\'t save games.' : on ? 'Saved games play with no internet.' : 'You\'re offline. Saved games still play.';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const home = navigator.standalone === true || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches;
+  const tip = $('offTip'); tip.style.display = ios && !home ? 'block' : 'none';
+  tip.textContent = 'Tip: Share → Add To Home Screen, open Jakey Snakey from there, then save games. Home Screen games keep their saves.';
+  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e.usage > 5e6) $('offSt').textContent += ` Using ${mb(e.usage)}.` }).catch(() => {});
+}
+function offMark() {
+  document.body.classList.toggle('offline', !navigator.onLine);
+  const g = GAMES[cur]; if (!g) return; const ns = !OFF.saved[g.slug];
+  card.classList.toggle('nosave', ns); app.classList.toggle('nosv', ns);
+}
+function openOff() { $('off').classList.add('on'); offRender() }
+$('bOff').onclick = e => { e.stopPropagation(); openOff() };
+$('offX').onclick = e => { e.stopPropagation(); $('off').classList.remove('on') };
+$('off').addEventListener('click', e => { e.stopPropagation(); const v = e.target.closest('[data-v]'), x = e.target.closest('[data-x]');
+  if (v) saveGame(v.dataset.v); if (x) dropGame(x.dataset.x); });
+$('offAll').onclick = async e => { e.stopPropagation(); for (const g of GAMES) if (!OFF.saved[g.slug]) await saveGame(g.slug) };
+addEventListener('online', () => { offMark(); offRender() }); addEventListener('offline', () => { offMark(); offRender() });
+if (hasCache) navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(() => navigator.serviceWorker.ready).then(offLoad).catch(e => console.warn('sw', e));
 
 function begin() {
   $('start').classList.add('off');
