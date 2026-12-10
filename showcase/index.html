@@ -260,7 +260,7 @@ const GAMES = [
 ];
 const RUN = 45;          // default seconds of gameplay per game (each game can set its own run)
 const MIN_LOAD = 2.5;    // keep the title card up at least this long
-const MAX_LOAD = 18;     // start the clock anyway after this long
+const MAX_LOAD = 30;     // start the clock anyway after this long
 
 const $ = id => document.getElementById(id);
 const app = $('app'), stage = $('stage'), card = $('card');
@@ -284,6 +284,10 @@ function go(i, dir) {
   $('playT').textContent = 'Play ' + g.title;
   document.querySelectorAll('.th').forEach((el, k) => el.classList.toggle('on', k === i));
   history.replaceState(null, '', '#' + g.slug);
+  // warm the browser cache with this game's page while you read the card, so Play Demo starts sooner
+  try { let pf = document.getElementById('pf'); if (!pf) { pf = document.createElement('link'); pf.id = 'pf'; pf.rel = 'prefetch'; document.head.appendChild(pf) } pf.href = `../${g.slug}/` } catch (e) {}
+  // portrait games (Storm Talon) play in a column: fill the sides with the game's own art, dimmed, instead of black bars
+  stage.style.background = g.port ? `linear-gradient(#05060ad0,#05060ad0), center/cover url(../arcade/tex/scr-${g.slug}.webp)` : '#000';
   // one game at a time: drop the old one completely so its 3D memory is freed
   if (frame) { try { frame.src = 'about:blank' } catch (e) {} frame.remove(); frame = null }
   hideCap(); capQ = [];
@@ -301,6 +305,7 @@ function playDemo() { const i = cur, g = GAMES[i]; if (playing) return;
     frame.setAttribute('allow', 'autoplay; fullscreen; gamepad');
     frame.setAttribute('tabindex', '-1');
     frame.src = `../${g.slug}/#showcase`;
+    if (g.port && innerWidth > innerHeight) Object.assign(frame.style, {width: Math.round(innerHeight * .62) + 'px', left: '50%', right: 'auto', transform: 'translateX(-50%)', boxShadow: '0 0 60px #000'});   // an upright game plays in its own column over its dimmed art
     frame.onload = () => { if (cur === i) frame.dataset.loaded = '1' };
     stage.appendChild(frame);
   }, 250);
@@ -308,7 +313,7 @@ function playDemo() { const i = cur, g = GAMES[i]; if (playing) return;
 
 function isLive() {
   if (!frame || !frame.dataset.loaded) return false;
-  try { return frame.contentDocument.documentElement.classList.contains('showcase') } catch (e) { return true }
+  try { const cl = frame.contentDocument.documentElement.classList; return cl.contains('showcase') && !cl.contains('sc-wait') } catch (e) { return true }   /* sc-wait: the game is still setting up its demo */
 }
 
 function tick(now) {
