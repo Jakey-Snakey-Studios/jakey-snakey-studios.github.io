@@ -232,6 +232,9 @@ body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-even
 #off .row .b.sv{border-color:#2bdc8a;color:#2bdc8a}
 #off .ft{display:flex;gap:8px;margin-top:6px}
 #off .ft .b{flex:1;height:44px;font-size:12px;text-transform:uppercase}
+#off .ft .warn{border-color:#ff6b6b;color:#ff6b6b}
+#off .ft .warn.sure{background:#ff6b6b;color:#05060a}
+#off .ft .b:disabled{opacity:.5}
 #off .ft .all{background:var(--c);border-color:var(--c);color:#05060a}
 </style>
 </head>
@@ -249,7 +252,7 @@ body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-even
     <div class="st" id="offSt"></div>
     <div class="tip" id="offTip"></div>
     <div id="offL"></div>
-    <div class="ft"><button class="b all" id="offAll">Save All</button></div>
+    <div class="ft"><button class="b all" id="offAll">Save All</button></div><div class="ft"><button class="b" id="offUpd">Update Now</button><button class="b warn" id="offClr">Clear Downloads</button></div><div class="st" id="offMsg"></div>
   </div></div>
 
   <div id="top">
@@ -548,7 +551,34 @@ $('offX').onclick = e => { e.stopPropagation(); $('off').classList.remove('on') 
 $('off').addEventListener('click', e => { e.stopPropagation(); const v = e.target.closest('[data-v]'), x = e.target.closest('[data-x]');
   if (v) saveGame(v.dataset.v); if (x) dropGame(x.dataset.x); });
 $('offAll').onclick = async e => { e.stopPropagation(); for (const g of GAMES) if (!OFF.saved[g.slug]) await saveGame(g.slug) };
+// Update Now: ask the service worker for a new version, drop the cached gallery, refresh saved games, reload
+$('offUpd').onclick = async e => { e.stopPropagation(); const b = $('offUpd'), m = $('offMsg');
+  if (!navigator.onLine) { m.textContent = 'Connect to the internet to update.'; return }
+  b.disabled = true; b.textContent = 'Updating…';
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration('/'); if (reg) await reg.update().catch(() => {});
+    if (hasCache) for (const k of await caches.keys()) if (k.startsWith('jss-shell')) await caches.delete(k);
+    for (const g of GAMES) if (OFF.saved[g.slug]) { m.textContent = 'Updating ' + g.title + '…'; localStorage.removeItem('jssSync_' + g.slug); await saveGame(g.slug) }
+    m.textContent = 'Up to date. Reloading…';
+  } catch (err) { console.warn('update', err) }
+  setTimeout(() => { const u = new URL(location.href); u.searchParams.set('u', Date.now()); location.replace(u.pathname + u.search + location.hash) }, 400);
+};
+// Clear Downloads: tap twice to confirm; removes every saved game file (game progress stays)
+let clrT = 0;
+$('offClr').onclick = async e => { e.stopPropagation(); const b = $('offClr'), m = $('offMsg');
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap Again To Confirm'; clearTimeout(clrT); clrT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Clear Downloads' }, 3000); return }
+  clearTimeout(clrT); b.disabled = true; b.textContent = 'Clearing…';
+  try {
+    if (hasCache) for (const k of await caches.keys()) if (k.startsWith(GP) || k === 'jss-shared') await caches.delete(k);
+    Object.keys(localStorage).filter(k => k.startsWith('jssSync_')).forEach(k => localStorage.removeItem(k));
+    OFF.saved = {}; OFF.prog = {}; tellSW();
+    let left = ''; try { const est = navigator.storage && await navigator.storage.estimate(); if (est) left = ` Now using ${mb(est.usage)}.` } catch (x) {}
+    m.textContent = 'All downloaded games removed. Your game progress is kept.' + left;
+  } catch (err) { m.textContent = 'Could not clear everything. Try again.'; console.warn('clear', err) }
+  b.classList.remove('sure'); b.disabled = false; b.textContent = 'Clear Downloads'; offRender(); offMark();
+};
 addEventListener('online', () => { offMark(); offRender() }); addEventListener('offline', () => { offMark(); offRender() });
+try { const u0 = new URL(location.href); if (u0.searchParams.has('u')) { u0.searchParams.delete('u'); history.replaceState(null, '', u0.pathname + u0.search + u0.hash) } } catch (e) {}
 if (hasCache) navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(() => navigator.serviceWorker.ready).then(offLoad).catch(e => console.warn('sw', e));
 
 function begin() {
