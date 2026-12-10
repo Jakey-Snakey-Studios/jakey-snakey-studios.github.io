@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Goth Duck · Drawing To 3D</title>
+<style>
+@font-face{font-family:Sora;src:url(../../arcade/fonts/sora-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Sora;src:url(../../arcade/fonts/sora-latin-700-normal.woff2) format('woff2');font-weight:700}
+html,body{margin:0;height:100%;background:#0b0a10;color:#eee;font-family:Sora,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+#hd{position:fixed;left:calc(env(safe-area-inset-left) + 18px);top:calc(env(safe-area-inset-top) + 14px);pointer-events:none}
+#hd h1{margin:0;font-size:26px;letter-spacing:.04em}
+#hd p{margin:4px 0 0;font-size:13px;color:#a9a3b8}
+#bar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 12px}
+.b{font:700 13px Sora,sans-serif;height:46px;padding:0 18px;border-radius:6px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.b.on{background:#ff7a1a;border-color:#ff7a1a;color:#120a04}
+a.b{display:inline-flex;align-items:center;text-decoration:none}
+#tip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 72px);text-align:center;font-size:13px;color:#8d879c;pointer-events:none;transition:opacity .6s}
+#ld{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;color:#8d879c}
+</style>
+<script type="importmap">{"imports":{"three":"../../arcade/lib/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="ld">Loading The Duck…</div>
+<div id="hd"><h1>Goth Duck</h1><p>Her Drawing, Turned Into 3D</p></div>
+<div id="tip">Drag To Turn · Pinch To Zoom</div>
+<div id="bar">
+  <button class="b on" id="bWalk">Waddle</button>
+  <button class="b" id="bFlip">Turn Around</button>
+  <button class="b" id="bPaper">See The Drawing</button>
+  <a class="b" href="duck.glb" download="goth-duck.glb">Download 3D File</a>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../../arcade/lib/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from '../../arcade/lib/jsm/environments/RoomEnvironment.js';
+
+const R = new THREE.WebGLRenderer({ antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+document.body.prepend(R.domElement);
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x0b0a10);
+S.fog = new THREE.Fog(0x0b0a10, 7, 16);
+const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+S.environmentIntensity = .55;
+const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, .1, 50);
+
+const key = new THREE.DirectionalLight(0xfff1e0, 2.2); key.position.set(2.5, 5, 4); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: .5, far: 15 }); key.shadow.radius = 6; key.shadow.bias = -.0005;
+S.add(key, new THREE.HemisphereLight(0xb9b4ff, 0x2a1a10, .5));
+const rim = new THREE.DirectionalLight(0xff8a3a, 1.4); rim.position.set(-3, 2.5, -3); S.add(rim);
+
+// floor: dark stage with a soft glow under the duck
+const fc = document.createElement('canvas'); fc.width = fc.height = 256; const g = fc.getContext('2d');
+const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, '#3a2a44'); gr.addColorStop(.55, '#1a1520'); gr.addColorStop(1, '#0b0a10');
+g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(fc), roughness: .9 }));
+floor.material.map.colorSpace = THREE.SRGBColorSpace;
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+
+const rig = new THREE.Group(); S.add(rig);
+let duck, body, legL, legR, flat;
+new GLTFLoader().load('duck.glb', gl => {
+  duck = gl.scene; rig.add(duck);
+  duck.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.side = THREE.FrontSide; o.material.alphaTest = .5; o.material.roughness = .7 } });
+  body = duck.getObjectByName('body'); legL = duck.getObjectByName('legL'); legR = duck.getObjectByName('legR');
+  // a flat copy of the drawing for "See The Drawing"
+  const m = body.material.map;
+  const asp = m.image.width / m.image.height, box = new THREE.Box3().setFromObject(duck), h = box.max.y - box.min.y;
+  flat = new THREE.Mesh(new THREE.PlaneGeometry(h * asp, h), new THREE.MeshBasicMaterial({ map: m, transparent: true, alphaTest: .5, side: THREE.DoubleSide }));
+  flat.position.set((box.min.x + box.max.x) / 2, box.min.y + h / 2 + .02, 0); flat.visible = false; S.add(flat);
+  document.getElementById('ld').remove();
+}, undefined, e => { document.getElementById('ld').textContent = 'Could Not Load The Duck' });
+
+// camera orbit: drag to turn, pinch or wheel to zoom (never spins on its own)
+let yaw = .35, pitch = .12, dist = 4.8, tYaw = yaw, tPitch = pitch, tDist = dist;
+const pts = new Map(); let pinch0 = 0, dist0 = 0;
+const cv = R.domElement;
+cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId); hideTip() });
+cv.addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  if (pts.size === 1) { tYaw -= (e.clientX - p.x) * .008; tPitch = Math.max(-.15, Math.min(.9, tPitch + (e.clientY - p.y) * .005)) }
+  p.x = e.clientX; p.y = e.clientY;
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (!pinch0) { pinch0 = d; dist0 = tDist } tDist = Math.max(3, Math.min(10, dist0 * pinch0 / d)) }
+});
+const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0 };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { tDist = Math.max(3, Math.min(10, tDist * (1 + e.deltaY * .001))); e.preventDefault() }, { passive: false });
+let tipT = setTimeout(hideTip, 6000); function hideTip() { document.getElementById('tip').style.opacity = 0; clearTimeout(tipT) }
+
+let walk = true, face = 0, tFace = 0, paper = false, t = 0;
+const bW = document.getElementById('bWalk'), bP = document.getElementById('bPaper');
+bW.onclick = () => { walk = !walk; bW.classList.toggle('on', walk) };
+document.getElementById('bFlip').onclick = () => { tFace += Math.PI };
+bP.onclick = () => { paper = !paper; bP.classList.toggle('on', paper); bP.textContent = paper ? 'See The 3D Duck' : 'See The Drawing' };
+
+function fit() { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight) }
+addEventListener('resize', fit);
+let last = performance.now(), amt = 1;
+R.setAnimationLoop(now => {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const k = 1 - Math.exp(-dt * 8);
+  yaw += (tYaw - yaw) * k; pitch += (tPitch - pitch) * k; dist += (tDist - dist) * k; face += (tFace - face) * (1 - Math.exp(-dt * 5));
+  const portrait = innerHeight > innerWidth, d = dist * (portrait ? 1.45 : 1), ty = 1.05;
+  cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, ty + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(0, ty, 0);
+  if (duck) {
+    amt += ((walk ? 1 : 0) - amt) * (1 - Math.exp(-dt * 4));
+    if (walk || amt > .01) t += dt * 5.2;
+    const s = Math.sin(t), c = Math.cos(t);
+    rig.rotation.y = face;
+    body.rotation.z = s * .09 * amt;             // waddle side to side
+    body.position.y = Math.abs(c) * .05 * amt;   // bob on each step
+    body.rotation.x = -.03 * amt;
+    legL.rotation.x = s * .38 * amt; legR.rotation.x = -s * .38 * amt;
+    legL.position.y = .373 + Math.max(0, s) * .04 * amt; legR.position.y = .373 + Math.max(0, -s) * .04 * amt;
+    duck.visible = !paper; flat.visible = paper; if (paper) flat.rotation.y = face;
+  }
+  R.render(S, cam);
+});
+fit();
+</script>
+</body>
+</html>
