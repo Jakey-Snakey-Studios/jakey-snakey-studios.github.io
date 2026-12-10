@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Control Kit · Style Frame</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;background:#07080c;color:#e9eef6;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:28px 20px 8px;max-width:1180px;margin:0 auto}
+h1{margin:0;font-size:26px;letter-spacing:.02em}
+header p{margin:6px 0 0;color:#97a3b6;max-width:760px}
+main{max-width:1180px;margin:0 auto;padding:8px 20px 60px;display:grid;gap:34px}
+section h2{margin:0 0 4px;font-size:19px}
+section .sub{margin:0 0 12px;color:#97a3b6;font-size:14px}
+.fr{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#000;box-shadow:0 10px 40px #0008}
+.fr.port{aspect-ratio:9/16;max-width:420px}
+.fr>img{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);object-fit:cover;filter:blur(3px) brightness(.5) saturate(1.1)}
+.stage{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0}
+.fr.port .stage{width:540px;height:960px}
+.stage .jssc-st{position:absolute;left:46px;bottom:40px}
+.stage .jssc-b{position:absolute}
+.stage .jssc-b:active,.stage .jssc-b.down{transform:translate(-50%,-50%) scale(.92)!important}
+.tag{position:absolute;left:18px;top:14px;font:600 12px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:#0009;padding:6px 10px;border-radius:4px}
+.drag{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);width:120px;height:120px;border-radius:50%;border:2px dashed #ffb00088;display:grid;place-items:center;color:#ffc640;font:400 11px Audiowide,system-ui;text-align:center}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#7c879a;font-size:12.5px}
+</style></head><body>
+<header><h1>Jakey Snakey Control Kit · Style Frame</h1>
+<p>One set of touch controls for every game, styled to match each one. Tap the buttons to feel the press. Cooldowns sweep and the stick moves on their own. Icons come from game-icons.net.</p></header>
+<main id="m"></main>
+<footer>Icons: game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0. Backdrops are each game's own screenshots, blurred.</footer>
+<script src="../jss-ctl.js"></script>
+<script>
+const SETS = [
+ { g:'nova-lanes', theme:'void', name:'Void Ace', sub:'Cut-corner glass panels with cyan edge light. Missile is the gold hero button.', b:[['Missile','missile','xl',{pri:1,n:'2'}],['Boost','turbo','l'],['Evade','evade','m'],['Brake','brake','m'],['Repair','repair','m',{n:'✓'}],['Cruise','cruise','s'],['Target','target','s']] },
+ { g:'scrap-dome', theme:'scrap', name:'Scrap Dome', sub:'Riveted steel plates. Fire carries the hazard stripe, Boost is gold.', b:[['Fire','guns','xl',{pri:1}],['Boost','turbo','l',{alt:1}],['Special','special','m',{n:'GO'}],['Rear','rear','m'],['Blast','blast','m'],['E-Brake','drift','s']] },
+ { g:'wreck-rally', theme:'wreck', name:'Wreck Rally', sub:'Bold arcade tiles with thick white outlines, like the logo.', b:[['Fire','guns','xl',{pri:1}],['Turbo','turbo','l',{alt:1}],['Special','special','m'],['Rear','rear','m'],['Mine','mine','m',{n:'3'}],['Blast','blast','m'],['Drift','drift','s']] },
+ { g:'crumple-zone', theme:'crumple', name:'Crumple Zone', sub:'Ribbed rubber pedals on alloy frames, dashboard switches with orange LEDs.', b:[['Gas',null,'xl',{pri:1,pedal:1}],['Brake',null,'l',{pedal:1}],['E-Brake','drift','m'],['Camera','camera','s'],['Horn','horn','s'],['Slow Mo','slowmo','s']] },
+ { g:'slam-squad', theme:'slam', name:'Slam Squad', sub:'Shoot is a real basketball. Court-purple plates with orange trim.', b:[['Shoot',null,'xl',{pri:1}],['Pass','pass','l'],['Turbo','sprint','m'],['Steal','steal','m']] },
+ { g:'major-invasion', theme:'major', name:'Major Invasion', sub:'Army stencil dog tags in olive drab, teal for the trigger.', b:[['Fire','gun','xl',{pri:1}],['Jump','jump','l'],['Frag','frag','m',{n:'3'}],['Crouch','crouch','s']] },
+ { g:'storm-talon', theme:'storm', name:'Storm Talon', sub:'Amber jet HUD shields. Portrait: drag anywhere to fly, actions on the right.', port:1, b:[['Bomb','nuke','xl',{pri:1,n:'3'}],['Roll','evade','l'],['Rampage','special','l']] },
+];
+const m = document.getElementById('m'), stages = [];
+for (const S of SETS) {
+  const sec = document.createElement('section');
+  sec.innerHTML = `<h2>${S.name}</h2><p class="sub">${S.sub}</p><div class="fr${S.port ? ' port' : ''}"><img src="../../arcade/tex/scr-${S.g}.webp" alt=""><div class="stage jssc-${S.theme}"></div><span class="tag">${S.name}</span></div>`;
+  m.appendChild(sec);
+  const st = sec.querySelector('.stage'), W = S.port ? 540 : 960, H = S.port ? 960 : 540;
+  if (!S.port) st.insertAdjacentHTML('beforeend', '<div class="jssc-st"><i class="jssc-sb"></i><i class="jssc-sk"></i></div>');
+  else st.insertAdjacentHTML('beforeend', '<div class="drag">DRAG<br>ANYWHERE</div>');
+  // layout: the hero button sits in the corner; the rest are packed around it in rings, each spaced by its real size so nothing touches
+  const SZ = { xl: 112, l: 88, m: 70, s: 54 }, px = W - (S.port ? 96 : 118), py = H - (S.port ? 150 : 112), gap = 14;
+  const pos = []; let ring = 0, r = SZ[S.b[0][2]] / 2 + 62, a = S.port ? 200 : 186, lastHalf = 0, aMax = S.port ? 282 : 272;
+  for (let i = 1; i < S.b.length; i++) {
+    const h = (S.b[i][3] && S.b[i][3].pedal ? 70 : SZ[S.b[i][2]]) / 2;
+    if (i > 1) a += ((lastHalf + h + gap) / r) * 180 / Math.PI;
+    if (a > aMax) { ring++; r += 104; a = (S.port ? 205 : 192) + ring * 6 }
+    pos[i] = [px + Math.cos(a * Math.PI / 180) * r, py + Math.sin(a * Math.PI / 180) * r]; lastHalf = h;
+  }
+  S.b.forEach(([lab, ic, size, o = {}], i) => {
+    const el = document.createElement('button'); el.innerHTML = `<span>${lab}</span>${o.n ? `<u>${o.n}</u>` : ''}`; st.appendChild(el);
+    JSSCTL.dress(el, Object.assign({ icon: ic, size }, o));
+    const [x, y] = i ? pos[i] : [px, py];
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.transform = 'translate(-50%,-50%)';
+    el.addEventListener('pointerdown', () => el.classList.add('down')); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(e, () => el.classList.remove('down'));
+  });
+  stages.push({ st, fr: sec.querySelector('.fr'), W, H, S, t0: Math.random() * 6 });
+}
+function M(n) { return Math.max(1, n) }
+function fit() { for (const s of stages) { const k = s.fr.clientWidth / s.W; s.st.style.transform = `scale(${k})`; s.fr.style.height = s.H * k + 'px' } }
+addEventListener('resize', fit); fit();
+// demo life: the stick circles, one button runs a cooldown and flashes ready, another gets "pressed" now and then
+function tick(now) {
+  for (const s of stages) {
+    const t = now / 1000 + s.t0, k = s.st.querySelector('.jssc-st');
+    if (k) { k.style.setProperty('--kx', Math.cos(t * 1.3) * 24 + 'px'); k.style.setProperty('--ky', Math.sin(t * 1.7) * 18 + 'px') }
+    const bs = s.st.querySelectorAll('.jssc-b'); const cdB = bs[2] || bs[1]; const ph = (t % 5) / 5;
+    if (cdB) { const c = ph < .7 ? 360 * (1 - ph / .7) : 0; cdB.style.setProperty('--cd', c + 'deg'); if (ph >= .7 && !cdB._r) { cdB._r = 1; cdB.classList.remove('rdy'); void cdB.offsetWidth; cdB.classList.add('rdy') } if (ph < .7) cdB._r = 0 }
+    const pb = bs[0], on = (t % 3) < .18; if (pb && !pb.matches(':active')) pb.classList.toggle('down', on);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body></html>
