@@ -47,7 +47,8 @@ html.sc-wait #cv{opacity:0}
   <h1 class="logo" id="titleLogo">Knuckle<span>Row</span></h1>
   <div class="sub">Clean Up The Streets</div>
   <button class="btn" id="bStart">Start Fight</button><br>
-  <button class="btn alt" id="bHelp">How To Play</button>
+  <button class="btn alt" id="bHelp">How To Play</button><br>
+  <button class="btn alt bAssist">Assist: On</button>
 </div></div>
 
 <div id="help" class="scr dim hide"><div class="panel">
@@ -56,14 +57,16 @@ html.sc-wait #cv{opacity:0}
   <p><b>Punch</b> (J) chains a four-hit combo: jab, jab, cross, hook. The hook knocks them down.</p>
   <p><b>Jump</b> (K), then Punch in the air for a flying hook.</p>
   <p><b>Grab</b> by walking into a dazed enemy. Punch for knees, hold back and Punch to throw.</p>
-  <p><b>Special</b> (L) blasts everyone around you but costs health.</p>
-  <p><b>Pick up</b> weapons and food by pressing Punch over them. Smash cans and crates for food. Oil drums explode.</p>
+  <p><b>Special</b> (L) blasts everyone around you; push forward + Special for a charging punch. It costs health, which you win back by landing hits (grey bar).</p>
+  <p><b>Run</b> by double-tapping forward; Punch while running for a dash attack. <b>Back attack</b>: Punch + Jump together.</p>
+  <p><b>Assist</b> (on by default): hold Punch to keep the combo going, punches turn you toward and line you up with the nearest enemy, a hard push on the stick runs, and Special picks the right move when you're surrounded.</p>
+  <p><b>Pick up</b> weapons, food and coins by walking over them. Smash cans and crates for food. Oil drums explode.</p>
   <p style="text-align:center"><button class="btn" id="bHelpBack">Got It</button></p>
 </div></div>
 
 <div id="pause" class="scr dim hide"><div class="panel" style="text-align:center">
   <h2>Paused</h2>
-  <button class="btn" id="bResume">Resume</button><br><button class="btn alt" id="bQuit">Quit To Title</button>
+  <button class="btn" id="bResume">Resume</button><br><button class="btn alt bAssist">Assist: On</button><br><button class="btn alt" id="bQuit">Quit To Title</button>
 </div></div>
 
 <div id="over" class="scr dim hide"><div class="panel" style="text-align:center">

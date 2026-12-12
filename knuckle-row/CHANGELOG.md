@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0 (Dec 12, 2026): Faster, Deeper Fighting
+## 0.9.2 (Dec 12, 2026): Assist Controls
+- Assist mode (on by default, toggle on the title and pause screens): hold Punch to keep the combo going; punches turn you toward the nearest enemy and slide you onto their lane; a hard push on the stick runs; Special picks the defensive blast when you're surrounded.
+- New offensive Special: push forward + Special for a charging electric punch.
+- Version numbers moved to the studio's 0.9.x scheme.
+
+## 0.9.1 (Dec 12, 2026): Faster, Deeper Fighting
 - About 50% faster: walking, punches and enemies all speed up; double-tap forward to run, Punch while running for a dash attack.
 - Pickups are automatic: walk over food, coins and weapons.
 - Punches keep hitting every enemy they touch during their active frames (Final Fight style), never the same one twice.
@@ -11,7 +16,7 @@
 - Enemies flash white as they wind up an attack, spread out on both sides of you, and take turns.
 - Thrown enemies bowl over the ones they hit; grabbing is easier.
 
-## 0.1.0 (Dec 12, 2026): Vertical Slice
+## 0.9.0 (Dec 12, 2026): Vertical Slice
 - Stage 1, Night Street: five fights across a scrolling block (Tony's Bar, the alley, Pawn 24H), ending with Big Tony.
 - Hero Ace: jab, jab, cross, hook combo; flying hook; grab, knees and throw; Special blast that costs health.
 - Enemies: Street Thug, Zombie Grunt, Brute and the boss Big Tony, each with walk, attack, hurt, knockdown and death.

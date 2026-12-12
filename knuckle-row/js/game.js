@@ -2,7 +2,8 @@
    Art: Pixelwright (studio library). Sound: Sonniss GDC bundles (studio library). */
 (() => {
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.9.2';
+let ASSIST = (() => { try { const v = localStorage.getItem('kr-assist'); return v === null ? true : v === '1'; } catch (e) { return true; } })();
 const W = 384, H = 216;              // internal resolution
 const FLOOR_TOP = 132, FLOOR_BOT = 208;
 const STAGE_LEN = 2600;
@@ -263,7 +264,9 @@ function playerUpdate(dt, inp) {
   }
   if (P.state === 'attack') {
     tickAnim(P, dt);
-    if (inp.atk) P.buf = 0.3; P.buf = Math.max(0, (P.buf || 0) - dt);
+    if (ASSIST && P.assistY != null && !P.hitDone) { P.y += (P.assistY - P.y) * Math.min(1, dt * 14); }
+    if (P.done || P.hitDone) P.assistY = null;
+    if (inp.atk || (ASSIST && inp.atkHeld)) P.buf = 0.3; P.buf = Math.max(0, (P.buf || 0) - dt);
     if (P.hitDone && P.buf > 0 && !P.backToGrab && P.fi >= P.mv.hit + 1 && P.mv !== MOVES.dash && !(P.weapon && WDATA[P.weapon].throw)) { P.buf = 0; P.done = true; P.state = 'idle'; return startAttack(); }
     if (P.hitDone && P.fi <= P.mv.hit + 1 && !P.backToGrab && P.seen) { if (attackHits(P, P.mv, 1, P.seen, true)) P.landed = true; }
     if (!P.hitDone && P.fi >= P.mv.hit) {
@@ -273,7 +276,8 @@ function playerUpdate(dt, inp) {
       else if (attackHits(P, P.mv, 1, P.seen)) P.landed = true;
       if (P.mv === MOVES.dash) P.vx = 0;
     }
-    if (P.mv === MOVES.dash && !P.hitDone) { P.x += P.face * 150 * dt; clampPlayer(); }
+    if ((P.mv === MOVES.dash || P.dashSp) && !P.hitDone) { P.x += P.face * (P.dashSp ? 220 : 150) * dt; clampPlayer(); }
+    if (P.done) P.dashSp = 0;
     if (P.done) { P.state = P.backToGrab && P.grab && P.grab.hp > 0 && P.grab.state !== 'down' ? 'grab' : 'idle'; P.backToGrab = false; }
     return;
   }
@@ -283,6 +287,7 @@ function playerUpdate(dt, inp) {
   P.sheet = sh;
   // double-tap forward to run
   if (inp.x && inp.x !== P.lastX) { if (P.tapT > 0 && P.tapDir === inp.x) P.running = true; P.tapT = 0.25; P.tapDir = inp.x; }
+  if (ASSIST && Math.abs(pad.x) > 0.95) { P.pushT = (P.pushT || 0) + dt; if (P.pushT > 0.35) P.running = true; } else P.pushT = 0;
   if (!inp.x) P.running = false; P.lastX = inp.x; P.tapT = Math.max(0, (P.tapT || 0) - dt);
   // back attack: Punch and Jump together
   if (inp.atk && (inp.jmp || btn.jmp || keys.KeyK || keys.KeyX || keys.Space) || (inp.jmp && P.atkRecent > 0)) { P.face = -P.face; P.mv = MOVES.back; P.state = 'attack'; P.hitDone = false; P.sheet = 'brawler-hero'; P.anim = null; anim(P, 'hook', MOVES.back.speed, false); return; }
@@ -294,12 +299,12 @@ function playerUpdate(dt, inp) {
   if (P.running && !P.weapon) anim(P, 'run', 1.5); else if (inp.x || inp.y) anim(P, P.sheet === 'brawler-hero-pipe' ? 'pipe_walk' : 'walk', 1.9); else anim(P, P.sheet === 'brawler-hero-pipe' ? 'pipe_idle' : 'idle', 1);
   tickAnim(P, dt);
   if (inp.jmp) { P.state = 'jump'; P.vz = 210; P.vx = inp.x * 85; P.sheet = 'brawler-hero'; anim(P, 'run', 0.0001, false); P.fi = 1; sfx('whoosh', 0.3, 1.4); return; }
-  if (inp.spc) { special(); return; }
+  if (inp.spc) { if (inp.x && !(ASSIST && surrounded())) offSpecial(); else special(); return; }
   // grab: walk into a foe
   if (inp.x) for (const e of ents) if (e.kind === 'foe' && e.hp > 0 && (e.state === 'idle' || e.state === 'hurt') && e.type !== 'boss' && Math.abs(e.y - P.y) < 6 && Math.abs(e.x - (P.x + P.face * 16)) < 6) {
     P.state = 'grab'; P.grab = e; e.grabbed = true; P.st = 0; P.knees = 0; P.sheet = 'brawler-hero'; anim(P, 'idle', 0.5); sfx('grab', 0.5, 1.2); return;
   }
-  if (inp.atk) {
+  if (inp.atk || (ASSIST && inp.atkHeld && P.comboT > -0.2)) {
     // pick up an item under us
     const it = items.find(i => Math.abs(i.x - P.x) < 14 && Math.abs(i.y - P.y) < 8);
     if (it) return pickUp(it);
@@ -308,7 +313,13 @@ function playerUpdate(dt, inp) {
     startAttack();
   }
 }
+function nearestFoe(maxX, maxY) {
+  let best = null, bd = 1e9;
+  for (const e of ents) if (e.kind === 'foe' && e.hp > 0 && e.state !== 'down' && e.state !== 'dead' && e.state !== 'enter') { const dx = Math.abs(e.x - P.x), dy = Math.abs(e.y - P.y); if (dx < maxX && dy < maxY && dx + dy * 2 < bd) { bd = dx + dy * 2; best = e; } }
+  return best;
+}
 function startAttack() {
+  if (ASSIST) { const t = nearestFoe(46, 16); if (t) { P.face = Math.sign(t.x - P.x) || P.face; P.assistY = t.y; } }
   if (P.weapon) { P.mv = MOVES.pipe; P.sheet = 'brawler-hero-pipe'; }
   else { const seq = ['jab', 'jab', 'cross', 'hook']; if (P.comboT <= 0) P.combo = 0; P.mv = MOVES[seq[P.combo % 4]]; P.combo = (P.combo + 1) % 4; P.comboT = 0.6; P.sheet = 'brawler-hero'; }
   P.state = 'attack'; P.hitDone = false; P.anim = null; anim(P, P.mv.anim, P.mv.speed, false);
@@ -323,6 +334,14 @@ function special() {
   P.hp -= 10; P.rec = (P.rec || 0) + 10; P.state = 'special'; P.st = 0.55; P.sheet = 'brawler-hero'; anim(P, 'hook', 1.2, false); P.inv = 0.6;
   addFx('fx-electric-impact', P.x, P.y, 26, 1.3); flash = 0.15; shake = 4; sfx('punch4', 1, 0.7);
   for (const e of ents) if (e.kind === 'foe' && Math.abs(e.x - P.x) < 46 && Math.abs(e.y - P.y) < 16) damage(e, P, { dmg: 18, kb: 3.5, down: true, snd: 'punch4' }, Math.sign(e.x - P.x) || P.face);
+}
+function surrounded() { let l = 0, r = 0; for (const e of ents) if (e.kind === 'foe' && e.hp > 0 && Math.abs(e.y - P.y) < 14 && Math.abs(e.x - P.x) < 50) (e.x < P.x ? l++ : r++); return (l && r) || l + r >= 3; }
+function offSpecial() {
+  if (P.hp <= 12) return;
+  P.hp -= 8; P.rec = (P.rec || 0) + 8; P.inv = 0.35; P.sheet = 'brawler-hero';
+  P.mv = { anim: 'hook', speed: 1.8, hit: 1, dmg: 20, kb: 4.4, range: 44, snd: 'punch4', down: true };
+  P.state = 'attack'; P.hitDone = false; P.anim = null; anim(P, 'hook', 1.8, false); P.dashSp = 1;
+  addFx('fx-electric-impact', P.x + P.face * 24, P.y, 30, 1.8); sfx('whoosh', 0.8, 0.7); shake = 2;
 }
 function pickUp(it) {
   items.splice(items.indexOf(it), 1);
@@ -543,6 +562,7 @@ function loop(now) {
 }
 
 // test hook
+window.setAssist = v => { ASSIST = v; try { localStorage.setItem('kr-assist', v ? '1' : '0'); } catch (e) {} document.querySelectorAll('.bAssist').forEach(b => b.textContent = 'Assist: ' + (v ? 'On' : 'Off')); };
 window.__kr = { P, aiInput, get props() { return props; }, get items() { return items; }, get camX() { return camX; }, get ents() { return ents; }, get wave() { return wave; }, resetStage, startGame, update, draw, VERSION };
 
 async function boot() {
@@ -564,6 +584,7 @@ async function boot() {
   document.getElementById('bClearTitle').onclick = () => { music(false); showScreen('title'); };
   document.getElementById('bPause').onclick = togglePause;
   document.getElementById('ver').textContent = 'v' + VERSION;
+  document.querySelectorAll('.bAssist').forEach(b => b.onclick = () => setAssist(!ASSIST)); setAssist(ASSIST);
   requestAnimationFrame(loop);
 }
 boot();
