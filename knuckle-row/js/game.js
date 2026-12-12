@@ -2,9 +2,9 @@
    Art: Pixelwright (studio library). Sound: Sonniss GDC bundles (studio library). */
 (() => {
 'use strict';
-const VERSION = '0.9.2';
+const VERSION = '0.9.3';
 let ASSIST = (() => { try { const v = localStorage.getItem('kr-assist'); return v === null ? true : v === '1'; } catch (e) { return true; } })();
-const W = 384, H = 216;              // internal resolution
+let W = 384; const H = 216;          // internal resolution (W widens to fill wide phones)
 const FLOOR_TOP = 132, FLOOR_BOT = 208;
 const STAGE_LEN = 2600;
 const SHOWCASE = /showcase/.test(location.hash);
@@ -465,7 +465,7 @@ function draw() {
   // sky parallax
   const sky = IMG['stage1-sky'], so = Math.floor(cam * 0.25) % 384;
   cx.fillStyle = '#07081a'; cx.fillRect(0, 0, W, H);
-  cx.drawImage(sky, -so, 0); cx.drawImage(sky, 384 - so, 0);
+  for (let x = -so; x < W; x += 384) cx.drawImage(sky, x, 0);
   // street
   const st = IMG['stage1-street'], o = cam % 512;
   for (let x = -o; x < W; x += 512) cx.drawImage(st, x, 0);
@@ -495,18 +495,22 @@ function draw() {
   drawHud();
 }
 const tintC = document.createElement('canvas'), tintX = tintC.getContext('2d');
-function drawFlash(e, sx, sy, col) {
+// Wind-up telegraph: a hot rim around the sprite, drawn behind it, so the fighter keeps every colour.
+// (0.9.2 painted the whole sprite white at 70%, which read as an unpainted grey fighter in stills.)
+function drawRim(e, sx, sy, col) {
   const f = frameOf(e), sh = SHEET[e.sheet], s = e.scale || 1; tintC.width = f.w; tintC.height = f.h;
-  tintX.drawImage(sh.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); tintX.globalCompositeOperation = 'source-atop'; tintX.fillStyle = col; tintX.fillRect(0, 0, f.w, f.h); tintX.globalCompositeOperation = 'source-over';
-  cx.save(); cx.translate(Math.round(sx), Math.round(sy)); if ((e.face || 1) < 0) cx.scale(-1, 1); cx.globalAlpha = 0.7;
-  cx.drawImage(tintC, Math.round(-f.w * s / 2), Math.round(-f.h * s + 4 * s), f.w * s, f.h * s); cx.restore();
+  tintX.drawImage(sh.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); tintX.globalCompositeOperation = 'source-in'; tintX.fillStyle = col; tintX.fillRect(0, 0, f.w, f.h); tintX.globalCompositeOperation = 'source-over';
+  cx.save(); cx.translate(Math.round(sx), Math.round(sy)); if ((e.face || 1) < 0) cx.scale(-1, 1);
+  const x0 = Math.round(-f.w * s / 2), y0 = Math.round(-f.h * s + 4 * s);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) cx.drawImage(tintC, x0 + dx, y0 + dy, f.w * s, f.h * s);
+  cx.restore();
 }
 function drawEnt(e, cam) {
   if (e.state === 'dead' && e.kind === 'foe' && Math.floor(e.st * 14) % 2) return;
   if (e.inv > 0 && e.state !== 'down' && Math.floor(e.inv * 16) % 2 && e === P) return;
   if (e === P && P.state === 'grab') { P.sheet = 'brawler-hero'; }
+  if (e.state === 'windup') drawRim(e, e.x - cam, e.y - e.z, Math.floor(e.st * 20) % 2 ? '#ff3b2f' : '#ffd23f');
   drawSheet(e, e.x - cam, e.y - e.z);
-  if (e.state === 'windup' && Math.floor(e.st * 20) % 2 === 0) drawFlash(e, e.x - cam, e.y - e.z, '#fff');
 }
 function drawItem(it, cam) {
   const x = Math.round(it.x - cam), y = Math.round(it.y);
@@ -545,11 +549,20 @@ function togglePause() { if (state !== 'play' && state !== 'pause') return; paus
 window.closeGame = () => { location.href = '../showcase/#knuckle-row'; };
 
 function fit() {
-  const vw = innerWidth, vh = innerHeight;
-  const s = Math.min(vw / W, vh / H);
+  const v = window.visualViewport, vw = v ? v.width : innerWidth, vh = v ? v.height : innerHeight;
+  const portrait = vh > vw;
+  document.documentElement.classList.toggle('portrait', portrait);
+  // landscape: widen the view (up to 480 px of street) so wide phones fill edge to edge
+  W = portrait ? 384 : Math.max(384, Math.min(480, Math.round(H * vw / vh)));
+  if (cv.width !== W) { cv.width = W; cx.imageSmoothingEnabled = false; }
+  let s;
+  if (portrait) s = vw / W;                    // portrait: full width, controls get the space below
+  else s = Math.min(vw / W, vh / H);
   cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+  const deck = document.getElementById('deck');
+  if (deck) deck.style.top = portrait ? Math.round(cv.getBoundingClientRect().top + H * s + 10) + 'px' : '';
 }
-addEventListener('resize', fit);
+addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 
 let last = performance.now(), acc = 0;
 function loop(now) {

@@ -37,6 +37,15 @@ body{display:grid;place-items:center;height:100dvh;font-family:'Press Start 2P',
 #bPause{position:fixed;z-index:15;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:9px 'Press Start 2P',monospace;padding:7px 10px;background:#0008;color:#fff;border:2px solid #fff8}
 @media (pointer:fine){#touch{display:none}}
 html.sc #bPause,html.sc #touch,html.sc #ver{display:none}
+/* portrait: the street sits on top at full width, the lower half is a control deck */
+#deck{display:none}
+html.portrait body{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 46px);box-sizing:border-box}
+html.portrait #deck{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1;flex-direction:column;align-items:center;padding-top:14px;box-sizing:border-box;
+  background:linear-gradient(180deg,#ff6fb4 0,#ff6fb4 2px,#07081a 2px,#0f1430 40%,#15151d 100%);border-top:1px solid #000}
+html.portrait #deck::before{content:'';position:absolute;inset:2px 0 0;background:repeating-linear-gradient(90deg,#ffffff06 0 2px,transparent 2px 24px);pointer-events:none}
+#deck .tip{font-size:9px;line-height:1.8;color:#6ff0ff;letter-spacing:.08em;text-align:center;text-shadow:0 2px 0 #000;opacity:.85;padding:0 16px}
+#deck .tip b{color:#ffc75a;font-weight:400}
+html.sc #deck{display:none}
 html.sc-wait #cv{opacity:0}
 </style>
 </head>
@@ -85,10 +94,11 @@ html.sc-wait #cv{opacity:0}
 </div>
 <button id="bPause" class="hide">Pause</button>
 <div id="ver"></div>
+<div id="deck"><div class="tip">Turn Sideways For The <b>Full Street</b></div></div>
 
 <script src="js/jss-ctl.js"></script>
 <script src="js/game.js"></script>
-<script>window.JSS_CFG = { slug: 'knuckle-row', title: '#titleLogo', orient: 'landscape', uiSfx: 1, uiIn: '.scr' };</script>
+<script>window.JSS_CFG = { slug: 'knuckle-row', title: '#titleLogo', orient: 'landscape', noTurn: true, uiSfx: 1, uiIn: '.scr' };</script>
 <!--SHELL-->
 </body>
 </html>

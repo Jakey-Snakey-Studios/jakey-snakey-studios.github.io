@@ -1,6 +1,12 @@
 # Backlog
 
 ## Now
+- [x] Fix the white/grey fighter in Stage 1 (stuck-looking wind-up flash) (0.9.3)
+- [x] Cast art pass: one Street Fighter / Streets of Rage style across Ace, Thug, Brute, Zombie (0.9.3)
+- [x] Portrait and wide-phone fit (0.9.3)
+- [ ] Big Tony still uses the Brute art at 1.35x: give him his own look (suit or bar apron, different palette)
+- [ ] Taller fighters (SoR scale): Pixelwright skeletons top out at 64 px, so this needs a hand-built 96 px rig
+- [ ] Weapon and prop art pass to match the new cast (pipe, bat, crowbar, chain, knife, bottle, cans)
 - [ ] Jacob's iPad mini playtest of Stage 1 (feel, difficulty, touch layout)
 
 ## Next

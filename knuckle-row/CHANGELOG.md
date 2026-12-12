@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.3 (Dec 12, 2026): Fighter Art Pass And Phone Fit
+- Fixed the plain white/grey fighter: it was the enemy wind-up flash (the whole sprite painted 70% white), not an unpainted sprite. Wind-ups now show a red and gold rim around the fighter, who keeps every colour.
+- Whole cast repainted in Pixelwright on the same skeleton rigs, in one arcade-brawler style: smaller heads and broader builds, front lighting, 3-step shading per material, darker back limbs and one outline colour. Ace (spiky hair, open crimson vest, taped fists), the Thug (leather jacket, shades), the Brute (bald, bearded, tank top, cargo trousers) and the Zombie (rot-green skin, torn shirt).
+- Wide phones fill the screen: the street view widens up to 480 px instead of black side bars (iPhone landscape is edge to edge).
+- Upright (portrait): the street sits full width at the top and the lower half becomes a control deck for the stick and buttons, with a Turn Sideways tip, instead of a thin strip between black bars.
+
 ## 0.9.2 (Dec 12, 2026): Assist Controls
 - Assist mode (on by default, toggle on the title and pause screens): hold Punch to keep the combo going; punches turn you toward the nearest enemy and slide you onto their lane; a hard push on the stick runs; Special picks the defensive blast when you're surrounded.
 - New offensive Special: push forward + Special for a charging electric punch.
