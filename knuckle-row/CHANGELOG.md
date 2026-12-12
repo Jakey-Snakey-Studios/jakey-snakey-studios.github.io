@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (Dec 12, 2026): Faster, Deeper Fighting
+- About 50% faster: walking, punches and enemies all speed up; double-tap forward to run, Punch while running for a dash attack.
+- Pickups are automatic: walk over food, coins and weapons.
+- Punches keep hitting every enemy they touch during their active frames (Final Fight style), never the same one twice.
+- Hit-stop scales with damage, so heavy hits land harder.
+- Juggles: hit an enemy again while they're in the air (up to three times).
+- Back attack: Punch and Jump together.
+- Special is invincible and its health cost can be won back by landing hits without getting hit (Streets of Rage 4 style, grey bar).
+- Enemies flash white as they wind up an attack, spread out on both sides of you, and take turns.
+- Thrown enemies bowl over the ones they hit; grabbing is easier.
+
 ## 0.1.0 (Dec 12, 2026): Vertical Slice
 - Stage 1, Night Street: five fights across a scrolling block (Tony's Bar, the alley, Pawn 24H), ending with Big Tony.
 - Hero Ace: jab, jab, cross, hook combo; flying hook; grab, knees and throw; Special blast that costs health.

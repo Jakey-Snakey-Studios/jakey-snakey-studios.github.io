@@ -2,7 +2,7 @@
    Art: Pixelwright (studio library). Sound: Sonniss GDC bundles (studio library). */
 (() => {
 'use strict';
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const W = 384, H = 216;              // internal resolution
 const FLOOR_TOP = 132, FLOOR_BOT = 208;
 const STAGE_LEN = 2600;
@@ -119,17 +119,19 @@ const P = { // player
   state: 'idle', st: 0, combo: 0, comboT: 0, weapon: null, lives: 3, score: 0, inv: 0, grab: null, knees: 0, name: 'Ace'
 };
 const MOVES = {
-  jab:   { anim: 'jab',   speed: 2.6, hit: 2, dmg: 6,  kb: 1.2, range: 30, snd: 'punch1' },
-  cross: { anim: 'cross', speed: 2.4, hit: 3, dmg: 8,  kb: 1.6, range: 32, snd: 'punch2' },
-  hook:  { anim: 'hook',  speed: 1.5, hit: 2, dmg: 14, kb: 3.4, range: 34, snd: 'punch4', down: true },
-  pipe:  { anim: 'pipe_swing', speed: 2.1, hit: 5, dmg: 16, kb: 3, range: 44, snd: 'pipe', down: true, sheet: 'brawler-hero-pipe' },
-  knee:  { anim: 'cross', speed: 2.6, hit: 3, dmg: 7, kb: 0, range: 20, snd: 'punch3' },
+  jab:   { anim: 'jab',   speed: 3.8, hit: 2, dmg: 6,  kb: 1.2, range: 30, snd: 'punch1' },
+  cross: { anim: 'cross', speed: 3.4, hit: 3, dmg: 8,  kb: 1.6, range: 32, snd: 'punch2' },
+  hook:  { anim: 'hook',  speed: 2.3, hit: 2, dmg: 14, kb: 3.4, range: 34, snd: 'punch4', down: true, launch: 1 },
+  pipe:  { anim: 'pipe_swing', speed: 3.0, hit: 5, dmg: 16, kb: 3, range: 44, snd: 'pipe', down: true, sheet: 'brawler-hero-pipe' },
+  knee:  { anim: 'cross', speed: 3.4, hit: 3, dmg: 7, kb: 0, range: 20, snd: 'punch3' },
+  dash:  { anim: 'hook',  speed: 2.2, hit: 1, dmg: 15, kb: 4, range: 36, snd: 'punch4', down: true },
+  back:  { anim: 'hook',  speed: 2.6, hit: 1, dmg: 11, kb: 3, range: 32, snd: 'punch3', down: true },
 };
 const FOES = {
-  thug:   { sheet: 'street-thug',  hp: 34, speed: 34, atk: { speed: 1.9, hit: 2, dmg: 7, kb: 1.5, range: 30, snd: 'punch1' }, cool: 1.1, name: 'Thug', score: 100 },
-  zombie: { sheet: 'zombie-grunt', hp: 44, speed: 20, atk: { speed: 1.7, hit: 5, dmg: 9, kb: 1.5, range: 32, snd: 'slash' }, cool: 1.6, name: 'Zombie', score: 150 },
-  brute:  { sheet: 'brute',        hp: 70, speed: 26, atk: { speed: 1.1, hit: 2, dmg: 13, kb: 3.2, range: 36, snd: 'punch4', down: true }, cool: 1.8, name: 'Brute', score: 250 },
-  boss:   { sheet: 'brute',        hp: 220, speed: 30, atk: { speed: 1.2, hit: 2, dmg: 16, kb: 3.6, range: 42, snd: 'punch4', down: true }, cool: 1.3, name: 'Big Tony', score: 2000, scale: 1.35 },
+  thug:   { sheet: 'street-thug',  hp: 34, speed: 58, wind: 0.22, atk: { speed: 2.6, hit: 2, dmg: 7, kb: 1.5, range: 30, snd: 'punch1' }, cool: 0.9, name: 'Thug', score: 100 },
+  zombie: { sheet: 'zombie-grunt', hp: 44, speed: 34, wind: 0.32, atk: { speed: 2.3, hit: 5, dmg: 9, kb: 1.5, range: 32, snd: 'slash' }, cool: 1.3, name: 'Zombie', score: 150 },
+  brute:  { sheet: 'brute',        hp: 70, speed: 44, wind: 0.4, atk: { speed: 1.6, hit: 2, dmg: 13, kb: 3.2, range: 36, snd: 'punch4', down: true }, cool: 1.5, name: 'Brute', score: 250 },
+  boss:   { sheet: 'brute',        hp: 240, speed: 52, wind: 0.34, atk: { speed: 1.7, hit: 2, dmg: 16, kb: 3.6, range: 42, snd: 'punch4', down: true }, cool: 1.1, name: 'Big Tony', score: 2000, scale: 1.35 },
 };
 function spawnFoe(type, x, y) {
   const d = FOES[type];
@@ -155,7 +157,7 @@ const WDATA = { pipe: { uses: 10, melee: 1 }, bat: { uses: 9, melee: 1 }, crowba
 
 function resetStage() {
   ents = [P]; fx = []; items = []; floats = []; props = [];
-  Object.assign(P, { x: 60, y: 172, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: P.maxHp, state: 'idle', inv: 2, grab: null, weapon: null, sheet: 'brawler-hero' });
+  Object.assign(P, { rec: 0, running: false, x: 60, y: 172, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: P.maxHp, state: 'idle', inv: 2, grab: null, weapon: null, sheet: 'brawler-hero' });
   anim(P, 'idle');
   for (const [x, t] of PROPS) props.push({ kind: 'prop', z: 0, t, x, y: FLOOR_TOP + 4 + (x * 7 % 30), hp: t === 'crate' ? 12 : t === 'drum' ? 14 : 8, broke: false });
   items.push({ t: 'weapon', w: 'pipe', x: 520, y: 180, z: 0 });
@@ -171,9 +173,13 @@ function hitbox(a, mv) {
 }
 function overlap(hb, b, depth = 9) { const bw = 12 * (b.scale || 1); return b.x + bw > hb.x0 && b.x - bw < hb.x1 && Math.abs(b.y - hb.y) < depth && Math.abs(b.z - hb.z) < 30; }
 function damage(t, src, mv, dir, dmgMul = 1) {
-  if (t.inv > 0 || t.state === 'down' || t.state === 'dead' || t.state === 'getup') return false;
+  const juggle = t.kind === 'foe' && t.state === 'down' && t.z > 4 && (t.juggles || 0) < 3 && src === P;
+  if (t.inv > 0 || (t.state === 'down' && !juggle) || t.state === 'dead' || t.state === 'getup') return false;
   const dmg = Math.round(mv.dmg * dmgMul);
-  t.hp -= dmg; t.face = -dir; hitStop = Math.max(hitStop, mv.down ? 0.07 : 0.045); shake = Math.max(shake, mv.down ? 3 : 1.5);
+  t.hp -= dmg; t.face = -dir; hitStop = Math.max(hitStop, Math.min(0.13, 0.035 + dmg * 0.0045)); shake = Math.max(shake, mv.down ? 3 : 1.5);
+  if (src === P && P.rec > 0) { const g = Math.min(P.rec, 3); P.rec -= g; P.hp = Math.min(P.maxHp, P.hp + g); }
+  if (t === P) P.rec = 0;
+  if (juggle) { t.juggles = (t.juggles || 0) + 1; t.vz = 110; t.vx = dir * 50; t.st = 0; sfx(mv.snd || 'punch2', 0.9); addFx('fx-hit-spark', t.x, t.y, t.z + 20, 1, dir < 0); if (t.kind === 'foe') { bossBar = t; P.score += 20; } return true; }
   addFx('fx-hit-spark', t.x + dir * 6, t.y, t.z + 34 * (t.scale || 1), 1, dir < 0);
   if (src && src.weapon === 'knife') addFx('fx-blood-spray', t.x, t.y, t.z + 30, 0.6, dir < 0);
   sfx(mv.snd || 'punch2', 0.9);
@@ -185,16 +191,16 @@ function damage(t, src, mv, dir, dmgMul = 1) {
   return true;
 }
 function knockDown(t, dir, kb) {
-  t.state = 'down'; t.st = 0; t.vx = dir * (40 + kb * 18); t.vz = 120; t.z = Math.max(t.z, 1); t.hits = 0;
+  t.state = 'down'; t.st = 0; t.juggles = 0; t.vx = dir * (40 + kb * 18); t.vz = 120 + (kb > 3 ? 40 : 0); t.z = Math.max(t.z, 1); t.hits = 0;
   if (t === P) { P.sheet = 'brawler-hero'; dropWeapon(); }
   anim(t, 'knockdown', 1.4, false); if (t.grabbed) t.grabbed = false;
 }
-function attackHits(a, mv, dmgMul = 1) {
+function attackHits(a, mv, dmgMul = 1, seen = null, quiet = false) {
   const hb = hitbox(a, mv); let any = false;
   const targets = a === P ? ents.filter(e => e.kind === 'foe') : [P];
-  for (const t of targets) if (t.hp > 0 && overlap(hb, t)) { if (damage(t, a, mv, a.face, dmgMul)) any = true; }
-  if (a === P) for (const p of props) if (!p.broke && overlap(hb, p, 12)) { hitProp(p, a.face); any = true; }
-  if (!any && a === P) sfx('whoosh', 0.45);
+  for (const t of targets) if ((t.hp > 0 || t.state === 'down') && !(seen && seen.has(t)) && overlap(hb, t)) { if (damage(t, a, mv, a.face, dmgMul)) { any = true; seen && seen.add(t); } }
+  if (a === P) for (const p of props) if (!p.broke && !(seen && seen.has(p)) && overlap(hb, p, 12)) { hitProp(p, a.face); any = true; seen && seen.add(p); }
+  if (!any && a === P && !quiet) sfx('whoosh', 0.45);
   return any;
 }
 function hitProp(p, dir) {
@@ -249,7 +255,7 @@ function playerUpdate(dt, inp) {
     if (inp.atk) {
       if (inp.x === -P.face || P.knees >= 2) { // throw
         P.state = 'attack'; P.mv = MOVES.hook; P.sheet = 'brawler-hero'; anim(P, 'hook', 1.6, false); P.hitDone = true;
-        g.grabbed = false; P.grab = null; g.x = P.x - P.face * 10; damage(g, P, { dmg: 18, kb: 4, down: true, snd: 'thud' }, -P.face); P.face = -P.face; g.vx = P.face * 160;
+        g.grabbed = false; P.grab = null; g.x = P.x - P.face * 10; damage(g, P, { dmg: 18, kb: 4, down: true, snd: 'thud' }, -P.face); P.face = -P.face; g.vx = P.face * 190; g.thrown = true;
         sfx('grab', 0.7);
       } else { P.knees++; P.state = 'attack'; P.mv = MOVES.knee; P.sheet = 'brawler-hero'; anim(P, 'cross', MOVES.knee.speed, false); P.hitDone = false; P.backToGrab = true; P.st = 0; }
     }
@@ -258,13 +264,16 @@ function playerUpdate(dt, inp) {
   if (P.state === 'attack') {
     tickAnim(P, dt);
     if (inp.atk) P.buf = 0.3; P.buf = Math.max(0, (P.buf || 0) - dt);
-    if (P.hitDone && P.buf > 0 && !P.backToGrab && P.fi >= P.mv.hit + 1 && !(P.weapon && WDATA[P.weapon].throw)) { P.buf = 0; P.done = true; P.state = 'idle'; return startAttack(); }
+    if (P.hitDone && P.buf > 0 && !P.backToGrab && P.fi >= P.mv.hit + 1 && P.mv !== MOVES.dash && !(P.weapon && WDATA[P.weapon].throw)) { P.buf = 0; P.done = true; P.state = 'idle'; return startAttack(); }
+    if (P.hitDone && P.fi <= P.mv.hit + 1 && !P.backToGrab && P.seen) { if (attackHits(P, P.mv, 1, P.seen, true)) P.landed = true; }
     if (!P.hitDone && P.fi >= P.mv.hit) {
-      P.hitDone = true;
+      P.hitDone = true; P.seen = new Set();
       if (P.backToGrab && P.grab) { damage(P.grab, P, P.mv, P.face); P.grab && (P.grab.state = 'held'); }
       else if (P.weapon && WDATA[P.weapon].melee) { addFx('fx-sword-slash', P.x + P.face * 22, P.y, 30, 1.4, P.face < 0); sfx('whoosh', 0.5, 0.8); if (attackHits(P, P.mv)) { P.wUses--; if (P.wUses <= 0) { floatText('Broke!', P.x, P.y, '#ffc75a'); P.weapon = null; } } }
-      else attackHits(P, P.mv);
+      else if (attackHits(P, P.mv, 1, P.seen)) P.landed = true;
+      if (P.mv === MOVES.dash) P.vx = 0;
     }
+    if (P.mv === MOVES.dash && !P.hitDone) { P.x += P.face * 150 * dt; clampPlayer(); }
     if (P.done) { P.state = P.backToGrab && P.grab && P.grab.hp > 0 && P.grab.state !== 'down' ? 'grab' : 'idle'; P.backToGrab = false; }
     return;
   }
@@ -272,16 +281,22 @@ function playerUpdate(dt, inp) {
 
   // free movement
   P.sheet = sh;
-  const spd = 70;
-  P.x += inp.x * spd * dt; P.y += inp.y * spd * 0.6 * dt;
+  // double-tap forward to run
+  if (inp.x && inp.x !== P.lastX) { if (P.tapT > 0 && P.tapDir === inp.x) P.running = true; P.tapT = 0.25; P.tapDir = inp.x; }
+  if (!inp.x) P.running = false; P.lastX = inp.x; P.tapT = Math.max(0, (P.tapT || 0) - dt);
+  // back attack: Punch and Jump together
+  if (inp.atk && (inp.jmp || btn.jmp || keys.KeyK || keys.KeyX || keys.Space) || (inp.jmp && P.atkRecent > 0)) { P.face = -P.face; P.mv = MOVES.back; P.state = 'attack'; P.hitDone = false; P.sheet = 'brawler-hero'; P.anim = null; anim(P, 'hook', MOVES.back.speed, false); return; }
+  P.atkRecent = inp.atk ? 0.07 : Math.max(0, (P.atkRecent || 0) - dt);
+  const spd = P.running ? 165 : 108;
+  P.x += inp.x * spd * dt; P.y += inp.y * spd * (P.running ? 0.4 : 0.62) * dt;
   if (inp.x) P.face = inp.x;
   clampPlayer();
-  if (inp.x || inp.y) anim(P, P.sheet === 'brawler-hero-pipe' ? 'pipe_walk' : 'walk', 1.3); else anim(P, P.sheet === 'brawler-hero-pipe' ? 'pipe_idle' : 'idle', 1);
+  if (P.running && !P.weapon) anim(P, 'run', 1.5); else if (inp.x || inp.y) anim(P, P.sheet === 'brawler-hero-pipe' ? 'pipe_walk' : 'walk', 1.9); else anim(P, P.sheet === 'brawler-hero-pipe' ? 'pipe_idle' : 'idle', 1);
   tickAnim(P, dt);
   if (inp.jmp) { P.state = 'jump'; P.vz = 210; P.vx = inp.x * 85; P.sheet = 'brawler-hero'; anim(P, 'run', 0.0001, false); P.fi = 1; sfx('whoosh', 0.3, 1.4); return; }
   if (inp.spc) { special(); return; }
   // grab: walk into a foe
-  if (inp.x) for (const e of ents) if (e.kind === 'foe' && e.hp > 0 && (e.state === 'idle' || e.state === 'walk' || e.state === 'hurt') && e.type !== 'boss' && Math.abs(e.y - P.y) < 5 && Math.abs(e.x - (P.x + P.face * 16)) < 4) {
+  if (inp.x) for (const e of ents) if (e.kind === 'foe' && e.hp > 0 && (e.state === 'idle' || e.state === 'hurt') && e.type !== 'boss' && Math.abs(e.y - P.y) < 6 && Math.abs(e.x - (P.x + P.face * 16)) < 6) {
     P.state = 'grab'; P.grab = e; e.grabbed = true; P.st = 0; P.knees = 0; P.sheet = 'brawler-hero'; anim(P, 'idle', 0.5); sfx('grab', 0.5, 1.2); return;
   }
   if (inp.atk) {
@@ -289,6 +304,7 @@ function playerUpdate(dt, inp) {
     const it = items.find(i => Math.abs(i.x - P.x) < 14 && Math.abs(i.y - P.y) < 8);
     if (it) return pickUp(it);
     if (P.weapon && WDATA[P.weapon].throw) return throwWeapon();
+    if (P.running && !P.weapon) { P.running = false; P.mv = MOVES.dash; P.state = 'attack'; P.hitDone = false; P.sheet = 'brawler-hero'; P.anim = null; anim(P, 'hook', MOVES.dash.speed, false); return; }
     startAttack();
   }
 }
@@ -304,7 +320,7 @@ function clampPlayer() {
 }
 function special() {
   if (P.hp <= 12) return;
-  P.hp -= 10; P.state = 'special'; P.st = 0.55; P.sheet = 'brawler-hero'; anim(P, 'hook', 1.2, false); P.inv = 0.6;
+  P.hp -= 10; P.rec = (P.rec || 0) + 10; P.state = 'special'; P.st = 0.55; P.sheet = 'brawler-hero'; anim(P, 'hook', 1.2, false); P.inv = 0.6;
   addFx('fx-electric-impact', P.x, P.y, 26, 1.3); flash = 0.15; shake = 4; sfx('punch4', 1, 0.7);
   for (const e of ents) if (e.kind === 'foe' && Math.abs(e.x - P.x) < 46 && Math.abs(e.y - P.y) < 16) damage(e, P, { dmg: 18, kb: 3.5, down: true, snd: 'punch4' }, Math.sign(e.x - P.x) || P.face);
 }
@@ -328,7 +344,9 @@ function loseLife() {
   flash = 0.3; floatText('Get Up!', P.x, P.y, '#ff6fb4');
 }
 function physicsDown(e, dt) {
-  e.st += dt; e.x += e.vx * dt; e.vx *= Math.pow(0.12, dt); e.vz -= 520 * dt; e.z += e.vz * dt;
+  e.st += dt;
+  if (e.thrown && Math.abs(e.vx) > 50) for (const o of ents) if (o !== e && o.kind === 'foe' && o.state !== 'down' && o.hp > 0 && Math.abs(o.x - e.x) < 16 && Math.abs(o.y - e.y) < 9) damage(o, null, { dmg: 12, kb: 3, down: true, snd: 'thud' }, Math.sign(e.vx));
+  if (e.z === 0 && e.st > 0.4) e.thrown = false; e.x += e.vx * dt; e.vx *= Math.pow(0.12, dt); e.vz -= 520 * dt; e.z += e.vz * dt;
   if (e.z <= 0) { if (e.vz < -60) { sfx('thud', 0.55); shake = Math.max(shake, 1.5); e.vz = -e.vz * 0.3; } else e.vz = 0; e.z = 0; }
   tickAnim(e, dt);
   if (e.x < camX + 8) e.x = camX + 8;
@@ -346,6 +364,7 @@ function foeUpdate(e, dt) {
   if (e.state === 'getup') { e.st -= dt; if (e.st <= 0) { e.state = 'idle'; e.inv = 0.5; } tickAnim(e, dt); return; }
   if (e.state === 'held') { tickAnim(e, dt); if (!e.grabbed) e.state = 'idle'; return; }
   if (e.state === 'hurt') { e.st -= dt; e.x += e.vx * dt; e.vx *= 0.85; tickAnim(e, dt); if (e.st <= 0) e.state = 'idle'; return; }
+  if (e.state === 'windup') { e.st -= dt; if (e.st <= 0) { e.state = 'attack'; e.hitDone = false; anim(e, 'attack', e.d.atk.speed, false); } return; }
   if (e.state === 'attack') {
     tickAnim(e, dt);
     if (!e.hitDone && e.fi >= e.d.atk.hit) { e.hitDone = true; attackHits(e, e.d.atk); }
@@ -355,8 +374,9 @@ function foeUpdate(e, dt) {
   if (e.state === 'enter') { e.x += e.face * e.d.speed * 1.5 * dt; tickAnim(e, dt); if (e.x > camX + 20 && e.x < camX + W - 20) e.state = 'idle'; return; }
   // chase
   e.cool -= dt;
-  const attackers = ents.filter(o => o.kind === 'foe' && (o.state === 'attack' || o.slot)).length;
-  const side = P.x < e.x ? 1 : -1;
+  const attackers = ents.filter(o => o.kind === 'foe' && (o.state === 'attack' || o.state === 'windup')).length;
+  const side = e.side || (e.side = ents.indexOf(e) % 2 ? 1 : -1, P.x < e.x ? 1 : -1);
+  if (Math.random() < 0.004) e.side = -e.side;
   const want = e.cool <= 0 && attackers < 3;
   const tx = P.x + side * (want ? 24 * e.scale : 58 + (e.type === 'zombie' ? 0 : 20)), ty = P.y + (want ? 0 : (e.y > P.y ? 10 : -10));
   const dx = tx - e.x, dy = ty - e.y, sp = e.d.speed * (P.state === 'dead' ? 0 : 1);
@@ -366,7 +386,7 @@ function foeUpdate(e, dt) {
   anim(e, mx || my ? 'walk' : 'idle', mx || my ? 1.2 : 1);
   tickAnim(e, dt);
   if (want && Math.abs(P.y - e.y) < 6 && Math.abs(P.x - e.x) < e.d.atk.range * e.scale && P.state !== 'dead' && P.inv <= 0) {
-    e.state = 'attack'; e.hitDone = false; anim(e, 'attack', e.d.atk.speed, false);
+    e.state = 'windup'; e.st = e.d.wind; anim(e, 'idle', 0.3);
   }
 }
 
@@ -376,6 +396,7 @@ function update(dt) {
   if (hitStop > 0) { hitStop -= dt; return; }
   const inp = SHOWCASE || state === 'title' ? aiInput() : readInput();
   playerUpdate(dt, inp);
+  if (P.state !== 'down' && P.state !== 'dead' && P.state !== 'grab') for (const it of items.slice()) if (Math.abs(it.x - P.x) < 13 && Math.abs(it.y - P.y) < 8 && !(it.t === 'weapon' && P.weapon)) pickUp(it);
   for (const e of ents) if (e.kind === 'foe') foeUpdate(e, dt);
   // foe overlap separation
   for (const a of ents) for (const b of ents) if (a !== b && a.kind === 'foe' && b.kind === 'foe' && a.state !== 'down' && b.state !== 'down' && Math.abs(a.x - b.x) < 10 && Math.abs(a.y - b.y) < 5) { a.x += a.x < b.x ? -20 * dt : 20 * dt; }
@@ -454,11 +475,19 @@ function draw() {
   if (flash > 0) { cx.fillStyle = `rgba(255,255,255,${flash * 1.6})`; cx.fillRect(0, 0, W, H); }
   drawHud();
 }
+const tintC = document.createElement('canvas'), tintX = tintC.getContext('2d');
+function drawFlash(e, sx, sy, col) {
+  const f = frameOf(e), sh = SHEET[e.sheet], s = e.scale || 1; tintC.width = f.w; tintC.height = f.h;
+  tintX.drawImage(sh.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); tintX.globalCompositeOperation = 'source-atop'; tintX.fillStyle = col; tintX.fillRect(0, 0, f.w, f.h); tintX.globalCompositeOperation = 'source-over';
+  cx.save(); cx.translate(Math.round(sx), Math.round(sy)); if ((e.face || 1) < 0) cx.scale(-1, 1); cx.globalAlpha = 0.7;
+  cx.drawImage(tintC, Math.round(-f.w * s / 2), Math.round(-f.h * s + 4 * s), f.w * s, f.h * s); cx.restore();
+}
 function drawEnt(e, cam) {
   if (e.state === 'dead' && e.kind === 'foe' && Math.floor(e.st * 14) % 2) return;
   if (e.inv > 0 && e.state !== 'down' && Math.floor(e.inv * 16) % 2 && e === P) return;
   if (e === P && P.state === 'grab') { P.sheet = 'brawler-hero'; }
   drawSheet(e, e.x - cam, e.y - e.z);
+  if (e.state === 'windup' && Math.floor(e.st * 20) % 2 === 0) drawFlash(e, e.x - cam, e.y - e.z, '#fff');
 }
 function drawItem(it, cam) {
   const x = Math.round(it.x - cam), y = Math.round(it.y);
@@ -473,7 +502,7 @@ function txt(s, x, y, size, col, align = 'left', font = 'PS2P') {
 function bar(x, y, w, v, max, c) { cx.fillStyle = '#000'; cx.fillRect(x - 1, y - 1, w + 2, 7); cx.fillStyle = '#3a0d14'; cx.fillRect(x, y, w, 5); cx.fillStyle = c; cx.fillRect(x, y, Math.max(0, w * v / max), 5); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.fillRect(x, y, Math.max(0, w * v / max), 1); }
 function drawHud() {
   if (state === 'title') return;
-  txt(P.name.toUpperCase(), 8, 6, 8, '#ffc75a'); bar(8, 16, 100, P.hp, P.maxHp, '#ffd23f');
+  txt(P.name.toUpperCase(), 8, 6, 8, '#ffc75a'); bar(8, 16, 100, P.hp + (P.rec || 0), P.maxHp, '#8a8f99'); cx.fillStyle = '#ffd23f'; cx.fillRect(8, 16, Math.max(0, 100 * P.hp / P.maxHp), 5);
   const hi = IMG['hud-icons-16']; for (let i = 0; i < P.lives; i++) cx.drawImage(hi, 96, 16, 16, 16, 112 + i * 13, 4, 16, 16);
   txt(String(P.score).padStart(7, '0'), W - 8, 6, 8, '#fff', 'right');
   if (P.weapon) { const i = WEAPONS.indexOf(P.weapon); cx.drawImage(IMG['melee-weapons-32'], i * 32, 0, 32, 32, 150, 0, 24, 24); }
