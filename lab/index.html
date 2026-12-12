@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Device Lab · Jakey Snakey Studios</title>
+<style>
+:root{--bg:#0c1016;--panel:#141b24;--edge:#26313f;--ink:#e8eef4;--dim:#8d9aab;--teal:#3cffd2;--amber:#ffb14a;--red:#ff5a4f}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#home{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}
+h1{font:800 30px/1.1 system-ui;letter-spacing:-.01em}h2{font:700 17px system-ui;margin:22px 0 10px;color:var(--dim)}
+.dev{margin-top:12px;padding:14px 16px;background:var(--panel);border:1px solid var(--edge);border-radius:10px}
+.dev b{font-size:20px;color:var(--teal)}.dev div{color:var(--dim);font-size:13px;margin-top:4px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.g{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;text-align:left}
+.g b{display:block;font-size:17px}.g span{color:var(--dim);font-size:13px}.g .row{display:flex;gap:8px;margin-top:10px}
+.g button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--edge);background:#1c2633;font-weight:700}
+.g button.p{background:var(--teal);color:#05140f;border:0}
+#hist .r{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--edge);font-size:14px}#hist .r span{color:var(--dim)}
+#frame{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
+#pill{position:fixed;z-index:9;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;background:rgba(8,12,18,.78);font:700 13px system-ui;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#pill i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block}
+#menu{position:fixed;z-index:10;top:calc(44px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:8px}
+#menu button{min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--panel);font-weight:700}#menu button.p{background:var(--teal);color:#05140f}
+#res{position:fixed;inset:0;z-index:11;display:none;overflow:auto;background:rgba(6,9,13,.96);padding:calc(18px + env(safe-area-inset-top)) 18px 30px}
+#res .in{max-width:620px;margin:0 auto}
+#res table{width:100%;border-collapse:collapse;margin-top:12px}#res td{padding:7px 2px;border-bottom:1px solid var(--edge)}#res td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.v{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:6px;font-weight:800}
+#spark{display:block;width:100%;height:80px;margin-top:14px;background:var(--panel);border-radius:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.btns button{min-height:46px;padding:0 18px;border-radius:8px;border:1px solid var(--edge);background:#1c2633;font-weight:700}.btns button.p{background:var(--teal);color:#05140f;border:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="home">
+  <h1>Device Lab</h1>
+  <div class="dev" id="dev"></div>
+  <h2>Pick A Game, Then Play Normally</h2>
+  <div class="games" id="games"></div>
+  <h2>Recent Runs On This Device</h2>
+  <div id="hist"></div>
+</div>
+<iframe id="frame" allow="autoplay; fullscreen; gamepad"></iframe>
+<div id="pill"><i></i><span id="pfps">Recording</span></div>
+<div id="menu"><button id="mMark">Mark Moment</button><button class="p" id="mStop">Stop And Show Results</button></div>
+<div id="res"><div class="in" id="resIn"></div></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const GAMES = [['major-invasion','Major Invasion',1],['scrap-dome','Scrap Dome'],['void-ace','Void Ace'],['slam-squad','Slam Squad'],['storm-talon','Storm Talon'],['crumple-zone','Crumple Zone'],['wreck-rally','Wreck Rally'],['knuckle-row','Knuckle Row'],['dead-mans-hand','Dead Man\'s Hand']];
+// ---- device: the same family list the games use (JSS_DEV)
+const sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height), dpr = devicePixelRatio || 1;
+const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const FAM = [['ipad-mini-6','iPad mini 6',744,1133],['ipad-10','iPad 10th Gen',820,1180],['iphone-air','iPhone Air',420,912],['iphone-15-pro','iPhone 15 Pro',393,852]];
+let DEV = { id: ios ? (sw >= 600 ? 'ipad' : 'iphone') : (matchMedia('(pointer:coarse)').matches ? 'touch' : 'pc'), name: ios ? (sw >= 600 ? 'iPad' : 'iPhone') : (matchMedia('(pointer:coarse)').matches ? 'Touch Device' : 'Computer') };
+for (const f of FAM) if (ios && Math.abs(sw - f[2]) <= 2 && Math.abs(sh - f[3]) <= 2) DEV = { id: f[0], name: f[1] };
+const SA = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+let gpu = '';
+try { const gl = document.createElement('canvas').getContext('webgl'); const d = gl.getExtension('WEBGL_debug_renderer_info'); gpu = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) } catch (e) {}
+DEV.screen = sw + '×' + sh + ' @' + dpr + 'x'; DEV.gpu = gpu; DEV.sa = SA;
+$('dev').innerHTML = `<b></b><div></div>`; $('dev').firstChild.textContent = DEV.name;
+$('dev').lastChild.textContent = `${DEV.screen} · ${SA ? 'Home Screen App' : 'Browser Tab'}${gpu ? ' · ' + gpu : ''}`;
+// ---- game list
+$('games').innerHTML = GAMES.map(([s, t, b]) => `<div class="g"><b>${t}</b><span>Measures every frame while you play</span><div class="row"><button class="p" data-s="${s}">Play</button>${b ? `<button data-s="${s}" data-b="1">Benchmark</button>` : ''}</div></div>`).join('');
+$('games').addEventListener('click', e => { const b = e.target.closest('button'); if (b) run(b.dataset.s, !!b.dataset.b) });
+// ---- recording
+let R = null;
+function run(slug, bench) {
+  const f = $('frame'); f.style.display = 'block'; $('home').style.display = 'none';
+  R = { slug, title: GAMES.find(g => g[0] === slug)[1], bench, t0: 0, ft: [], sec: [], marks: [], hidden: 0, calls: 0, tris: 0, ver: '', last: 0, secN: 0, secT: 0 };
+  f.onload = () => hook(f.contentWindow);
+  f.src = '/' + slug + '/' + (bench ? '#bench' : '');
+  $('pill').style.display = 'flex';
+}
+function hook(w) {
+  const raf = w.requestAnimationFrame.bind(w);
+  w.requestAnimationFrame = cb => raf(t => { tick(w, t); return cb(t) });
+  w.document.addEventListener('visibilitychange', () => { if (!R) return; if (w.document.hidden) R.hidden++; R.last = 0 });
+}
+let seen = -1;
+function tick(w, t) {
+  if (!R || t === seen) return; seen = t; // one sample per frame even if the game has several callbacks
+  if (R.last) { const d = t - R.last; if (d < 1000) { R.ft.push(d); R.secT += d; R.secN++; if (R.secT >= 1000) { R.sec.push(Math.round(R.secN * 1000 / R.secT)); R.secT = R.secN = 0; $('pfps').textContent = R.sec[R.sec.length - 1] + ' fps · ' + R.sec.length + 's' } } }
+  else if (!R.t0) R.t0 = t;
+  R.last = t;
+  if (R.ft.length % 30 === 0) try {
+    const rr = w.__veRenderer || (w.__mi && w.__mi.R) || (w.__dmh && w.__dmh.renderer); if (rr) { R.calls = Math.max(R.calls, rr.info.render.calls); R.tris = Math.max(R.tris, rr.info.render.triangles) }
+    if (!R.ver) { const m = (w.document.body.innerText || '').match(/\bv?(\d+\.\d+\.\d+)\b/); if (m) R.ver = m[1] }
+  } catch (e) {}
+}
+$('pill').onclick = () => { const m = $('menu'); m.style.display = m.style.display === 'flex' ? 'none' : 'flex' };
+$('mMark').onclick = () => { R.marks.push(Math.round(R.ft.reduce((a, b) => a + b, 0) / 1000)); $('menu').style.display = 'none' };
+$('mStop').onclick = stop;
+function stop() {
+  $('menu').style.display = 'none'; $('pill').style.display = 'none';
+  const f = R.ft.slice(1).sort((a, b) => a - b), n = f.length || 1, sum = f.reduce((a, b) => a + b, 0);
+  const q = p => f[Math.min(n - 1, Math.floor(n * p))] || 0, slow = f.slice(Math.floor(n * .99)), low = slow.length ? 1000 / (slow.reduce((a, b) => a + b, 0) / slow.length) : 0;
+  const res = { v: 1, at: new Date().toISOString(), dev: DEV.id, devName: DEV.name, screen: DEV.screen, sa: DEV.sa, gpu: DEV.gpu, game: R.slug, title: R.title, ver: R.ver, bench: R.bench,
+    secs: Math.round(sum / 1000), fps: +(1000 / (sum / n)).toFixed(1), p95: +q(.95).toFixed(1), low1: +low.toFixed(1), worst: Math.round(f[n - 1] || 0),
+    over20: +(f.filter(x => x > 20).length / n * 100).toFixed(1), hitch: f.filter(x => x > 33.4).length, calls: R.calls, tris: R.tris, marks: R.marks, sec: R.sec };
+  res.verdict = res.p95 <= 18 && res.hitch <= Math.max(3, res.secs / 20) ? 'Smooth 60' : res.p95 <= 25 ? 'Mostly Smooth' : 'Needs Work';
+  try { const h = JSON.parse(localStorage.getItem('jss.lab') || '[]'); h.unshift(res); localStorage.setItem('jss.lab', JSON.stringify(h.slice(0, 20))) } catch (e) {}
+  $('frame').src = 'about:blank'; $('frame').style.display = 'none'; R = null; show(res);
+}
+function show(r) {
+  const col = r.verdict === 'Smooth 60' ? 'var(--teal)' : r.verdict === 'Mostly Smooth' ? 'var(--amber)' : 'var(--red)';
+  const rows = [['Average', r.fps + ' fps'], ['95% Of Frames Under', r.p95 + ' ms'], ['Slowest 1% Average', r.low1 + ' fps'], ['Worst Frame', r.worst + ' ms'], ['Frames Over 20 ms', r.over20 + '%'], ['Hitches Over 33 ms', r.hitch], ['Time Measured', r.secs + ' s'], ['Peak Draw Calls', r.calls || '–'], ['Peak Triangles', r.tris ? Math.round(r.tris / 1000) + 'k' : '–'], ['Moments Marked', r.marks.length ? r.marks.map(s => s + 's').join(', ') : '–'], ['Screen', r.screen + (r.sa ? ' · Home Screen' : ' · Tab')], ['Version', r.ver || '–']];
+  $('resIn').innerHTML = `<h1></h1><div style="color:var(--dim)"></div><span class="v" style="background:${col};color:#05140f">${r.verdict}</span><canvas id="spark"></canvas><table>${rows.map(x => `<tr><td>${x[0]}</td><td></td></tr>`).join('')}</table><div class="btns"><button class="p" id="rCopy">Copy For Claude</button><button id="rBack">Back To Games</button></div><div style="color:var(--dim);font-size:13px;margin-top:10px">Paste the copied result into the Device Lab Results page, or straight into the chat.</div>`;
+  $('resIn').querySelector('h1').textContent = r.title + ' On ' + r.devName; $('resIn').children[1].textContent = new Date(r.at).toLocaleString() + (r.bench ? ' · Benchmark' : ' · Your Play');
+  [...$('resIn').querySelectorAll('td:last-child')].forEach((td, i) => td.textContent = rows[i][1]);
+  $('res').style.display = 'block';
+  const c = $('spark'), x = c.getContext('2d'), W = c.width = c.clientWidth * dpr, H = c.height = 80 * dpr, s = r.sec.length ? r.sec : [0];
+  x.strokeStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.moveTo(0, H - 60 / 70 * H); x.lineTo(W, H - 60 / 70 * H); x.stroke();
+  x.strokeStyle = col.includes('teal') ? '#3cffd2' : col.includes('amber') ? '#ffb14a' : '#ff5a4f'; x.lineWidth = 2 * dpr; x.beginPath();
+  s.forEach((v, i) => { const px = i / Math.max(1, s.length - 1) * W, py = H - Math.min(70, v) / 70 * H; i ? x.lineTo(px, py) : x.moveTo(px, py) }); x.stroke();
+  $('rCopy').onclick = () => { const t = 'JSSLAB:' + btoa(unescape(encodeURIComponent(JSON.stringify(r)))); try { navigator.clipboard.writeText(t).then(() => $('rCopy').textContent = 'Copied') } catch (e) {} };
+  $('rBack').onclick = () => { $('res').style.display = 'none'; $('home').style.display = 'block'; hist() };
+}
+function hist() {
+  let h = []; try { h = JSON.parse(localStorage.getItem('jss.lab') || '[]') } catch (e) {}
+  $('hist').innerHTML = h.length ? h.map((r, i) => `<div class="r" data-i="${i}"><b></b><span></span></div>`).join('') : '<div style="color:var(--dim)">No runs yet.</div>';
+  [...$('hist').children].forEach((el, i) => { if (!h[i]) return; el.firstChild.textContent = h[i].title + (h[i].ver ? ' v' + h[i].ver : ''); el.lastChild.textContent = h[i].fps + ' fps · ' + h[i].verdict; el.onclick = () => { $('home').style.display = 'none'; show(h[i]) } });
+}
+hist();
+}
+</script>
+</body>
+</html>
