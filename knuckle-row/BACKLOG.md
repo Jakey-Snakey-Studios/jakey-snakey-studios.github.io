@@ -16,8 +16,9 @@ References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Ra
 7. **A reason to replay.** Stage scores and grades, unlockable fighters, harder difficulty levels; one-iPad co-op later.
 
 ## Now
-- [ ] Art direction: pick the look (gritty or bright) and the font pair and palette; one style frame of a fighter on a street
-- [ ] Fighter pipeline: 3D models (Meshy, rigged and animated with Mixamo) rendered to large pixel sprites (160 px or taller)
+- [x] Look: **gritty** (Jacob, Dec 13). Night city, wet asphalt, sodium and neon light, worn clothes, blood and bruises; Streets of Rage 4 and Final Fight weight, not cartoony
+- [ ] Style frame: one hero on a gritty street at final scale, with a new font pair and palette
+- [ ] Fighter pipeline: 3D models (Meshy, rigged and animated with Mixamo) rendered to large pixel sprites (160 px or taller). In the library already: Quaternius animation libraries (jab, cross, hook, hit reacts, knockback, get-up, death, jump, run, throw); Mixamo Prisoner, Yaku, Romero and Copzombie as enemy bases. Still needed: kicks, grab and throw, knockdown falls, fight idle (Mixamo download)
 - [ ] First fighter end to end: idle, walk, run, four-hit combo, jump attack, grab, throw, hurt, knockdown, get-up
 - [ ] Hit feel pass on the new fighter: hit-stop, shake, stagger and bounce, recorded impact sounds from the library
 - [ ] New stage 1 backdrop to match the new fighter scale
