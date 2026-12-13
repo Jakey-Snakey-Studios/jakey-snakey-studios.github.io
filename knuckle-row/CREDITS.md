@@ -14,4 +14,4 @@
 - Music: "Fight" by JonasBlakewood, Pixabay Content License: https://pixabay.com/music/
 
 ## Type
-- System fonts: Impact / Futura Condensed ExtraBold / Helvetica Neue Condensed.
+- Anton (Vernon Adams) and Archivo Narrow (Omnibus-Type), SIL Open Font License 1.1, via Fontsource.

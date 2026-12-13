@@ -3,7 +3,7 @@
    Sound: studio library (Bluezone, Pole Position, Rescopic, 344 Audio). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.11.0';
+const VERSION = '0.11.1';
 let ASSIST = (() => { try { const v = localStorage.getItem('kr-assist'); return v === null ? true : v === '1'; } catch (e) { return true; } })();
 const H = 360; let W = 640;                    // internal resolution; W widens to fill wide phones
 const FLOOR_TOP = 214, FLOOR_BOT = 350;        // feet live between the wall base and the near edge of the road
@@ -370,7 +370,7 @@ function update(dt) {
 }
 
 // ---------------------------------------------------------------- draw
-const FONT = "Impact, 'Haettenschweiler', 'Arial Narrow Bold', 'Arial Black', sans-serif";
+const FONT = "Anton, Impact, 'Arial Narrow Bold', sans-serif";
 function drawFighter(e, sx, sy) {
   const s = SPR[e.spr], c = clipOf(e), f = c.f[frameIdx(e)], k = e.scale || 1;
   const [fx, fy, fw, fh, ox, oy] = f;
@@ -454,6 +454,7 @@ window.setAssist = v => { ASSIST = v; try { localStorage.setItem('kr-assist', v 
 window.__kr = { get P() { return P; }, get ents() { return ents; }, get camX() { return camX; }, get wave() { return wave; }, SPR, resetStage, startGame, update, draw, VERSION, MOVES };
 async function boot() {
   fit(); document.documentElement.classList.add('sc-wait');
+  try { await Promise.all([document.fonts.load("20px Anton"), document.fonts.load("600 14px 'Archivo Narrow'"), document.fonts.load("700 14px 'Archivo Narrow'")]); } catch (e) {}
   const meta = await fetch('img/street1.json').then(r => r.json()).catch(() => null); if (meta) STAGE_LEN = meta.width;
   await Promise.all([loadImg('img/street1.webp').then(i => IMG.street = i), loadSprite('hero'), loadSprite('thug')]);
   resetStage();

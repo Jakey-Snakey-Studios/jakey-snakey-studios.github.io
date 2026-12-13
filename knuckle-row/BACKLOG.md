@@ -21,7 +21,7 @@ References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Ra
 - [x] Stage 1 street: one 40 m Blender panorama (3240x360) from library textures and Poly Haven props
 - [x] 0.11.0 Vertical Slice live and back on the Showcase: combo, launcher, juggles, wall bounces, grab and throw, spinning kick, dash punch, six waves and Big Rocco
 - [ ] Jacob's playtest of 0.11.0 on his phone and iPad
-- [ ] Its own font pair (needs a download; Anton plus a condensed body font are the shortlist). Using system Impact / Futura Condensed for now
+- [x] Its own font pair (0.11.1): Anton + Archivo Narrow, bundled
 - [ ] Hit sparks and dust on knockdowns (library effects), blood on big hits
 - [ ] Get-up is the knockdown played backwards; a real get-up clip from Meshy would read better
 - [ ] Big Rocco is the thug model scaled up and darkened: give him his own Meshy model and moves (charge, grab)

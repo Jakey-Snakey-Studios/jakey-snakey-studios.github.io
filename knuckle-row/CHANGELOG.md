@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.1 (Dec 13, 2026): Its Own Type
+- Knuckle Row's own font pair, bundled so it works offline: Anton for titles, buttons and the fight HUD, Archivo Narrow for menus and help text. Replaces the system Impact and Futura stand-ins, so iPhone and iPad now look the same as desktop.
+
 ## 0.11.0 (Dec 13, 2026): Rebuilt: New Fighters, New Street, New Sound
 - Brand new cast made in 3D and rendered to large sprites: Brannigan, the hero (leather jacket, jeans, about 40% of the screen tall) and the Street Thug, with Big Rocco, a bigger, darker thug, as the boss.
 - 14 fight animations for the hero: fight stance, walk, run, jab, straight right, hook, uppercut, spinning kick, flying punch, two hurt reactions, fly-back, knockdown with get-up, and a throw.
