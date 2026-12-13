@@ -21,6 +21,7 @@ References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Ra
 - [x] Stage 1 street: one 40 m Blender panorama (3240x360) from library textures and Poly Haven props
 - [x] 0.11.0 Vertical Slice live and back on the Showcase: combo, launcher, juggles, wall bounces, grab and throw, spinning kick, dash punch, six waves and Big Rocco
 - [ ] Jacob's playtest of 0.11.0 on his phone and iPad
+- [ ] **Fighter art direction (Dec 13, on hold for the SpriteCook credit reset).** Jacob wants smooth, great-looking 2D fighters in an arcade-fighting-game style (Street Fighter, Mortal Kombat as cues; original cast only), still walking the levels, with flashy specials (flaming punches, dragon fire) and gore (blood, brutal finishers). Tried: Pixelwright (64 px skeleton max, Brannigan came out about 48 px, same level as the scrapped cast; project "Knuckle Row Fighters" prj_c9cec4c9f31e42dd). Store packs shortlisted, mostly small pixel art, and most licences bar raw sprites in a public repo. SpriteCook test planned: Brannigan + idle, walk, punch, flaming special, about 90 credits; account was at 0 credits. Fallback: comic-style shading and ink outlines on the 3D renders at 24 fps, plus fire and blood effects
 - [x] Its own font pair (0.11.1): Anton + Archivo Narrow, bundled
 - [ ] Hit sparks and dust on knockdowns (library effects), blood on big hits
 - [ ] Get-up is the knockdown played backwards; a real get-up clip from Meshy would read better
