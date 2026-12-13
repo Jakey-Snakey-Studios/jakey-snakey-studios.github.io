@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0 (Dec 13, 2026): Motion Capture, Fire And Blood
+- Every fighter move is now real motion capture from Mixamo, the studio's mocap library, retargeted onto Brannigan and the Street Thug: closed fists, planted feet, proper weight shifts. New fight stance, swagger walk, run, jab, jab-cross, hook, uppercut, roundhouse, flying kick, hurricane kick, fireball throw, two hit reactions, a knockdown and a real get-up.
+- Thugs now mix quick jabs with hooks.
+- Dragon Fire (Special): Brannigan throws a weaving stream of rendered fire down the street that burns and launches every thug it touches.
+- Street Sweeper (Special while running): a burning hurricane kick that hits both sides.
+- Flaming fists: the uppercut, the running roundhouse and both specials burn.
+- Blood on every solid hit, splats that stay on the road, and gore sounds on heavy blows.
+- Finishers: the blow that puts a thug down for good is named (Jaw Breaker, Freight Train, Street Sweeper, Dragon's Breath, Curb Service and more) and plays in slow motion with a close-up.
+- Dynamic camera: it looks ahead the way you face, pushes in when the fight is tight, pulls back for a crowd or a special, punches in toward heavy hits and closes in on finishers, while the street always fills the frame.
+- New recorded sounds from the studio library: roar, flame rush, fire blast, flesh hits and a finisher stinger.
+
 ## 0.11.1 (Dec 13, 2026): Its Own Type
 - Knuckle Row's own font pair, bundled so it works offline: Anton for titles, buttons and the fight HUD, Archivo Narrow for menus and help text. Replaces the system Impact and Futura stand-ins, so iPhone and iPad now look the same as desktop.
 

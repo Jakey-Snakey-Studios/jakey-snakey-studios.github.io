@@ -1,9 +1,9 @@
 /* Knuckle Row — Jakey Snakey Studios. A gritty belt-scrolling street brawler.
-   Fighters: Meshy models and clips rendered to sprites in Blender. Street: built in Blender from the studio library.
-   Sound: studio library (Bluezone, Pole Position, Rescopic, 344 Audio). Music: "Fight" by JonasBlakewood (Pixabay). */
+   Fighters: Meshy models animated with Mixamo motion capture, rendered to sprites in Blender. Fire and blood: rendered in Blender. Street: built in Blender from the studio library.
+   Sound: studio library (Bluezone, Pole Position, Rescopic, 344 Audio, Justsoundeffects, Mechanical Wave, Chupapsound, David Dumais). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.11.1';
+const VERSION = '0.12.0';
 let ASSIST = (() => { try { const v = localStorage.getItem('kr-assist'); return v === null ? true : v === '1'; } catch (e) { return true; } })();
 const H = 360; let W = 640;                    // internal resolution; W widens to fill wide phones
 const FLOOR_TOP = 214, FLOOR_BOT = 350;        // feet live between the wall base and the near edge of the road
@@ -13,7 +13,7 @@ cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
 
 // ---------------------------------------------------------------- assets
 const IMG = {}, SPR = {}, SFX = {};
-const SOUNDS = ['hit1', 'hit2', 'hit3', 'smash', 'fall', 'fall2', 'swing', 'swing2', 'yell', 'grunt'];
+const SOUNDS = ['hit1', 'hit2', 'hit3', 'smash', 'fall', 'fall2', 'swing', 'swing2', 'yell', 'grunt', 'gore1', 'gore2', 'finish', 'roar', 'flame', 'blast'];
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function loadSprite(n) {
   const [img, js] = await Promise.all([loadImg('img/' + n + '.webp'), fetch('img/' + n + '.json').then(r => r.json())]);
@@ -91,18 +91,25 @@ function setupTouch() {
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 let camX = 0, camLock = null, shake = 0, hitStop = 0, STAGE_LEN = 3240;
+let fx = [], decals = [], shots = [], slowT = 0, callout = null;
+// camera director: zoom and view centre (in unzoomed screen space), look-ahead, impact punch-ins and the finisher close-up
+const CAM = { z: 1.06, vx: 320, vy: 180, lead: 0, kick: 0, kx: 0, ky: 0, focus: null };   // effects, road splats, dragon fire, finisher slow-motion and its name
 
 // ---------------------------------------------------------------- moves
 // clip: sprite clip; spd: playback speed; dmg; kb: knockback px/s; react: hurt | launch; cut: frames kept after impact
+// fire: the striking fist or foot burns; win: [from, to] share of the clip during which it can hit (multi-frame strikes)
+// fin: the finisher called out when this move puts a thug down for good
 const MOVES = {
-  jab:   { clip: 'jab_l', spd: 2.6, dmg: 7, kb: 40, react: 'hurt', cut: 3, snd: 'hit1', stop: 0.05 },
-  cross: { clip: 'cross', spd: 2.4, dmg: 9, kb: 60, react: 'hurt', cut: 3, snd: 'hit2', stop: 0.06, lunge: 90 },
-  hook:  { clip: 'hook_l', spd: 1.9, dmg: 11, kb: 80, react: 'hurt', cut: 3, snd: 'hit3', stop: 0.08, lunge: 110 },
-  upper: { clip: 'uppercut_r', spd: 1.7, dmg: 16, kb: 260, react: 'launch', cut: 4, snd: 'smash', stop: 0.14, shake: 6, lunge: 200 },
-  kick:  { clip: 'roundhouse', spd: 1.8, dmg: 18, kb: 300, react: 'launch', cut: 4, snd: 'smash', stop: 0.14, shake: 7, both: 1 },
-  dash:  { clip: 'cross', spd: 2.2, dmg: 14, kb: 320, react: 'launch', cut: 3, snd: 'smash', stop: 0.12, shake: 5, lunge: 260 },
-  air:   { clip: 'jumppunch', spd: 1.6, dmg: 13, kb: 240, react: 'launch', cut: 99, snd: 'hit3', stop: 0.1, shake: 4 },
-  tpunch:{ clip: 'punch', spd: 1.5, dmg: 8, kb: 70, react: 'hurt', cut: 4, snd: 'hit1', stop: 0.07 },
+  jab:   { clip: 'jab_l', spd: 1.5, dmg: 7, kb: 40, react: 'hurt', cut: 2, snd: 'hit1', stop: 0.05, fin: 'Lights Out' },
+  cross: { clip: 'cross', spd: 1.5, dmg: 9, kb: 60, react: 'hurt', cut: 2, snd: 'hit2', stop: 0.06, lunge: 90, fin: 'Lights Out' },
+  hook:  { clip: 'hook_l', spd: 1.4, dmg: 11, kb: 80, react: 'hurt', cut: 2, snd: 'hit3', stop: 0.08, lunge: 110, fin: 'Glass Jaw' },
+  upper: { clip: 'uppercut_r', spd: 1.3, dmg: 16, kb: 260, react: 'launch', cut: 3, snd: 'smash', stop: 0.14, shake: 6, lunge: 200, fire: 1, fin: 'Jaw Breaker' },
+  dash:  { clip: 'roundhouse', spd: 1.4, dmg: 15, kb: 330, react: 'launch', cut: 3, snd: 'smash', stop: 0.12, shake: 6, lunge: 240, fire: 1, fin: 'Freight Train' },
+  whirl: { clip: 'hurricane', spd: 1.15, dmg: 14, kb: 300, react: 'launch', cut: 99, snd: 'smash', stop: 0.1, shake: 6, both: 1, fire: 1, win: [0.2, 0.8], lunge: 160, fin: 'Street Sweeper' },
+  dragon:{ clip: 'fireball', spd: 1.35, dmg: 24, kb: 340, react: 'launch', cut: 3, snd: 'blast', stop: 0.12, shake: 8, fire: 1, shot: 1, fin: "Dragon's Breath" },
+  air:   { clip: 'jumppunch', spd: 1.2, dmg: 13, kb: 240, react: 'launch', cut: 99, snd: 'hit3', stop: 0.1, shake: 4, fin: 'Sky Fall' },
+  tpunch:{ clip: 'punch', spd: 1.1, dmg: 8, kb: 70, react: 'hurt', cut: 2, snd: 'hit1', stop: 0.07 },
+  tjab:  { clip: 'jab', spd: 1.2, dmg: 6, kb: 50, react: 'hurt', cut: 2, snd: 'hit1', stop: 0.05 },
 };
 const COMBO = ['jab', 'cross', 'hook', 'upper'];
 
@@ -132,7 +139,7 @@ const WAVES = [
 ];
 let wave = 0, waveLive = false, bossRef = null, stageClear = false, clearT = 0, goT = 0, lastHitFoe = null, lastHitT = 0;
 function resetStage() {
-  P = newHero(); ents = [P]; camX = 0; camLock = null; wave = 0; waveLive = false; bossRef = null; stageClear = false; clearT = 0; goT = 0; lastHitFoe = null;
+  P = newHero(); ents = [P]; fx = []; decals = []; shots = []; slowT = 0; callout = null; camX = 0; Object.assign(CAM, { z: 1.06, vx: W / 2, vy: H / 2, lead: 0, kick: 0, focus: null }); camLock = null; wave = 0; waveLive = false; bossRef = null; stageClear = false; clearT = 0; goT = 0; lastHitFoe = null;
 }
 function spawnWave(w) {
   const L = camX, R = camX + W;
@@ -164,8 +171,26 @@ function landStrike(a, mvName) {
   if (any) { sfx(mv.snd, 1); hitStop = Math.max(hitStop, mv.stop); if (mv.shake) shake = Math.max(shake, mv.shake); }
   return any;
 }
+// blood: a burst at the head or chest of whoever was hit, flying away from the blow, and a splat on the road
+function bleed(t, dir, amount) {
+  const k = t.scale || 1;
+  for (let i = 0; i < amount; i++) fx.push({ type: 'blood', x: t.x + rnd(-6, 6), y: t.y + 1, z: t.z + rnd(95, 128) * k, t: -i * 0.05, s: rnd(0.55, 0.9) * k * (i ? 0.8 : 1), face: dir });
+  decals.push({ x: t.x + dir * rnd(14, 46), y: t.y + rnd(-4, 6), s: rnd(0.5, 0.9) * Math.min(2, 0.7 + amount * 0.3), a: 0.85, rot: rnd(0, 6) });
+  if (decals.length > 40) decals.shift();
+}
+function finisher(t, mv) {
+  slowT = 0.55; hitStop = Math.max(hitStop, 0.2); shake = Math.max(shake, 9); CAM.focus = { e: t, t: 1.1 };
+  callout = { text: t.boss ? 'Last Call' : (mv.fin || 'Lights Out'), t: 1.4 };
+  bleed(t, -t.face, 4); sfx('finish', 1); sfx('gore2', 0.9);
+  P.score += t.boss ? 2000 : 250;
+}
 function damage(t, a, mv, dir) {
   t.hp -= mv.dmg; t.face = -dir;
+  bleed(t, dir, mv.dmg >= 14 ? 2 : 1);
+  if (a.kind === 'hero') { CAM.kick = Math.max(CAM.kick, mv.dmg >= 14 ? 0.07 : 0.03); CAM.kx = t.x; CAM.ky = t.y - t.z - 100 * (t.scale || 1); }
+  if (mv.dmg >= 11) sfx(Math.random() < .5 ? 'gore1' : 'gore2', mv.dmg >= 14 ? 0.7 : 0.4);
+  if (mv.fire) t.burn = Math.max(t.burn || 0, mv.shot ? 1.4 : 0.6);
+  if (t.kind === 'foe' && t.hp <= 0 && a.kind === 'hero') finisher(t, mv);
   if (t.kind === 'foe') { lastHitFoe = t; lastHitT = 2.5; P.score += mv.dmg * 10; }
   if (t.hold) { t.hold.held = null; t.hold = null; }
   if (t.held) { t.held.hold = null; t.held = null; }
@@ -194,8 +219,11 @@ function nearestFoe(maxX, maxY) {
   return best;
 }
 function startMove(e, name) {
-  const mv = MOVES[name]; e.st = 'atk'; e.mv = name; restart(e, mv.clip, mv.spd); e.hitDone = new Set(); e.landed = false;
-  if (e.kind === 'hero') { sfx(name === 'upper' || name === 'kick' ? 'swing2' : 'swing', 0.5); if (name === 'kick' || name === 'upper') sfx('yell', 0.55); }
+  const mv = MOVES[name]; e.st = 'atk'; e.mv = name; restart(e, mv.clip, mv.spd); e.hitDone = new Set(); e.landed = false; e.fired = false;
+  if (e.kind === 'hero') {
+    sfx(mv.fire ? 'swing2' : 'swing', 0.5);
+    if (name === 'dragon') { sfx('roar', 0.8); sfx('yell', 0.6); } else if (mv.fire) { sfx('flame', 0.45); sfx('yell', 0.55); }
+  }
   if (mv.lunge) e.vx = e.face * mv.lunge;
 }
 function heroAttack(inp) {
@@ -208,8 +236,8 @@ function heroUpdate(dt, inp) {
   if (P.inv > 0) P.inv -= dt;
   P.comboT -= dt;
   if (P.st === 'dead') return;
-  if (P.st === 'down') { P.lieT -= dt; if (P.lieT <= 0) { if (P.hp <= 0) return loseLife(); P.st = 'getup'; P.rev = true; restart(P, 'knockdown', 2.2); } return; }
-  if (P.st === 'getup') { P.t += dt * P.spd; if (clipDone(P)) { P.rev = false; P.st = 'idle'; P.inv = 1.2; } return; }
+  if (P.st === 'down') { P.lieT -= dt; if (P.lieT <= 0) { if (P.hp <= 0) return loseLife(); P.st = 'getup'; restart(P, 'getup', 2.2); } return; }
+  if (P.st === 'getup') { P.t += dt * P.spd; if (clipDone(P)) { P.st = 'idle'; P.inv = 1.2; } return; }
   if (P.st === 'launch') { P.t += dt * P.spd; physicsAir(P, dt); clampToStage(P); return; }
   if (P.st === 'hurt') { P.t += dt * P.spd; P.stun -= dt; P.x += P.vx * dt; P.vx *= 0.85; if (P.stun <= 0) P.st = 'idle'; clampToStage(P); return; }
   // holding a thug: punch throws him, pushing away lets go
@@ -223,7 +251,7 @@ function heroUpdate(dt, inp) {
   if (P.st === 'throw') {
     P.t += dt * P.spd; const c = clipOf(P), i = frameIdx(P), h = P.hold;
     if (h) { h.x = P.x + P.face * 30; h.y = P.y; }
-    if (h && i >= c.impact) { const d = -P.face; h.held = null; P.hold = null; h.x = P.x + d * 20; h.hp -= 18; h.face = -d; P.score += 300; launch(h, d, 340, h.hp <= 0); h.vz = 420; sfx('smash'); shake = 7; hitStop = 0.12; lastHitFoe = h; lastHitT = 2.5; }
+    if (h && i >= c.impact) { const d = -P.face; h.held = null; P.hold = null; h.x = P.x + d * 20; h.hp -= 18; h.face = -d; P.score += 300; launch(h, d, 340, h.hp <= 0); h.vz = 420; sfx('smash'); shake = 7; hitStop = 0.12; lastHitFoe = h; lastHitT = 2.5; bleed(h, d, 2); if (h.hp <= 0) finisher(h, { fin: 'Curb Service' }); }
     if (i >= c.f.length - 1 || (!h && i >= c.impact + 4)) { P.st = 'idle'; }
     return;
   }
@@ -232,7 +260,9 @@ function heroUpdate(dt, inp) {
     const mv = MOVES[P.mv], c = clipOf(P); P.t += dt * P.spd; const i = frameIdx(P);
     P.x += P.vx * dt; P.vx *= 0.9;
     if (P.snapY != null) { P.y += clamp(P.snapY - P.y, -160 * dt, 160 * dt); if (Math.abs(P.snapY - P.y) < 1) P.snapY = null; }
-    if (i >= c.impact - 1 && i <= c.impact + 1) { if (landStrike(P, P.mv)) P.landed = true; }
+    const n = c.f.length, live = mv.win ? i >= Math.floor(n * mv.win[0]) && i <= Math.ceil(n * mv.win[1]) : i >= c.impact - 1 && i <= c.impact + 1;
+    if (mv.shot) { if (i >= c.impact && !P.fired) { P.fired = true; dragonFire(P); } }
+    else if (live) { if (landStrike(P, P.mv)) P.landed = true; }
     if (P.z > 0) { physicsAir(P, dt); if (P.z <= 0) { P.st = 'idle'; P.vx = 0; } clampToStage(P); return; }
     if (i >= c.impact + mv.cut || clipDone(P)) {
       P.st = 'idle'; P.comboT = 0.38; P.snapY = null;
@@ -250,7 +280,13 @@ function heroUpdate(dt, inp) {
     clampToStage(P); return;
   }
   // free movement
-  if (inp.spc) { P.face = P.face || 1; startMove(P, 'kick'); P.hp = Math.max(1, P.hp - 6); return; }
+  // Special: Dragon Fire standing, the burning Street Sweeper spin when running
+  if (inp.spc) {
+    P.face = P.face || 1;
+    if (P.run && inp.x) { startMove(P, 'whirl'); P.run = false; P.hp = Math.max(1, P.hp - 5); }
+    else { if (ASSIST) { const f = nearestFoe(420, 60); if (f) P.face = Math.sign(f.x - P.x) || P.face; } startMove(P, 'dragon'); P.hp = Math.max(1, P.hp - 8); }
+    return;
+  }
   if (inp.jmp) { P.st = 'jump'; P.vz = 520; P.z = 1; P.vx = inp.x * 170; restart(P, 'jumppunch', 1); return; }
   if (inp.atk) { heroAttack(inp); return; }
   if (inp.x) {
@@ -277,7 +313,7 @@ function clampToStage(e) {
 function loseLife() {
   P.lives--;
   if (P.lives < 0) { P.st = 'dead'; goT = 1.6; return; }
-  P.hp = P.max; P.st = 'getup'; P.rev = true; restart(P, 'knockdown', 2.2); P.inv = 2;
+  P.hp = P.max; P.st = 'getup'; restart(P, 'getup', 2.2); P.inv = 2;
   for (const e of ents) if (e.kind === 'foe' && Math.abs(e.x - P.x) < 160 && e.hp > 0) launch(e, Math.sign(e.x - P.x) || 1, 220, 0);
   shake = 6; sfx('smash');
 }
@@ -293,9 +329,9 @@ function foeUpdate(e, dt) {
     if ((e.x < L && e.vx < 0) || (e.x > R && e.vx > 0)) { e.vx = -e.vx * 0.55; e.x = clamp(e.x, L, R); if (e.z > 0) { e.vz = Math.max(e.vz, 120); sfx('hit3', 0.7, 0.8); shake = Math.max(shake, 4); hitStop = Math.max(hitStop, 0.05); e.juggle = Math.max(0, e.juggle - 1); } }
     e.y = clamp(e.y, FLOOR_TOP, FLOOR_BOT); return;
   }
-  if (e.st === 'down') { e.lieT -= dt; if (e.lieT <= 0) { if (e.hp <= 0) { e.st = 'dead'; e.fade = 1; P.score += e.boss ? 5000 : 500; return; } e.st = 'getup'; e.rev = true; restart(e, 'knockdown', 2.4); } return; }
-  if (e.st === 'dead') { e.fade -= dt * 1.4; return; }
-  if (e.st === 'getup') { e.t += dt * e.spd; if (clipDone(e)) { e.rev = false; e.st = 'idle'; e.inv = 0.4; e.think = rnd(0.3, 0.8); } return; }
+  if (e.st === 'down') { e.lieT -= dt; if (e.lieT <= 0) { if (e.hp <= 0) { e.st = 'dead'; e.fade = 1; P.score += e.boss ? 5000 : 500; return; } e.st = 'getup'; restart(e, 'getup', 2.4); } return; }
+  if (e.st === 'dead') { e.fade -= dt * 0.7; return; }
+  if (e.st === 'getup') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'idle'; e.inv = 0.4; e.think = rnd(0.3, 0.8); } return; }
   if (e.st === 'hurt') { e.t += dt * e.spd; e.stun -= dt; e.x += e.vx * dt; e.vx *= 0.86; if (e.stun <= 0) { e.st = 'idle'; e.think = rnd(0.2, 0.6); } return; }
   if (e.st === 'atk') {
     const mv = MOVES[e.mv], c = clipOf(e); e.t += dt * e.spd; const i = frameIdx(e);
@@ -312,7 +348,8 @@ function foeUpdate(e, dt) {
   const attackers = ents.filter(o => o.kind === 'foe' && o.token).length;
   const inRange = Math.abs(P.x - e.x) < (e.boss ? 96 : 88) && Math.abs(dy) < 10;
   if (inRange && e.think <= 0 && P.st !== 'dead' && P.st !== 'down' && (attackers < (e.boss ? 3 : 2))) {
-    e.token = true; startMove(e, 'tpunch'); e.spd = MOVES.tpunch.spd * (e.boss ? 1.1 : 1); return;
+    const m = Math.random() < (e.boss ? 0.7 : 0.45) ? 'tpunch' : 'tjab';
+    e.token = true; startMove(e, m); e.spd = MOVES[m].spd * (e.boss ? 1.1 : 1); return;
   }
   const sp = e.boss ? 75 : 85;
   let mx = Math.abs(dx) > 6 ? Math.sign(dx) : 0, my = Math.abs(dy) > 4 ? Math.sign(dy) : 0;
@@ -324,7 +361,44 @@ function foeUpdate(e, dt) {
   play(e, mx || my ? 'walk' : 'idle', 1); e.t += dt;
   if (Math.abs(dx) < 120 && Math.random() < dt * 0.25) e.slot = -e.slot;
 }
-function canHitHero() { return P.inv <= 0 && ['idle', 'walk', 'run', 'atk', 'jump', 'hurt', 'hold'].includes(P.st) && !(P.st === 'atk' && P.mv === 'kick'); }
+function canHitHero() { return P.inv <= 0 && ['idle', 'walk', 'run', 'atk', 'jump', 'hurt', 'hold'].includes(P.st) && !(P.st === 'atk' && (P.mv === 'whirl' || P.mv === 'dragon')); }
+
+// ---------------------------------------------------------------- dragon fire and effects
+function dragonFire(a) {
+  const c = clipOf(a), f = c.f[frameIdx(a)], k = a.scale || 1;
+  shots.push({ x: a.x + a.face * (f[6] || 60) * k, y: a.y, z: -(f[7] || -110) * k, vx: a.face * 470, face: a.face, life: 1.25, age: 0, hit: new Set() });
+  sfx('flame', 1); shake = Math.max(shake, 4);
+}
+function shotsUpdate(dt) {
+  for (const s of shots) {
+    s.age += dt; s.life -= dt; s.x += s.vx * dt;
+    const wz = s.z + Math.sin(s.age * 14) * 9;      // the head weaves like a serpent
+    // the body: flames shed behind the head that shrink as they cool
+    fx.push({ type: 'fire', x: s.x - s.face * rnd(0, 18), y: s.y + rnd(-2, 2), z: wz + rnd(-8, 8), t: 0, life: 0.42, s: rnd(0.55, 0.8), drift: -s.face * 40, rise: 50 });
+    for (const t of ents) {
+      if (t.kind !== 'foe' || s.hit.has(t) || !(canHit(t) || (t.st === 'launch' && t.z > 0))) continue;
+      if (Math.abs(t.x - s.x) < 34 && Math.abs(t.y - s.y) < 22) {
+        s.hit.add(t); damage(t, P, MOVES.dragon, s.face); sfx('blast', 0.9); hitStop = Math.max(hitStop, 0.08); shake = Math.max(shake, 7);
+        for (let i = 0; i < 6; i++) fx.push({ type: 'fire', x: t.x + rnd(-20, 20), y: t.y + 1, z: rnd(30, 140), t: 0, life: rnd(0.4, 0.7), s: rnd(0.8, 1.3), drift: s.face * 30, rise: 70 });
+      }
+    }
+    if (s.x < camX - 80 || s.x > camX + W + 80) s.life = 0;
+  }
+  shots = shots.filter(s => s.life > 0);
+  for (const e of ents) {
+    if (e.burn > 0) {
+      e.burn -= dt;
+      if (Math.random() < dt * 22) fx.push({ type: 'fire', x: e.x + rnd(-16, 16), y: e.y + 1, z: e.z + rnd(20, 130) * (e.scale || 1), t: 0, life: rnd(0.35, 0.6), s: rnd(0.45, 0.8), drift: 0, rise: 60 });
+    }
+  }
+  for (const p of fx) {
+    p.t += dt;
+    if (p.type === 'fire') { p.x += (p.drift || 0) * dt; p.z += (p.rise || 0) * dt; }
+  }
+  fx = fx.filter(p => p.type === 'fire' ? p.t < p.life : p.t < 0.5);
+  if (fx.length > 260) fx.splice(0, fx.length - 260);
+  for (const d of decals) d.a = Math.max(0.35, d.a - dt * 0.01);
+}
 function heroHurt(a, mv) {
   const dmg = mv.dmg * (a.boss ? 1.6 : 1); P.hp -= dmg; P.face = Math.sign(a.x - P.x) || P.face;
   if (P.hold) { P.hold.held = null; P.hold.st = 'idle'; P.hold = null; }
@@ -347,16 +421,21 @@ function aiInput() {
 
 // ---------------------------------------------------------------- update
 function update(dt) {
+  if (callout) { callout.t -= dt; if (callout.t <= 0) callout = null; }
   if (hitStop > 0) { hitStop -= dt; return; }
+  if (slowT > 0) { slowT -= dt; dt *= 0.35; }         // finishers play out in slow motion
   const inp = SHOWCASE || state === 'title' ? aiInput() : readInput();
   heroUpdate(dt, inp);
   for (const e of ents) if (e.kind === 'foe') foeUpdate(e, dt);
+  shotsUpdate(dt);
   ents = ents.filter(e => !(e.st === 'dead' && e.fade <= 0));
   // camera follows the hero unless a fight holds it
-  const target = clamp(P.x - W * 0.38, 0, STAGE_LEN - W);
+  CAM.lead += ((P.face || 1) * (P.st === 'run' ? 70 : 34) - CAM.lead) * Math.min(1, dt * 2.2);
+  const target = clamp(P.x - W * 0.38 + CAM.lead, 0, STAGE_LEN - W);
   if (camLock != null) camX += (clamp(target, camX - 999, camLock) - camX) * Math.min(1, dt * 4);
   else camX += (Math.max(camX, target) - camX) * Math.min(1, dt * 5);
   camX = clamp(camX, 0, STAGE_LEN - W);
+  cameraUpdate(dt);
   if (!waveLive && wave < WAVES.length && camX >= Math.min(WAVES[wave].at, STAGE_LEN - W) - 1) spawnWave(WAVES[wave]);
   if (waveLive && !ents.some(e => e.kind === 'foe' && e.st !== 'dead')) {
     waveLive = false; camLock = null; wave++; goT = wave < WAVES.length ? 2 : 0;
@@ -369,11 +448,44 @@ function update(dt) {
   if (P.st === 'dead') { goT -= dt; if (goT <= 0) { if (state === 'play' && !SHOWCASE) showScreen('over'); else resetStage(); } }
 }
 
+
+// ---------------------------------------------------------------- camera director
+// Frames the fight without touching the game: closer when the fight is tight, wider for a crowd or a special,
+// a quick push toward heavy hits, and a slow-motion close-up on a finisher. The street always fills the frame
+// and the hero never leaves it.
+function cameraUpdate(dt) {
+  const foes = ents.filter(e => e.kind === 'foe' && e.st !== 'dead' && e.x > camX - 40 && e.x < camX + W + 40);
+  const near = foes.filter(e => Math.abs(e.x - P.x) < 260);
+  let tz, fxw, fyw, rate = 2.4;
+  if (CAM.focus && CAM.focus.t > 0) {
+    CAM.focus.t -= dt / Math.max(0.35, slowT > 0 ? 0.35 : 1);
+    const e = CAM.focus.e; tz = 1.36; fxw = e.x; fyw = e.y - e.z - 90 * (e.scale || 1); rate = 7;
+    if (CAM.focus.t <= 0) CAM.focus = null;
+  } else {
+    let spread = 0, mx = 0;
+    for (const e of near) { spread = Math.max(spread, Math.abs(e.x - P.x)); mx += e.x; }
+    tz = !near.length ? 1.07 : clamp(1.2 - spread / 900 - Math.max(0, foes.length - 2) * 0.05, 1.0, 1.18);
+    if (P.st === 'atk' && (P.mv === 'whirl' || P.mv === 'dragon')) tz = Math.min(tz, 1.04);
+    fxw = near.length ? P.x * 0.65 + (mx / near.length) * 0.35 : P.x + CAM.lead;
+    if (shots.length) fxw = fxw * 0.7 + shots[0].x * 0.3;
+    fyw = (P.y - P.z * 0.5) - 92;
+  }
+  // impact punch-in: a short zoom pulse leaning toward the blow
+  const k = CAM.kick; CAM.kick = Math.max(0, CAM.kick - dt * 0.35);
+  if (k > 0) { fxw = fxw * (1 - k * 4) + CAM.kx * k * 4; fyw = fyw * (1 - k * 4) + CAM.ky * k * 4; }
+  CAM.z += (tz + k - CAM.z) * Math.min(1, dt * rate);
+  CAM.vx += (fxw - camX - CAM.vx) * Math.min(1, dt * rate * 1.3);
+  CAM.vy += (fyw - CAM.vy) * Math.min(1, dt * rate);
+  const hw = W / (2 * CAM.z), hh = H / (2 * CAM.z), hx = P.x - camX;
+  CAM.vx = clamp(clamp(CAM.vx, hx - hw + 50, hx + hw - 50), hw, W - hw);
+  CAM.vy = clamp(CAM.vy, hh, H - hh);
+}
+
 // ---------------------------------------------------------------- draw
 const FONT = "Anton, Impact, 'Arial Narrow Bold', sans-serif";
 function drawFighter(e, sx, sy) {
   const s = SPR[e.spr], c = clipOf(e), f = c.f[frameIdx(e)], k = e.scale || 1;
-  const [fx, fy, fw, fh, ox, oy] = f;
+  const [fx0, fy, fw, fh, ox, oy] = f;
   cx.save();
   if (e.inv > 0 && e.kind === 'hero' && Math.floor(e.inv * 16) % 2) cx.globalAlpha = 0.45;
   if (e.st === 'dead') cx.globalAlpha = Math.max(0, e.fade);
@@ -381,14 +493,47 @@ function drawFighter(e, sx, sy) {
   if (e.boss) cx.filter = 'saturate(0.6) brightness(0.85) contrast(1.15)';
   // the fly-back clip is rendered with the hips held level: rest its lowest point on the arc the game controls
   const drop = e.clip === 'launched' ? -(oy + fh) : 0;
-  cx.drawImage(s.img, fx, fy, fw, fh, ox, oy + drop, fw, fh);
+  cx.drawImage(s.img, fx0, fy, fw, fh, ox, oy + drop, fw, fh);
   cx.restore();
+  // burning fist or foot on fire moves, from the wind-up through the strike
+  const mv = e.st === 'atk' && MOVES[e.mv];
+  if (mv && mv.fire && f.length > 7) {
+    const i = frameIdx(e), lead = c.impact - i;
+    if (lead <= 4 && lead >= -mv.cut - 1) {
+      const tx = sx + e.face * f[6] * k, ty = sy + (f[7] + drop) * k;
+      drawFlame(tx, ty + 10, 0.55 * k, e.t * 1.7);
+      if (Math.random() < .5) fx.push({ type: 'fire', x: e.x + e.face * f[6] * k, y: e.y + 1, z: e.z - (f[7] + drop) * k - 4, t: 0, life: 0.3, s: 0.4, drift: -e.face * 70, rise: 40 });
+    }
+  }
+}
+// one flame from the rendered fire loop, additive so it glows over the night street
+function drawFlame(x, y, s, t, alpha = 1) {
+  const F = SPR.fx && SPR.fx.clips.fire; if (!F) return;
+  const n = F.f.length, i = ((Math.floor(t * F.fps) % n) + n) % n || 0;
+  if (!(s > 0) || !isFinite(x + y)) return;
+  const [fx_, fy, fw, fh, ox, oy] = F.f[i];
+  cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = alpha;
+  cx.translate(Math.round(x), Math.round(y)); cx.scale(s, s); cx.drawImage(SPR.fx.img, fx_, fy, fw, fh, ox, oy, fw, fh); cx.restore();
+}
+function drawBlood(p, x, y) {
+  const B = SPR.fx && SPR.fx.clips.blood; if (!B || p.t < 0) return;
+  const i = Math.min(B.f.length - 1, Math.floor(p.t * B.fps)), [fx_, fy, fw, fh, ox, oy] = B.f[i];
+  cx.save(); cx.translate(Math.round(x), Math.round(y)); cx.scale(p.face * p.s, p.s);
+  cx.drawImage(SPR.fx.img, fx_, fy, fw, fh, ox, oy, fw, fh); cx.restore();
+}
+function drawDecal(d, x, y) {
+  const B = SPR.fx && SPR.fx.clips.blood; if (!B) return;
+  const [fx_, fy, fw, fh, ox, oy] = B.f[B.f.length - 1];
+  cx.save(); cx.globalAlpha = d.a; cx.translate(Math.round(x), Math.round(y)); cx.scale(d.s, d.s * 0.28); cx.rotate(d.rot);
+  cx.filter = 'brightness(0.55)'; cx.drawImage(SPR.fx.img, fx_, fy, fw, fh, -fw / 2, -fh / 2, fw, fh); cx.restore();
 }
 function draw() {
   const sx = shake ? rnd(-shake, shake) : 0, sy = shake ? rnd(-shake, shake) * 0.6 : 0;
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#05060a'; cx.fillRect(0, 0, W, H);
+  const z = CAM.z; cx.setTransform(z, 0, 0, z, W / 2 - z * CAM.vx, H / 2 - z * CAM.vy);
   const cam = Math.round(camX - sx);
   if (IMG.street) cx.drawImage(IMG.street, cam, 0, W, H, 0, Math.round(sy), W, H);
+  for (const d of decals) drawDecal(d, d.x - cam, d.y + sy);
   // shadows, then fighters back to front
   const list = ents.slice().sort((a, b) => a.y - b.y);
   for (const e of list) {
@@ -397,6 +542,21 @@ function draw() {
     cx.beginPath(); cx.ellipse(Math.round(e.x - cam), Math.round(e.y + sy), r, r * 0.26, 0, 0, Math.PI * 2); cx.fill();
   }
   for (const e of list) drawFighter(e, e.x - cam, e.y - e.z + sy);
+  for (const p of fx) {
+    const x = p.x - cam, y = p.y - p.z + sy;
+    if (p.type === 'blood') drawBlood(p, x, y);
+    else { const u = p.t / p.life; drawFlame(x, y, p.s * (1 - u * 0.6), p.t + p.x * 0.01, 1 - u * u); }
+  }
+  for (const s of shots) {
+    const x = s.x - cam, y = s.y - s.z - Math.sin(s.age * 14) * 9 + sy, fade = Math.min(1, s.life * 3);
+    for (let i = 0; i < 3; i++) drawFlame(x + s.face * i * 9 - s.face * 8, y + 26 - i * 3, (1.05 - i * 0.15), s.age * 1.3 + i * 0.37, fade);
+  }
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (callout) {
+    const u = 1 - callout.t / 1.4, sc = 1 + Math.max(0, 0.25 - u) * 2;
+    cx.save(); cx.globalAlpha = Math.min(1, callout.t * 3); cx.translate(W / 2, H * 0.3); cx.scale(sc, sc);
+    txt(callout.text.toUpperCase(), 0, -22, 44, '#ff4a2a', 'center'); cx.restore();
+  }
   drawHud();
 }
 function txt(s, x, y, size, col, align = 'left') {
@@ -456,7 +616,7 @@ async function boot() {
   fit(); document.documentElement.classList.add('sc-wait');
   try { await Promise.all([document.fonts.load("20px Anton"), document.fonts.load("600 14px 'Archivo Narrow'"), document.fonts.load("700 14px 'Archivo Narrow'")]); } catch (e) {}
   const meta = await fetch('img/street1.json').then(r => r.json()).catch(() => null); if (meta) STAGE_LEN = meta.width;
-  await Promise.all([loadImg('img/street1.webp').then(i => IMG.street = i), loadSprite('hero'), loadSprite('thug')]);
+  await Promise.all([loadImg('img/street1.webp').then(i => IMG.street = i), loadSprite('hero'), loadSprite('thug'), loadSprite('fx')]);
   resetStage();
   if (SHOWCASE) { document.documentElement.classList.add('sc'); state = 'play'; showScreen('none'); document.getElementById('touch').classList.add('hide'); parent.postMessage({ jssCap: 'Knuckle Row: clear the street, one punch at a time' }, '*'); }
   else { setupTouch(); showScreen('title'); }
