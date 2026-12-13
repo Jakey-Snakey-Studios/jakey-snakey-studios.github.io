@@ -17,7 +17,8 @@ References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Ra
 
 ## Now
 - [x] Look: **gritty** (Jacob, Dec 13). Night city, wet asphalt, sodium and neon light, worn clothes, blood and bruises; Streets of Rage 4 and Final Fight weight, not cartoony
-- [ ] Style frame: one hero on a gritty street at final scale, with a new font pair and palette
+- [x] Hero made in Meshy (Dec 13): textured, simplified to 30k triangles, rigged, with walk, run, fight stance, left jab, straight right, left hook and right uppercut. Files and the style-frame scene script in `Game Assets/Meshy/Knuckle Row`. 55 credits so far
+- [ ] Style frame v1 shown to Jacob (Dec 13): hero throwing a straight right on a night street built from library brick, plaster, steel and Poly Haven props. Still rough: flat steel door, hydrant reads as floating, sign cut off, no skyline in shot. Needs his verdict, then a new font pair and palette
 - [ ] Fighter pipeline: 3D models (Meshy, rigged and animated with Mixamo) rendered to large pixel sprites (160 px or taller). In the library already: Quaternius animation libraries (jab, cross, hook, hit reacts, knockback, get-up, death, jump, run, throw); Mixamo Prisoner, Yaku, Romero and Copzombie as enemy bases. Still needed: kicks, grab and throw, knockdown falls, fight idle (Mixamo download)
 - [ ] First fighter end to end: idle, walk, run, four-hit combo, jump attack, grab, throw, hurt, knockdown, get-up
 - [ ] Hit feel pass on the new fighter: hit-stop, shake, stagger and bounce, recorded impact sounds from the library
