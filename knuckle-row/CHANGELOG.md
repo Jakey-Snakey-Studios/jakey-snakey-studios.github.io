@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 (Dec 13, 2026): Art And Sound Pulled For A Rebuild
+- Every sprite, effect, background, prop and sound from 0.9.x removed; none of it carries into the rebuild.
+- Off the Showcase, the Device Lab and the offline list; the game's page is a holding card until the new Vertical Slice.
+- The new direction (big fighters, heavy hits, a small distinct cast) is in BACKLOG.md.
+
 ## 0.9.3 (Dec 12, 2026): Fighter Art Pass And Phone Fit
 - Fixed the plain white/grey fighter: it was the enemy wind-up flash (the whole sprite painted 70% white), not an unpainted sprite. Wind-ups now show a red and gold rim around the fighter, who keeps every colour.
 - Whole cast repainted in Pixelwright on the same skeleton rigs, in one arcade-brawler style: smaller heads and broader builds, front lighting, 3-step shading per material, darker back limbs and one outline colour. Ace (spiky hair, open crimson vest, taped fists), the Thug (leather jacket, shades), the Brute (bald, bearded, tank top, cargo trousers) and the Zombie (rot-green skin, torn shirt).

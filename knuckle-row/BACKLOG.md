@@ -1,23 +1,33 @@
 # Backlog
 
+All 0.9.x art and sound were scrapped on Dec 13, 2026 (Jacob: "sucks big time"). The game is off the Showcase and the
+live page is a holding card until the rebuild reaches a new Vertical Slice. The old fight code stays in `js/game.js`
+and `index.template.html` as reference only.
+
+## The Brawler We're Building
+References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Rage, River City Girls. Original game, not a copy.
+
+1. **Big, readable fighters.** About a third of the screen tall, with faces, muscle and clothing that read at phone size.
+2. **Hits that feel heavy (the priority).** Hit-stop on every hit, screen shake on big ones, enemies stagger, fold and bounce off the ground, recorded smacks and crunches.
+3. **Simple to play, deep to master.** One attack button for a four-hit combo, plus jump, grab and special. Juggles, wall bounces, throwing enemies into each other.
+4. **A small, distinct cast.** Three or four fighters (all-rounder, fast, big grappler). Enemies you can tell apart by outline: knife guy, charger, blocker, big guy you don't grab.
+5. **Short stages that feel like places.** About eight stages, 5 to 8 minutes each: street, subway, rooftop, factory, a moving train or elevator. A boss with a personality and an intro card at the end of each.
+6. **Built for phones and iPads.** Big buttons, optional assist aim, no fiddly inputs; one stage per sitting.
+7. **A reason to replay.** Stage scores and grades, unlockable fighters, harder difficulty levels; one-iPad co-op later.
+
 ## Now
-- [x] Fix the white/grey fighter in Stage 1 (stuck-looking wind-up flash) (0.9.3)
-- [x] Cast art pass: one Street Fighter / Streets of Rage style across Ace, Thug, Brute, Zombie (0.9.3)
-- [x] Portrait and wide-phone fit (0.9.3)
-- [ ] Big Tony still uses the Brute art at 1.35x: give him his own look (suit or bar apron, different palette)
-- [ ] Taller fighters (SoR scale): Pixelwright skeletons top out at 64 px, so this needs a hand-built 96 px rig
-- [ ] Weapon and prop art pass to match the new cast (pipe, bat, crowbar, chain, knife, bottle, cans)
-- [ ] Jacob's iPad mini playtest of Stage 1 (feel, difficulty, touch layout)
+- [ ] Art direction: pick the look (gritty or bright) and the font pair and palette; one style frame of a fighter on a street
+- [ ] Fighter pipeline: 3D models (Meshy, rigged and animated with Mixamo) rendered to large pixel sprites (160 px or taller)
+- [ ] First fighter end to end: idle, walk, run, four-hit combo, jump attack, grab, throw, hurt, knockdown, get-up
+- [ ] Hit feel pass on the new fighter: hit-stop, shake, stagger and bounce, recorded impact sounds from the library
+- [ ] New stage 1 backdrop to match the new fighter scale
+- [ ] New sound set and an original music track (nothing reused from 0.9.x)
 
 ## Next
-- [ ] Stage 2: rooftops or a subway platform (new Pixelwright backdrop)
-- [ ] Second playable character (a fast fighter) and character select
-- [ ] Enemy variety: knife thug, female fighter, biker who charges
-- [ ] Hero holding the bat, crowbar and chain (one new weapon drawing each on the hand slot)
-- [ ] Dash attack (double-tap forward) and back attack
-- [ ] Original music track (current loop is the studio's Scrap Reactor track)
-- [ ] Hi-score table and continue screen
+- [ ] Vertical Slice: stage 1 with three enemy types and a boss, then back on the Showcase
+- [ ] Second and third playable fighters and character select
+- [ ] Stages 2 to 4
 
 ## Later
-- [ ] Two-player co-op on one screen
-- [ ] Boss intro card and health-bar portraits
+- [ ] Stages 5 to 8, grades, unlocks, difficulty levels
+- [ ] Two-player co-op on one iPad

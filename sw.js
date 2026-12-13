@@ -6,8 +6,8 @@
    Staying current: opening a saved game while online first fetches its page. If the page is unchanged
    (same ETag), the whole game runs from the cache. If it changed, that visit runs from the network and
    refreshes the cache as it goes, and the Showcase's next sync tops up anything else that changed. */
-const SHELL = 'jss-shell-2', GP = 'jss-g-';
-const SLUGS = ['scrap-dome', 'void-ace', 'slam-squad', 'storm-talon', 'major-invasion', 'crumple-zone', 'wreck-rally', 'knuckle-row', 'dead-mans-hand'];
+const SHELL = 'jss-shell-3', GP = 'jss-g-';
+const SLUGS = ['scrap-dome', 'void-ace', 'slam-squad', 'storm-talon', 'major-invasion', 'crumple-zone', 'wreck-rally', 'dead-mans-hand'];
 const SHELL_LIST = ['/', '/index.html', '/showcase/', '/showcase/index.html', '/manifest.json',
   '/arcade/icon-180.png', '/arcade/icon-192.png', '/arcade/icon-512.png',
   '/arcade/fonts/monoton-latin-400-normal.woff2', '/arcade/fonts/sora-latin-400-normal.woff2', '/arcade/fonts/sora-latin-700-normal.woff2',
@@ -22,6 +22,8 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('jss-shell-') && k !== SHELL) await caches.delete(k);
+  // drop saved copies of games no longer in the Showcase
+  for (const k of await caches.keys()) if (k.startsWith(GP) && !SLUGS.includes(k.slice(GP.length))) await caches.delete(k);
   await self.clients.claim();
 })()));
 
