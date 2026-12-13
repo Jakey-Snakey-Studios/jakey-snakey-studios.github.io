@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0 (Dec 13, 2026): Rebuilt: New Fighters, New Street, New Sound
+- Brand new cast made in 3D and rendered to large sprites: Brannigan, the hero (leather jacket, jeans, about 40% of the screen tall) and the Street Thug, with Big Rocco, a bigger, darker thug, as the boss.
+- 14 fight animations for the hero: fight stance, walk, run, jab, straight right, hook, uppercut, spinning kick, flying punch, two hurt reactions, fly-back, knockdown with get-up, and a throw.
+- New Stage 1: a 40 metre night street built in Blender from the studio library (bar, alley, liquor store, pawn shop, fenced lot and a garage for the boss), lit by sodium street lamps and neon.
+- Fighting rebuilt around weight: a four-hit combo (jab, straight right, hook, uppercut launcher), hits freeze the action for a split second, big hits shake the screen, launched thugs can be hit again in the air and bounce off the screen edges.
+- Grab a staggered thug by walking into him, then Punch to throw him; Special is a spinning kick that hits both sides; double-tap to run and Punch for a dash punch.
+- New recorded sound set from the studio library (stone and body impacts, falls, swings, fight voices) and a new music track, "Fight" by JonasBlakewood.
+- Six waves and the Big Rocco fight; health, lives, score and the last-hit enemy's health bar.
+- Higher-resolution view (640 px tall-screen base, widening to fill wide phones), smooth-scaled art and a new darker, amber look for the menus.
+
 ## 0.10.0 (Dec 13, 2026): Art And Sound Pulled For A Rebuild
 - Every sprite, effect, background, prop and sound from 0.9.x removed; none of it carries into the rebuild.
 - Off the Showcase, the Device Lab and the offline list; the game's page is a holding card until the new Vertical Slice.

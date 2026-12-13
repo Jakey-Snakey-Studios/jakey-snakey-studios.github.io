@@ -1,8 +1,7 @@
 # Backlog
 
-All 0.9.x art and sound were scrapped on Dec 13, 2026 (Jacob: "sucks big time"). The game is off the Showcase and the
-live page is a holding card until the rebuild reaches a new Vertical Slice. The old fight code stays in `js/game.js`
-and `index.template.html` as reference only.
+All 0.9.x art and sound were scrapped on Dec 13, 2026 (Jacob: "sucks big time"). 0.11.0 (same day) is the rebuilt
+Vertical Slice: new 3D-rendered fighters, a new street and new sound, back on the Showcase.
 
 ## The Brawler We're Building
 References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Rage, River City Girls. Original game, not a copy.
@@ -16,17 +15,21 @@ References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Ra
 7. **A reason to replay.** Stage scores and grades, unlockable fighters, harder difficulty levels; one-iPad co-op later.
 
 ## Now
-- [x] Look: **gritty** (Jacob, Dec 13). Night city, wet asphalt, sodium and neon light, worn clothes, blood and bruises; Streets of Rage 4 and Final Fight weight, not cartoony
-- [x] Hero made in Meshy (Dec 13): textured, simplified to 30k triangles, rigged, with walk, run, fight stance, left jab, straight right, left hook and right uppercut. Files and the style-frame scene script in `Game Assets/Meshy/Knuckle Row`. 55 credits so far
-- [ ] Style frame v1 shown to Jacob (Dec 13): hero throwing a straight right on a night street built from library brick, plaster, steel and Poly Haven props. Still rough: flat steel door, hydrant reads as floating, sign cut off, no skyline in shot. Needs his verdict, then a new font pair and palette
-- [ ] Fighter pipeline: 3D models (Meshy, rigged and animated with Mixamo) rendered to large pixel sprites (160 px or taller). In the library already: Quaternius animation libraries (jab, cross, hook, hit reacts, knockback, get-up, death, jump, run, throw); Mixamo Prisoner, Yaku, Romero and Copzombie as enemy bases. Still needed: kicks, grab and throw, knockdown falls, fight idle (Mixamo download)
-- [ ] First fighter end to end: idle, walk, run, four-hit combo, jump attack, grab, throw, hurt, knockdown, get-up
-- [ ] Hit feel pass on the new fighter: hit-stop, shake, stagger and bounce, recorded impact sounds from the library
-- [ ] New stage 1 backdrop to match the new fighter scale
-- [ ] New sound set and an original music track (nothing reused from 0.9.x)
+- [x] Look: **gritty** (Jacob, Dec 13). Night city, sodium and neon light, worn clothes; Streets of Rage 4 and Final Fight weight, not cartoony
+- [x] Hero (Brannigan) and Street Thug made in Meshy, rigged, 22 clips animated (about 137 credits all in, about 408 left). Files in `Game Assets/Meshy/Knuckle Row`
+- [x] Sprites: rendered side-on in Blender (Cycles on the RTX 4060), 81 px per metre, packed into one WebP atlas per fighter (`img/hero`, `img/thug`). Scripts kept in the session scratchpad: sprites.py, pack.py, pano.py
+- [x] Stage 1 street: one 40 m Blender panorama (3240x360) from library textures and Poly Haven props
+- [x] 0.11.0 Vertical Slice live and back on the Showcase: combo, launcher, juggles, wall bounces, grab and throw, spinning kick, dash punch, six waves and Big Rocco
+- [ ] Jacob's playtest of 0.11.0 on his phone and iPad
+- [ ] Its own font pair (needs a download; Anton plus a condensed body font are the shortlist). Using system Impact / Futura Condensed for now
+- [ ] Hit sparks and dust on knockdowns (library effects), blood on big hits
+- [ ] Get-up is the knockdown played backwards; a real get-up clip from Meshy would read better
+- [ ] Big Rocco is the thug model scaled up and darkened: give him his own Meshy model and moves (charge, grab)
+- [ ] Street foreground layer (lamp posts and parked cars passing in front) and a far skyline layer for parallax
+- [ ] Stage props to smash (trash cans, crates) with food inside
 
 ## Next
-- [ ] Vertical Slice: stage 1 with three enemy types and a boss, then back on the Showcase
+- [ ] Stage 1 with three enemy types (knife guy, charger, big guy you can't grab)
 - [ ] Second and third playable fighters and character select
 - [ ] Stages 2 to 4
 

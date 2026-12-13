@@ -5,54 +5,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#07081a">
+<meta name="theme-color" content="#05060a">
 <title>Knuckle Row</title>
 <style>
-@font-face{font-family:'Press Start 2P';src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2');font-display:block}
-@font-face{font-family:'Rubik Mono One';src:url(fonts/rubik-mono-one-latin-400-normal.woff2) format('woff2');font-display:block}
-:root{--jss-c:#ff6fb4}
+:root{--jss-c:#ffb347;--hd:Impact,'Futura-CondensedExtraBold','HelveticaNeue-CondensedBlack','Arial Narrow Bold','Arial Black',sans-serif;--bd:'HelveticaNeue-CondensedBold','Helvetica Neue','Arial Narrow',Arial,sans-serif}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body{display:grid;place-items:center;height:100dvh;font-family:'Press Start 2P',monospace;color:#fff}
-#cv{image-rendering:pixelated;image-rendering:crisp-edges;display:block;background:#07081a}
+body{display:grid;place-items:center;height:100dvh;font-family:var(--bd);color:#fff}
+#cv{display:block;background:#05060a}
 .scr{position:fixed;inset:0;display:grid;place-items:center;z-index:20;text-align:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.scr.dim{background:radial-gradient(70% 70% at 50% 50%,#07081acc,#000e)}
+.scr.dim{background:radial-gradient(70% 70% at 50% 50%,#05060acc,#000e)}
 .hide{display:none!important}
-.logo{font-family:'Rubik Mono One',Impact,sans-serif;font-size:clamp(34px,8.5vw,92px);line-height:.95;letter-spacing:.02em;color:#ffd23f;text-shadow:0 4px 0 #c4483f,0 8px 0 #5a1f2e,0 0 30px #ff6fb488;margin:0}
-.logo span{display:block;color:#ff6fb4;text-shadow:0 4px 0 #7a1446,0 8px 0 #2a0816,0 0 30px #ff6fb488}
-.sub{margin:18px 0 26px;font-size:clamp(8px,1.5vw,12px);color:#6ff0ff;letter-spacing:.12em;text-shadow:0 2px 0 #000}
-.btn{display:inline-block;min-width:200px;margin:6px;padding:14px 22px;font:12px 'Press Start 2P',monospace;color:#fff;background:linear-gradient(180deg,#ff5a3a,#d4170c 60%,#8f0a03);border:3px solid #fff;box-shadow:0 5px 0 #000;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.btn.alt{background:linear-gradient(180deg,#3d4650,#1d2228)}
-.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
-.panel{background:#07081ae6;border:3px solid #fff;box-shadow:0 0 0 3px #000,0 0 30px #ff6fb455;padding:22px 26px;max-width:min(560px,88vw)}
-.panel h2{font-family:'Rubik Mono One',Impact,sans-serif;font-size:26px;margin:0 0 14px;color:#ffd23f;text-shadow:0 3px 0 #c4483f}
-.panel p{font-size:9px;line-height:1.9;color:#d8e2f0;margin:6px 0;text-align:left}
-.panel b{color:#ffc75a}
-#ver{position:fixed;left:10px;bottom:8px;font-size:8px;color:#ffffff55;z-index:21}
+.logo{font-family:var(--hd);font-weight:900;font-size:clamp(44px,10vw,118px);line-height:.86;letter-spacing:.01em;color:#ece6da;text-transform:uppercase;margin:0;text-shadow:0 3px 0 #000,0 0 40px #000}
+.logo span{display:block;color:#ffb347;text-shadow:0 3px 0 #5a2a06,0 0 34px #ff8a1a66}
+.sub{margin:14px 0 22px;font:700 clamp(12px,1.8vw,16px) var(--bd);color:#c9d2de;letter-spacing:.32em;text-transform:uppercase;text-shadow:0 2px 0 #000}
+.btn{display:inline-block;min-width:220px;margin:5px;padding:12px 24px;font:900 18px var(--hd);letter-spacing:.06em;color:#120a04;background:#ffb347;border:0;border-radius:2px;box-shadow:0 4px 0 #6b3a0c,0 6px 16px #000a;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn.alt{color:#e6e9ef;background:#1c2028;box-shadow:0 4px 0 #000,0 6px 16px #000a;outline:1px solid #ffffff22}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.panel{background:#0b0d12f0;border-left:4px solid #ffb347;box-shadow:0 10px 40px #000;padding:20px 26px;max-width:min(580px,88vw);max-height:84vh;overflow:auto}
+.panel h2{font:900 30px var(--hd);margin:0 0 12px;color:#ffb347;letter-spacing:.03em}
+.panel p{font-size:14px;line-height:1.5;color:#d8dde6;margin:6px 0;text-align:left}
+.panel b{color:#ffb347}
+#ver{position:fixed;left:10px;bottom:8px;font-size:10px;color:#ffffff55;z-index:21}
 #touch{position:fixed;inset:0;z-index:10;pointer-events:none}
 #stickZone{position:absolute;left:0;top:0;bottom:0;width:48%;pointer-events:auto}
 #stick{position:absolute;left:calc(70px + env(safe-area-inset-left));bottom:40px;top:auto;opacity:.55;--ss:150px}
 #stick.live{opacity:1;bottom:auto}
 #btns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:10px;align-items:end;pointer-events:auto}
 #bAtk{grid-column:2;grid-row:2}#bJmp{grid-column:1;grid-row:2}#bSpc{grid-column:2;grid-row:1;justify-self:center}
-#bPause{position:fixed;z-index:15;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:9px 'Press Start 2P',monospace;padding:7px 10px;background:#0008;color:#fff;border:2px solid #fff8}
+#bPause{position:fixed;z-index:15;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:900 13px var(--hd);letter-spacing:.06em;padding:6px 12px;background:#0009;color:#fff;border:1px solid #fff6;border-radius:2px}
 @media (pointer:fine){#touch{display:none}}
 html.sc #bPause,html.sc #touch,html.sc #ver{display:none}
-/* portrait: the street sits on top at full width, the lower half is a control deck */
 #deck{display:none}
 html.portrait body{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 46px);box-sizing:border-box}
-html.portrait #deck{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1;flex-direction:column;align-items:center;padding-top:14px;box-sizing:border-box;
-  background:linear-gradient(180deg,#ff6fb4 0,#ff6fb4 2px,#07081a 2px,#0f1430 40%,#15151d 100%);border-top:1px solid #000}
-html.portrait #deck::before{content:'';position:absolute;inset:2px 0 0;background:repeating-linear-gradient(90deg,#ffffff06 0 2px,transparent 2px 24px);pointer-events:none}
-#deck .tip{font-size:9px;line-height:1.8;color:#6ff0ff;letter-spacing:.08em;text-align:center;text-shadow:0 2px 0 #000;opacity:.85;padding:0 16px}
-#deck .tip b{color:#ffc75a;font-weight:400}
+html.portrait #deck{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1;flex-direction:column;align-items:center;padding-top:14px;box-sizing:border-box;background:linear-gradient(180deg,#ffb347 0,#ffb347 2px,#0b0d12 2px,#12151c 50%,#0a0b0f 100%)}
+#deck .tip{font:700 12px var(--bd);line-height:1.8;color:#c9d2de;letter-spacing:.2em;text-transform:uppercase;text-align:center;opacity:.85;padding:0 16px}
+#deck .tip b{color:#ffb347}
 html.sc #deck{display:none}
 html.sc-wait #cv{opacity:0}
 </style>
 </head>
 <body>
-<canvas id="cv" width="384" height="216"></canvas>
+<canvas id="cv" width="640" height="360"></canvas>
 
-<div id="title" class="scr hide" style="background:radial-gradient(60% 55% at 50% 45%,#07081aaa,#07081a33 70%,transparent)"><div>
+<div id="title" class="scr hide" style="background:radial-gradient(60% 60% at 50% 45%,#05060acc,#05060a55 70%,transparent)"><div>
   <h1 class="logo" id="titleLogo">Knuckle<span>Row</span></h1>
   <div class="sub">Clean Up The Streets</div>
   <button class="btn" id="bStart">Start Fight</button><br>
@@ -63,13 +58,12 @@ html.sc-wait #cv{opacity:0}
 <div id="help" class="scr dim hide"><div class="panel">
   <h2>How To Play</h2>
   <p><b>Move</b> with the stick (arrows or WASD). Walk up and down the street to line up with a thug.</p>
-  <p><b>Punch</b> (J) chains a four-hit combo: jab, jab, cross, hook. The hook knocks them down.</p>
-  <p><b>Jump</b> (K), then Punch in the air for a flying hook.</p>
-  <p><b>Grab</b> by walking into a dazed enemy. Punch for knees, hold back and Punch to throw.</p>
-  <p><b>Special</b> (L) blasts everyone around you; push forward + Special for a charging punch. It costs health, which you win back by landing hits (grey bar).</p>
-  <p><b>Run</b> by double-tapping forward; Punch while running for a dash attack. <b>Back attack</b>: Punch + Jump together.</p>
-  <p><b>Assist</b> (on by default): hold Punch to keep the combo going, punches turn you toward and line you up with the nearest enemy, a hard push on the stick runs, and Special picks the right move when you're surrounded.</p>
-  <p><b>Pick up</b> weapons, food and coins by walking over them. Smash cans and crates for food. Oil drums explode.</p>
+  <p><b>Punch</b> (J) chains a four-hit combo: jab, cross, hook, uppercut. The uppercut launches them, and you can keep hitting them in the air.</p>
+  <p><b>Jump</b> (K), then Punch in the air for a flying punch.</p>
+  <p><b>Grab</b> by walking into a dazed thug. Punch to throw him behind you.</p>
+  <p><b>Special</b> (L) is a spinning kick that hits both sides. It costs a little health.</p>
+  <p><b>Run</b> by double-tapping forward; Punch while running for a dash punch.</p>
+  <p><b>Assist</b> (on by default): hold Punch to keep the combo going, punches turn you toward and line you up with the nearest thug, and a hard push on the stick runs.</p>
   <p style="text-align:center"><button class="btn" id="bHelpBack">Got It</button></p>
 </div></div>
 
@@ -84,7 +78,7 @@ html.sc-wait #cv{opacity:0}
 </div></div>
 
 <div id="clear" class="scr dim hide"><div class="panel" style="text-align:center">
-  <h2>Stage Clear</h2><p style="text-align:center">Big Tony is down. The street is yours, for now.</p><p id="clearScore" style="text-align:center"></p>
+  <h2>Street Cleared</h2><p style="text-align:center">Big Rocco is down. The street is yours, for now.</p><p id="clearScore" style="text-align:center"></p>
   <button class="btn" id="bAgain">Play Again</button><br><button class="btn alt" id="bClearTitle">Title Screen</button>
 </div></div>
 
