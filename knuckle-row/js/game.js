@@ -27,19 +27,19 @@ const ROBOTS = {
 };
 // moves. clip: animation; spd: playback speed; dmg; kb: knockback; react: hurt | launch | down (slammed to the floor)
 // imp: frame the blow lands (else the frame of furthest reach); cut: frames of follow-through kept after impact
-// from: frame the move starts on (skips a slow lead-in); win: [from, to] share of the clip that can hit (multi-hit moves); lunge: forward push; go: [from, to, speed] frames of
+// from: frame the move starts on (skips the idle lead-in of the mocap, so a blow starts at its wind-up: Anvil's jab lands in 10 frames, Hornet's in 7); win: [from, to] share of the clip that can hit (multi-hit moves); lunge: forward push; go: [from, to, speed] frames of
 // forward travel; armor: can't be interrupted; heavyMv: big swing sounds; snd: impact sounds
 const MOVES = {
-  jab:     { clip: 'jab', spd: 1.9, from: 1, dmg: 6, kb: 50, react: 'hurt', cut: 4, snd: ['hit1'], stop: 0.06 },
-  cross:   { clip: 'cross', spd: 1.7, from: 1, dmg: 8, kb: 70, react: 'hurt', cut: 4, snd: ['hit2', 'barrel'], stop: 0.07, lunge: 50 },
-  hammer:  { clip: 'hammer', spd: 1.7, from: 2, dmg: 15, kb: 90, react: 'down', imp: 13, cut: 6, snd: ['heavy', 'sub'], stop: 0.13, shake: 7, lunge: 40, heavyMv: 1, dust: 1 },
+  jab:     { clip: 'jab', spd: 1.9, from: 3, dmg: 6, kb: 50, react: 'hurt', cut: 4, snd: ['hit1'], stop: 0.06 },
+  cross:   { clip: 'cross', spd: 1.7, from: 4, dmg: 8, kb: 70, react: 'hurt', cut: 4, snd: ['hit2', 'barrel'], stop: 0.07, lunge: 50 },
+  hammer:  { clip: 'hammer', spd: 1.7, from: 5, dmg: 15, kb: 90, react: 'down', imp: 13, cut: 6, snd: ['heavy', 'sub'], stop: 0.13, shake: 7, lunge: 40, heavyMv: 1, dust: 1 },
   slash:   { clip: 'slash', spd: 1.5, from: 4, dmg: 12, kb: 150, react: 'hurt', imp: 14, cut: 5, snd: ['blade', 'hit2'], stop: 0.09, lunge: 90, range: 70 },
-  upper:   { clip: 'upper', spd: 1.4, dmg: 15, kb: 220, react: 'launch', cut: 5, snd: ['heavy', 'sub'], stop: 0.13, shake: 6, lunge: 80, heavyMv: 1 },
-  kick:    { clip: 'kick', spd: 1.5, dmg: 12, kb: 230, react: 'hurt', cut: 5, snd: ['hit3', 'barrel'], stop: 0.09, heavyMv: 1 },
-  sweep:   { clip: 'sweep', spd: 1.6, from: 8, dmg: 14, kb: 250, react: 'launch', imp: 20, cut: 6, snd: ['heavy', 'barrel'], stop: 0.12, shake: 6, lunge: 60, heavyMv: 1 },
+  upper:   { clip: 'upper', spd: 1.4, from: 4, dmg: 15, kb: 220, react: 'launch', imp: 10, inside: 0.8, cut: 5, snd: ['heavy', 'sub'], stop: 0.13, shake: 6, lunge: 80, heavyMv: 1 },
+  kick:    { clip: 'kick', spd: 1.5, from: 4, dmg: 12, kb: 230, react: 'hurt', cut: 5, snd: ['hit3', 'barrel'], stop: 0.09, heavyMv: 1 },
+  sweep:   { clip: 'sweep', spd: 1.6, from: 11, dmg: 14, kb: 250, react: 'launch', imp: 20, cut: 6, snd: ['heavy', 'barrel'], stop: 0.12, shake: 6, lunge: 60, heavyMv: 1 },
   jetkick: { clip: 'air', spd: 1.1, dmg: 12, kb: 220, react: 'launch', cut: 99, snd: ['hit3', 'plate'], stop: 0.1, shake: 4, hop: 250, lunge: 340, jets: 1 },
   air:     { clip: 'air', spd: 1.1, dmg: 12, kb: 200, react: 'launch', cut: 99, snd: ['hit3', 'barrel'], stop: 0.1, shake: 4 },
-  drop:    { clip: 'drop', spd: 1.3, from: 8, dmg: 24, kb: 300, react: 'launch', imp: 26, cut: 8, snd: ['quake', 'heavy', 'sub'], stop: 0.16, shake: 12, armor: 1, go: [11, 25, 230], quake: 210, heavyMv: 1, spc: 1 },
+  drop:    { clip: 'drop', spd: 1.6, from: 12, dmg: 24, kb: 300, react: 'launch', imp: 26, cut: 8, snd: ['quake', 'heavy', 'sub'], stop: 0.16, shake: 12, armor: 1, go: [11, 25, 285], quake: 210, heavyMv: 1, spc: 1 },
   charge:  { clip: 'charge', spd: 1.2, dmg: 20, kb: 380, react: 'launch', snd: ['heavy', 'barrel', 'sub'], stop: 0.14, shake: 9, armor: 1, dur: 0.95, run: 400, spc: 1 },
   stinger: { clip: 'combo', spd: 1.35, dmg: 5, kb: 60, react: 'hurt', cut: 3, snd: ['plate', 'blade'], stop: 0.04, win: [0.15, 0.85], lunge: 380, armor: 1, multi: 4, jets: 1, spc: 1 },
   dive:    { clip: 'dive', spd: 1.4, from: 3, dmg: 20, kb: 280, react: 'launch', imp: 18, cut: 7, snd: ['heavy', 'blade', 'sub'], stop: 0.14, shake: 8, armor: 1, go: [5, 18, 260], jets: 1, dust: 1, spc: 1, range: 90 },
@@ -275,7 +275,7 @@ function hit(t, a, mv) {
   sparks(t.x - dir * 20 * t.k, hy, dir, big ? 28 : 14, '#ffb45a');
   if (big) { oil(t, dir); puff('smoke', t.x, hy, 0.4 * t.k, dir * 40, -30, 0.8, 0.4); }
   hitSounds(mv, a, big);
-  hitStop = Math.max(hitStop, mv.stop); if (mv.shake) shakeBy(mv.shake);
+  hitStop = Math.max(hitStop, mv.stop); if (mv.shake) shakeBy(mv.shake); t.jolt = mv.stop; t.joltA = big ? 5 : 3;
   CAM.kick = Math.max(CAM.kick, big ? 0.06 : 0.025); CAM.kx = t.x; CAM.ky = hy;
   if (t.hp <= 0) { t.hp = 0; return ko(t, a, dir); }
   wear(t, dir);
@@ -347,7 +347,9 @@ function walls(e) {
 const CLOSE = 100, REACH = 94;
 function separate() {
   const [a, b] = R; if (a.z > 40 || b.z > 40) return;
-  const min = CLOSE * (a.k + b.k) / 2, d = b.x - a.x;
+  // an inside blow (the uppercut) is thrown from closer in
+  const ins = Math.min(...R.map(e => e.st === 'atk' && MOVES[e.mv].inside || 1));
+  const min = CLOSE * ins * (a.k + b.k) / 2, d = b.x - a.x;
   if (Math.abs(d) < min) { const p = (min - Math.abs(d)) / 2, s = Math.sign(d) || 1; a.x -= s * p; b.x += s * p; }
 }
 // footfalls: a giant's step thuds, shakes the pit (Anvil more) and kicks up dust
@@ -467,6 +469,14 @@ function attackUpdate(e, dt, inp) {
   if (mv.go) { if (i >= mv.go[0] && i <= mv.go[1]) e.vx = e.face * mv.go[2]; else e.vx *= 0.85; e.x += e.vx * dt; }
   else if (mv.dur) { e.runT -= dt; e.vx = e.face * mv.run; e.x += e.vx * dt; stepEvents(e); if (Math.random() < 0.3) puff('dust', e.x - e.face * 20, FEET - 2, 0.35, -e.face * 60, -20, 0.7, 0.4); }
   else { if (e.z <= 0) e.x += e.vx * dt; e.vx *= mv.lunge > 200 ? 0.95 : 0.88; }
+  // step in: during the wind-up, a robot whose rival is in range closes to chest-to-chest, so the blow lands fist on armour
+  if (!mv.go && !mv.dur && !mv.win && e.z <= 0 && i < imp) {
+    const t = foeOf(e), gap = (t.x - e.x) * e.face, close = CLOSE * (mv.inside || 1) * (e.k + t.k) / 2;
+    if (t.z < 40 && gap > close && gap < reachOf(e, e.mv) + 40) {
+      const left = Math.max(1 / 60, (imp - e.t * c.fps) / (c.fps * e.spd));
+      e.x += e.face * Math.min(420, (gap - close) / left) * dt;
+    }
+  }
   walls(e);
   if (mv.jets && Math.random() < 0.35) jets(e);
   if (e.z > 0) { physicsAir(e, dt); if (e.z <= 0) { landed(e); return; } }
@@ -548,10 +558,22 @@ function aiInput(e, dt) {
   return r;
 }
 
+function fxUpdate(dt) {
+  for (const e of R) if (e.jolt > 0) e.jolt -= dt;
+  for (const p of fx) {
+    p.t += dt;
+    if (p.type === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; if (p.y > FEET) { p.y = FEET; p.vy *= -0.3; p.vx *= 0.6; } }
+    else if (p.type === 'scrap') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1100 * dt; p.r += p.vr * dt; if (p.y > FEET - 2) { p.y = FEET - 2; p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } }
+    else if (p.type === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.98; }
+  }
+  fx = fx.filter(p => p.type === 'oil' ? p.t < 0.6 : p.t < p.life);
+}
 // ---------------------------------------------------------------- update
 function update(dt) {
   if (callout) { callout.t -= dt; if (callout.t <= 0) callout = null; }
-  if (hitStop > 0) { hitStop -= dt; return; }
+  // hit-stop freezes the two robots for a beat, but the sparks keep flying, the camera keeps shaking and the robot that
+  // was hit shudders in place, so the freeze reads as an impact and not a stutter
+  if (hitStop > 0) { hitStop -= dt; fxUpdate(dt); if (shake > 0) shake = Math.max(0, shake - dt * 30); cameraUpdate(dt); return; }
   if (slowT > 0) { slowT -= dt; dt *= 0.3; }
   phaseT -= dt;
   if (phase === 'intro' && phaseT <= 0) { phase = 'fight'; callout = { text: 'Fight', t: 0.9, big: 1 }; sfx('boom', 0.6, 1.3); sfx('sub', 0.6); }
@@ -564,13 +586,7 @@ function update(dt) {
   for (const e of R) robotUpdate(e, dt, !live ? idle : e.ai ? aiInput(e, dt) : readInput());
   if (live || phase === 'ko') separate();
   crusherUpdate(dt);
-  for (const p of fx) {
-    p.t += dt;
-    if (p.type === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; if (p.y > FEET) { p.y = FEET; p.vy *= -0.3; p.vx *= 0.6; } }
-    else if (p.type === 'scrap') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1100 * dt; p.r += p.vr * dt; if (p.y > FEET - 2) { p.y = FEET - 2; p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } }
-    else if (p.type === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.98; }
-  }
-  fx = fx.filter(p => p.type === 'oil' ? p.t < 0.6 : p.t < p.life);
+  fxUpdate(dt);
   if (live) {
     clock -= dt;
     if (clock <= 0) { clock = 0; const [a, b] = R; const wi = a.hp / a.max >= b.hp / b.max ? 0 : 1; const l = R[1 - wi], m = R[wi].mv; l.hp = 0; R[wi].mv = null; ko(l, R[wi], Math.sign(l.x - R[wi].x) || 1); R[wi].mv = m; callout.text = 'Time'; }
@@ -633,7 +649,8 @@ function drawRobot(e, ox, oy) {
   const c = clipOf(e), drop = dropOf(e, c);
   let t = clipTime(e, c);
   if (e.clip === 'walk' && e.spd < 0) t = c.dur - (e.t % c.dur);   // walking backwards
-  const [sx, sy] = toScreen(e.x + ox, FEET - e.z + drop * e.k + oy);
+  const jx = e.jolt > 0 ? (Math.random() < .5 ? -1 : 1) * e.joltA * (e.jolt / 0.15 + 0.3) : 0;   // shudders while the hit freezes it
+  const [sx, sy] = toScreen(e.x + ox + jx, FEET - e.z + drop * e.k + oy);
   const blend = ['hurt', 'hurt2', 'launched', 'blockhit'].includes(e.clip) ? 0.05 : e.st === 'atk' ? 0.08 : e.D.heavy ? 0.18 : 0.12;
   // feet stay on the floor whenever the robot stands (clips that leave the ground on purpose are left alone)
   const plant = e.z <= 0 && !NOPLANT.has(e.clip);
