@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 (Dec 14, 2026): A Little Slack
+Jacob: "that's too balanced, give the player a little slack."
+- The CPU now goes a bit easier on you: its blows do about a fifth less damage to you, it blocks less often and it attacks a beat slower. CPU-versus-CPU fights (the Showcase) are unchanged
+
 ## 0.15.0 (Dec 14, 2026): Heavy Metal
 Jacob's playtest of 0.14.0: a good start, close to One Must Fall but not the same feel. Movement and animation flow needed a hard pass, fire had to go, more unique moves, no spin kick, and it had to look, feel and sound like two giant robots.
 - Weight: robots build up speed and slow to a stop instead of sliding at full pace. Heavy blows wind up slowly and then swing through fast, with real follow-through

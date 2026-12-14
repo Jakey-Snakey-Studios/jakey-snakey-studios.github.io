@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.15.0';
+const VERSION = '0.15.1';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -221,7 +221,7 @@ function hitSounds(mv, a, big) {
   if (big) sfx('spark', 0.35);
 }
 function hit(t, a, mv) {
-  const dir = Math.sign(t.x - a.x) || a.face, dmg = mv.dmg * a.D.dmg, big = mv.dmg >= 12;
+  const vsYou = a.ai && t.ai === false, dmg = mv.dmg * (a.D ? a.D.dmg : 1) * (vsYou ? 0.82 : 1), dir = Math.sign(t.x - a.x) || a.face, big = mv.dmg >= 12;
   const hy = FEET - t.z - 120 * t.k;
   // blocking (facing the attacker, on the ground): chip damage, a shove back, a screech of metal on metal
   if (t.block && t.z <= 0 && t.face === -dir && !mv.quake) {
@@ -459,7 +459,7 @@ function aiInput(e, dt) {
   const underC = e.x > CRUSH.x0 - 30 && e.x < CRUSH.x1 + 30;
   if (crusher.st === 'warn' && underC) { r.x = 1; return r; }
   // decide once per incoming attack whether to block it
-  if (o.st === 'atk' && o.atkN !== e.sawN) { e.sawN = o.atkN; if (dist < reachOf(o, o.mv) + 60 && !MOVES[o.mv].quake && Math.random() < 0.35) e.guard = 0.55; }
+  if (o.st === 'atk' && o.atkN !== e.sawN) { e.sawN = o.atkN; if (dist < reachOf(o, o.mv) + 60 && !MOVES[o.mv].quake && Math.random() < (o.ai ? 0.35 : 0.22)) e.guard = 0.55; }
   if (e.guard > 0) { e.guard -= dt; r.blk = true; return r; }
   if (o.st === 'down' && dist < 70) { r.x = -dir; return r; }
   // from range: close in, or open with a special that crosses the pit
@@ -474,7 +474,7 @@ function aiInput(e, dt) {
     return r;
   }
   if (e.think <= 0) {
-    e.think = rnd(0.3, 0.75) * (e.D.heavy ? 1.2 : 0.85);
+    e.think = rnd(0.3, 0.75) * (e.D.heavy ? 1.2 : 0.85) * (o.ai ? 1 : 1.25);   // against you it's a beat slower
     const p = Math.random();
     if (e.pow >= 50 && p < 0.3) { r.spc = true; if (Math.random() < 0.3) r.x = dir; }   // close in: the special (sometimes the forward one)
     else if (p < 0.55) r.pun = true;
