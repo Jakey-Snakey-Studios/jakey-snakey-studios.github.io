@@ -21,3 +21,5 @@
 
 ## Type
 - Anton (Vernon Adams) and Archivo Narrow (Omnibus-Type), SIL Open Font License 1.1, via Fontsource.
+
+- three.js r170 (MIT), bundled in `lib/`: draws the fighters live in 3D

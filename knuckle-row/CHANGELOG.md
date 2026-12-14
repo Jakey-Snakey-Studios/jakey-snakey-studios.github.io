@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 (Dec 13, 2026): Live 3D Fighters
+Jacob's playtest of 0.12.0: fighters looked muddy, moves looked stiff or choppy, and every thug was the same guy.
+- Fighters are now drawn live in 3D from their Meshy models and Mixamo moves, in place of flat sprite sheets. They're sharp at any screen size and animate at full frame rate, and each move blends smoothly into the next
+- The whole game now draws at the screen's real resolution (it used to draw 360 lines and stretch them), and the street uses its full-size render
+- Moodier fighter lighting: sodium key light, neon rim light and deeper shadows, to sit in the night street
+- Three kinds of thug: the Street Thug (denim, hooks and jabs); Razor (lean, fast, in black, with roundhouse kicks and punch combos); and Tank (big, in oxblood, with uppercuts that knock you down; can't be grabbed, barely flinches)
+- Waves now mix all three
+
 ## 0.12.0 (Dec 13, 2026): Motion Capture, Fire And Blood
 - Every fighter move is now real motion capture from Mixamo, the studio's mocap library, retargeted onto Brannigan and the Street Thug: closed fists, planted feet, proper weight shifts. New fight stance, swagger walk, run, jab, jab-cross, hook, uppercut, roundhouse, flying kick, hurricane kick, fireball throw, two hit reactions, a knockdown and a real get-up.
 - Thugs now mix quick jabs with hooks.

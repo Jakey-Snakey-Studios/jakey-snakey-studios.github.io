@@ -1,22 +1,26 @@
 /* Knuckle Row — Jakey Snakey Studios. A gritty belt-scrolling street brawler.
-   Fighters: Meshy models animated with Mixamo motion capture, rendered to sprites in Blender. Fire and blood: rendered in Blender. Street: built in Blender from the studio library.
+   Fighters: Meshy models on Mixamo skeletons, animated with Mixamo motion capture and drawn live in 3D (three.js, bundled in lib/). Fire and blood: rendered in Blender. Street: built in Blender from the studio library.
    Sound: studio library (Bluezone, Pole Position, Rescopic, 344 Audio, Justsoundeffects, Mechanical Wave, Chupapsound, David Dumais). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.12.0';
+const VERSION = '0.13.0';
 let ASSIST = (() => { try { const v = localStorage.getItem('kr-assist'); return v === null ? true : v === '1'; } catch (e) { return true; } })();
 const H = 360; let W = 640;                    // internal resolution; W widens to fill wide phones
 const FLOOR_TOP = 214, FLOOR_BOT = 350;        // feet live between the wall base and the near edge of the road
 const SHOWCASE = /showcase/.test(location.hash);
-const cv = document.getElementById('cv'), cx = cv.getContext('2d');
-cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+// three layers: street and shadows (cv), live 3D fighters (gl), effects and HUD (top). All drawn at the screen's real resolution.
+const cv = document.getElementById('cv'), cvTop = document.getElementById('top'), cvGl = document.getElementById('gl');
+const cxBot = cv.getContext('2d'), cxTop = cvTop.getContext('2d');
+let cx = cxBot, RES = 1;
+const FIGHTERS3D = ['hero', 'thug'];
 
 // ---------------------------------------------------------------- assets
 const IMG = {}, SPR = {}, SFX = {};
 const SOUNDS = ['hit1', 'hit2', 'hit3', 'smash', 'fall', 'fall2', 'swing', 'swing2', 'yell', 'grunt', 'gore1', 'gore2', 'finish', 'roar', 'flame', 'blast'];
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function loadSprite(n) {
-  const [img, js] = await Promise.all([loadImg('img/' + n + '.webp'), fetch('img/' + n + '.json').then(r => r.json())]);
+  const live = FIGHTERS3D.includes(n);
+  const [img, js] = await Promise.all([live ? window.KR3D.load(n, 'models/' + n + '.glb') : loadImg('img/' + n + '.webp'), fetch((live ? 'models/' : 'img/') + n + '.json').then(r => r.json())]);
   for (const c of Object.values(js.clips)) {
     // the frame where the fighter reaches furthest forward is the moment a strike lands
     let best = 0, bx = -1e9; c.f.forEach((f, i) => { if (f[4] + f[2] > bx) { bx = f[4] + f[2]; best = i; } });
@@ -110,6 +114,15 @@ const MOVES = {
   air:   { clip: 'jumppunch', spd: 1.2, dmg: 13, kb: 240, react: 'launch', cut: 99, snd: 'hit3', stop: 0.1, shake: 4, fin: 'Sky Fall' },
   tpunch:{ clip: 'punch', spd: 1.1, dmg: 8, kb: 70, react: 'hurt', cut: 2, snd: 'hit1', stop: 0.07 },
   tjab:  { clip: 'jab', spd: 1.2, dmg: 6, kb: 50, react: 'hurt', cut: 2, snd: 'hit1', stop: 0.05 },
+  tkick: { clip: 'kick', spd: 1.3, dmg: 10, kb: 140, react: 'hurt', cut: 2, snd: 'hit2', stop: 0.08 },
+  tcombo:{ clip: 'combo', spd: 1.25, dmg: 9, kb: 60, react: 'hurt', cut: 2, snd: 'hit1', stop: 0.06 },
+  tupper:{ clip: 'upper', spd: 1.0, dmg: 13, kb: 200, react: 'launch', cut: 3, snd: 'hit3', stop: 0.1 },
+};
+// thug types: same street, different men. skin: outfit texture; bulk: wider build; moves: [move, chance]
+const FOES = {
+  thug:    { name: 'Street Thug', skin: null, scale: 1, bulk: 1, hp: 56, sp: 85, range: 88, think: 1, moves: [['tpunch', 0.45], ['tjab', 0.55]] },
+  kicker:  { name: 'Razor', skin: 'models/thug_kicker.jpg', scale: 0.97, bulk: 0.9, hp: 44, sp: 112, range: 104, think: 0.75, moves: [['tkick', 0.5], ['tjab', 0.3], ['tcombo', 0.2]] },
+  bruiser: { name: 'Tank', skin: 'models/thug_bruiser.jpg', scale: 1.1, bulk: 1.3, hp: 120, sp: 60, range: 92, think: 1.3, heavy: 1, moves: [['tupper', 0.35], ['tpunch', 0.65]] },
 };
 const COMBO = ['jab', 'cross', 'hook', 'upper'];
 
@@ -119,9 +132,10 @@ function newHero() {
   return { kind: 'hero', spr: 'hero', name: 'Brannigan', x: 120, y: 290, z: 0, vx: 0, vz: 0, face: 1, hp: 100, max: 100, lives: 3, score: 0,
     st: 'idle', clip: 'idle', t: 0, spd: 1, mv: null, combo: 0, comboT: 0, hitDone: null, inv: 0, lastTapX: 0, tapT: 0, run: false, hold: null, holdT: 0, lieT: 0 };
 }
-function newThug(x, y, boss) {
-  return { kind: 'foe', spr: 'thug', name: boss ? 'Big Rocco' : 'Street Thug', boss: !!boss, scale: boss ? 1.18 : 1, x, y, z: 0, vx: 0, vz: 0, face: -1,
-    hp: boss ? 260 : 56, max: boss ? 260 : 56, st: 'idle', clip: 'idle', t: 0, spd: 1, mv: null, hitDone: null, think: rnd(0.4, 1.2), slot: Math.random() < .5 ? -1 : 1, lieT: 0, inv: 0, juggle: 0 };
+function newThug(x, y, boss, type = 'thug') {
+  const T = FOES[type];
+  return { kind: 'foe', spr: 'thug', type, T, name: boss ? 'Big Rocco' : T.name, boss: !!boss, heavy: !!(boss || T.heavy), skin: boss ? null : T.skin, bulk: boss ? 1.2 : T.bulk, scale: boss ? 1.18 : T.scale, x, y, z: 0, vx: 0, vz: 0, face: -1,
+    hp: boss ? 260 : T.hp, max: boss ? 260 : T.hp, st: 'idle', clip: 'idle', t: 0, spd: 1, mv: null, hitDone: null, think: rnd(0.4, 1.2), slot: Math.random() < .5 ? -1 : 1, lieT: 0, inv: 0, juggle: 0 };
 }
 function clipOf(e) { return SPR[e.spr].clips[e.clip]; }
 function play(e, clip, spd = 1) { if (e.clip !== clip) e.t = 0; e.clip = clip; e.spd = spd; }
@@ -135,7 +149,8 @@ function clipDone(e) { const c = clipOf(e); return e.t * c.fps >= c.f.length; }
 
 // ---------------------------------------------------------------- waves
 const WAVES = [
-  { at: 0, foes: 2 }, { at: 560, foes: 3 }, { at: 1100, foes: 4 }, { at: 1650, foes: 3 }, { at: 2150, foes: 5 }, { at: 2560, foes: 2, boss: 1 },
+  { at: 0, mix: ['thug', 'thug'] }, { at: 560, mix: ['thug', 'kicker', 'thug'] }, { at: 1100, mix: ['kicker', 'bruiser', 'thug', 'kicker'] },
+  { at: 1650, mix: ['bruiser', 'thug', 'kicker'] }, { at: 2150, mix: ['thug', 'kicker', 'bruiser', 'thug', 'kicker'] }, { at: 2560, mix: ['kicker', 'thug'], boss: 1 },
 ];
 let wave = 0, waveLive = false, bossRef = null, stageClear = false, clearT = 0, goT = 0, lastHitFoe = null, lastHitT = 0;
 function resetStage() {
@@ -143,9 +158,9 @@ function resetStage() {
 }
 function spawnWave(w) {
   const L = camX, R = camX + W;
-  for (let i = 0; i < w.foes; i++) {
+  for (let i = 0; i < w.mix.length; i++) {
     const side = i % 2 ? -1 : 1, x = side > 0 ? R + 40 + i * 30 : L - 40 - i * 30;
-    ents.push(newThug(x, rnd(FLOOR_TOP + 20, FLOOR_BOT - 10)));
+    ents.push(newThug(x, rnd(FLOOR_TOP + 20, FLOOR_BOT - 10), false, w.mix[i]));
   }
   if (w.boss) { bossRef = newThug(R + 90, (FLOOR_TOP + FLOOR_BOT) / 2, true); ents.push(bossRef); }
   waveLive = true; camLock = camX;
@@ -194,8 +209,9 @@ function damage(t, a, mv, dir) {
   if (t.kind === 'foe') { lastHitFoe = t; lastHitT = 2.5; P.score += mv.dmg * 10; }
   if (t.hold) { t.hold.held = null; t.hold = null; }
   if (t.held) { t.held.hold = null; t.held = null; }
-  if (t.hp <= 0 || mv.react === 'launch' || (t.st === 'launch' && t.z > 0)) launch(t, dir, mv.kb, t.hp <= 0 ? 1 : 0);
-  else { t.st = 'hurt'; restart(t, Math.random() < .5 ? 'hurt' : 'hurt2', 1.8); t.vx = dir * mv.kb; t.stun = 0.42; t.mv = null; }
+  const kb = mv.kb * (t.heavy && !t.boss ? 0.65 : 1);   // big men don't fly as far
+  if (t.hp <= 0 || mv.react === 'launch' || (t.st === 'launch' && t.z > 0)) launch(t, dir, kb, t.hp <= 0 ? 1 : 0);
+  else { t.st = 'hurt'; restart(t, Math.random() < .5 ? 'hurt' : 'hurt2', 1.8); t.vx = dir * kb; t.stun = t.heavy ? 0.3 : 0.42; t.mv = null; }
 }
 function launch(t, dir, kb, dying) {
   t.st = 'launch'; restart(t, 'launched', 1.25); t.vx = dir * Math.max(kb, 180); t.vz = t.z > 0 ? 260 : 380; t.z = Math.max(t.z, 1); t.mv = null;
@@ -300,7 +316,7 @@ function heroUpdate(dt, inp) {
   play(P, P.st === 'run' ? 'run' : P.st === 'walk' ? 'walk' : 'idle', P.st === 'run' ? 1.2 : 1);
   P.t += dt * P.spd;
   // walking into a staggered thug grabs him
-  if (P.st === 'walk' || P.st === 'idle') for (const e of ents) if (e.kind === 'foe' && e.st === 'hurt' && e.hp > 0 && !e.boss && Math.abs(e.y - P.y) < 10 && Math.abs(e.x - P.x) < 40 && Math.sign(e.x - P.x) === P.face && inp.x === P.face) {
+  if (P.st === 'walk' || P.st === 'idle') for (const e of ents) if (e.kind === 'foe' && e.st === 'hurt' && e.hp > 0 && !e.heavy && Math.abs(e.y - P.y) < 10 && Math.abs(e.x - P.x) < 40 && Math.sign(e.x - P.x) === P.face && inp.x === P.face) {
     P.st = 'hold'; P.hold = e; e.held = P; e.st = 'held'; P.holdT = 1.6; restart(e, 'hurt2', 0.6); sfx('grunt', 0.5); break;
   }
   clampToStage(P);
@@ -338,20 +354,23 @@ function foeUpdate(e, dt) {
     if (i >= c.impact - 1 && i <= c.impact) {
       if (!e.hitDone.has(P) && canHitHero() && inBox(strikeBox(e, e.mv), P)) { e.hitDone.add(P); heroHurt(e, mv); }
     }
-    if (i >= c.impact + mv.cut || clipDone(e)) { e.st = 'idle'; e.think = rnd(0.45, 1.1) * (e.boss ? 0.7 : 1); e.token = false; }
+    if (i >= c.impact + mv.cut || clipDone(e)) { e.st = 'idle'; e.think = rnd(0.45, 1.1) * (e.boss ? 0.7 : (e.T ? e.T.think : 1)); e.token = false; }
     return;
   }
   // decide: line up beside the hero, then attack when in range and allowed
   e.think -= dt;
-  const want = P.x + e.slot * (e.boss ? 84 : 74), dx = want - e.x, dy = P.y - e.y;
+  const T = e.T || FOES.thug;
+  const want = P.x + e.slot * (e.boss ? 84 : T.range - 14), dx = want - e.x, dy = P.y - e.y;
   e.face = Math.sign(P.x - e.x) || e.face;
   const attackers = ents.filter(o => o.kind === 'foe' && o.token).length;
-  const inRange = Math.abs(P.x - e.x) < (e.boss ? 96 : 88) && Math.abs(dy) < 10;
+  const inRange = Math.abs(P.x - e.x) < (e.boss ? 96 : T.range) && Math.abs(dy) < 10;
   if (inRange && e.think <= 0 && P.st !== 'dead' && P.st !== 'down' && (attackers < (e.boss ? 3 : 2))) {
-    const m = Math.random() < (e.boss ? 0.7 : 0.45) ? 'tpunch' : 'tjab';
+    let m = 'tpunch';
+    if (e.boss) m = Math.random() < 0.45 ? 'tupper' : 'tpunch';
+    else { let r = Math.random(); for (const [mm, p] of T.moves) { m = mm; if ((r -= p) <= 0) break; } }
     e.token = true; startMove(e, m); e.spd = MOVES[m].spd * (e.boss ? 1.1 : 1); return;
   }
-  const sp = e.boss ? 75 : 85;
+  const sp = e.boss ? 75 : T.sp;
   let mx = Math.abs(dx) > 6 ? Math.sign(dx) : 0, my = Math.abs(dy) > 4 ? Math.sign(dy) : 0;
   // keep a little space from other thugs
   for (const o of ents) if (o !== e && o.kind === 'foe' && o.hp > 0 && Math.abs(o.x - e.x) < 28 && Math.abs(o.y - e.y) < 12) my += Math.sign(e.y - o.y || 1) * 0.6;
@@ -403,7 +422,7 @@ function heroHurt(a, mv) {
   const dmg = mv.dmg * (a.boss ? 1.6 : 1); P.hp -= dmg; P.face = Math.sign(a.x - P.x) || P.face;
   if (P.hold) { P.hold.held = null; P.hold.st = 'idle'; P.hold = null; }
   sfx(a.boss ? 'hit3' : 'hit2', 0.9); hitStop = 0.07; shake = Math.max(shake, 3);
-  if (P.hp <= 0 || (a.boss && Math.random() < .35)) { launch(P, -P.face, 240, 0); if (P.hp <= 0) P.hp = 0; }
+  if (P.hp <= 0 || mv.react === 'launch' || (a.boss && Math.random() < .35)) { launch(P, -P.face, 240, 0); if (P.hp <= 0) P.hp = 0; }
   else { P.st = 'hurt'; restart(P, Math.random() < .5 ? 'hurt' : 'hurt2', 1.8); P.vx = -P.face * 60; P.stun = 0.32; }
 }
 
@@ -483,27 +502,35 @@ function cameraUpdate(dt) {
 
 // ---------------------------------------------------------------- draw
 const FONT = "Anton, Impact, 'Arial Narrow Bold', sans-serif";
+let F3 = [];
+function clipTime(e, c) {
+  const d = c.dur, t = e.t;
+  if (e.rev) return Math.max(0, d - t);
+  return c.loop ? t % d : Math.min(t, d);
+}
+// the fly-back clip: rest the lowest point of the body on the arc the game controls (smoothly between samples)
+function dropOf(e, c) {
+  if (e.clip !== 'launched') return 0;
+  const u = clipTime(e, c) * c.fps, i = Math.min(c.f.length - 1, Math.floor(u)), j = Math.min(c.f.length - 1, i + 1), w = u - i;
+  return -((c.f[i][5] + c.f[i][3]) * (1 - w) + (c.f[j][5] + c.f[j][3]) * w);
+}
 function drawFighter(e, sx, sy) {
-  const s = SPR[e.spr], c = clipOf(e), f = c.f[frameIdx(e)], k = e.scale || 1;
-  const [fx0, fy, fw, fh, ox, oy] = f;
-  cx.save();
-  if (e.inv > 0 && e.kind === 'hero' && Math.floor(e.inv * 16) % 2) cx.globalAlpha = 0.45;
-  if (e.st === 'dead') cx.globalAlpha = Math.max(0, e.fade);
-  cx.translate(Math.round(sx), Math.round(sy)); cx.scale(e.face < 0 ? -k : k, k);
-  if (e.boss) cx.filter = 'saturate(0.6) brightness(0.85) contrast(1.15)';
-  // the fly-back clip is rendered with the hips held level: rest its lowest point on the arc the game controls
-  const drop = e.clip === 'launched' ? -(oy + fh) : 0;
-  cx.drawImage(s.img, fx0, fy, fw, fh, ox, oy + drop, fw, fh);
-  cx.restore();
-  // burning fist or foot on fire moves, from the wind-up through the strike
-  const mv = e.st === 'atk' && MOVES[e.mv];
-  if (mv && mv.fire && f.length > 7) {
-    const i = frameIdx(e), lead = c.impact - i;
-    if (lead <= 4 && lead >= -mv.cut - 1) {
-      const tx = sx + e.face * f[6] * k, ty = sy + (f[7] + drop) * k;
-      drawFlame(tx, ty + 10, 0.55 * k, e.t * 1.7);
-      if (Math.random() < .5) fx.push({ type: 'fire', x: e.x + e.face * f[6] * k, y: e.y + 1, z: e.z - (f[7] + drop) * k - 4, t: 0, life: 0.3, s: 0.4, drift: -e.face * 70, rise: 40 });
-    }
+  const c = clipOf(e), k = e.scale || 1, z = CAM.z, drop = dropOf(e, c);
+  let alpha = 1;
+  if (e.inv > 0 && e.kind === 'hero' && Math.floor(e.inv * 16) % 2) alpha = 0.45;
+  if (e.st === 'dead') alpha = Math.max(0, e.fade);
+  const px = sx, py = sy + drop * k;
+  F3.push({ key: e, spr: e.spr, clip: e.clip, t: clipTime(e, c), x: z * px + W / 2 - z * CAM.vx, y: z * py + H / 2 - z * CAM.vy, depth: e.y, s: 81 * k * z, face: e.face, alpha, bulk: e.bulk || 1, skin: e.skin || null,
+    tint: e.boss ? [0.72, 0.66, 0.66] : e.tint || null });
+}
+// burning fist or foot on fire moves, from the wind-up through the strike
+function drawFireTip(e, sx, sy) {
+  const mv = e.st === 'atk' && MOVES[e.mv]; if (!mv || !mv.fire) return;
+  const c = clipOf(e), i = frameIdx(e), f = c.f[i], k = e.scale || 1, lead = c.impact - i, drop = dropOf(e, c);
+  if (lead <= 4 && lead >= -mv.cut - 1) {
+    const tx = sx + e.face * f[6] * k, ty = sy + (f[7] + drop) * k;
+    drawFlame(tx, ty + 10, 0.55 * k, e.t * 1.7);
+    if (Math.random() < .5) fx.push({ type: 'fire', x: e.x + e.face * f[6] * k, y: e.y + 1, z: e.z - (f[7] + drop) * k - 4, t: 0, life: 0.3, s: 0.4, drift: -e.face * 70, rise: 40 });
   }
 }
 // one flame from the rendered fire loop, additive so it glows over the night street
@@ -529,10 +556,11 @@ function drawDecal(d, x, y) {
 }
 function draw() {
   const sx = shake ? rnd(-shake, shake) : 0, sy = shake ? rnd(-shake, shake) * 0.6 : 0;
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#05060a'; cx.fillRect(0, 0, W, H);
-  const z = CAM.z; cx.setTransform(z, 0, 0, z, W / 2 - z * CAM.vx, H / 2 - z * CAM.vy);
+  cx = cxBot;
+  cx.setTransform(RES, 0, 0, RES, 0, 0); cx.fillStyle = '#05060a'; cx.fillRect(0, 0, W, H);
+  const z = CAM.z, zt = () => cx.setTransform(z * RES, 0, 0, z * RES, (W / 2 - z * CAM.vx) * RES, (H / 2 - z * CAM.vy) * RES); zt();
   const cam = Math.round(camX - sx);
-  if (IMG.street) cx.drawImage(IMG.street, cam, 0, W, H, 0, Math.round(sy), W, H);
+  if (IMG.street) { const q = IMG.street.height / H; cx.drawImage(IMG.street, cam * q, 0, W * q, H * q, 0, Math.round(sy), W, H); }
   for (const d of decals) drawDecal(d, d.x - cam, d.y + sy);
   // shadows, then fighters back to front
   const list = ents.slice().sort((a, b) => a.y - b.y);
@@ -541,7 +569,10 @@ function draw() {
     cx.fillStyle = `rgba(0,0,0,${0.5 * (e.st === 'dead' ? Math.max(0, e.fade) : 1)})`;
     cx.beginPath(); cx.ellipse(Math.round(e.x - cam), Math.round(e.y + sy), r, r * 0.26, 0, 0, Math.PI * 2); cx.fill();
   }
-  for (const e of list) drawFighter(e, e.x - cam, e.y - e.z + sy);
+  F3 = []; for (const e of list) drawFighter(e, e.x - cam, e.y - e.z + sy);
+  window.KR3D.frame(F3, drawDt);
+  cx = cxTop; cx.setTransform(RES, 0, 0, RES, 0, 0); cx.clearRect(0, 0, W, H); zt();
+  for (const e of list) drawFireTip(e, e.x - cam, e.y - e.z + sy);
   for (const p of fx) {
     const x = p.x - cam, y = p.y - p.z + sy;
     if (p.type === 'blood') drawBlood(p, x, y);
@@ -551,7 +582,7 @@ function draw() {
     const x = s.x - cam, y = s.y - s.z - Math.sin(s.age * 14) * 9 + sy, fade = Math.min(1, s.life * 3);
     for (let i = 0; i < 3; i++) drawFlame(x + s.face * i * 9 - s.face * 8, y + 26 - i * 3, (1.05 - i * 0.15), s.age * 1.3 + i * 0.37, fade);
   }
-  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.setTransform(RES, 0, 0, RES, 0, 0);
   if (callout) {
     const u = 1 - callout.t / 1.4, sc = 1 + Math.max(0, 0.25 - u) * 2;
     cx.save(); cx.globalAlpha = Math.min(1, callout.t * 3); cx.translate(W / 2, H * 0.3); cx.scale(sc, sc);
@@ -597,22 +628,29 @@ function fit() {
   const portrait = vh > vw;
   document.documentElement.classList.toggle('portrait', portrait);
   W = portrait ? 640 : Math.max(480, Math.min(800, Math.round(H * vw / vh)));
-  if (cv.width !== W) { cv.width = W; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; }
   const s = portrait ? vw / W : Math.min(vw / W, vh / H);
+  RES = Math.max(1, Math.min(2.5, s * (window.devicePixelRatio || 1)));
+  for (const c of [cv, cvTop]) { c.width = Math.round(W * RES); c.height = Math.round(H * RES); }
+  for (const c of [cxBot, cxTop]) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; }
+  if (window.KR3D) window.KR3D.resize(W, H, RES);
   cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+  const r = cv.getBoundingClientRect();
+  for (const c of [cvGl, cvTop]) Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   const deck = document.getElementById('deck');
   if (deck) deck.style.top = portrait ? Math.round(cv.getBoundingClientRect().top + H * s + 10) + 'px' : '';
 }
 addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0, drawDt = 0;
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; drawDt = dt;
   if ((state === 'play' && !paused) || SHOWCASE || state === 'title') { acc += dt; while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; } }
   draw(); requestAnimationFrame(loop);
 }
 window.setAssist = v => { ASSIST = v; try { localStorage.setItem('kr-assist', v ? '1' : '0'); } catch (e) {} document.querySelectorAll('.bAssist').forEach(b => b.textContent = 'Assist: ' + (v ? 'On' : 'Off')); };
-window.__kr = { get P() { return P; }, get ents() { return ents; }, get camX() { return camX; }, get wave() { return wave; }, SPR, resetStage, startGame, update, draw, VERSION, MOVES };
+window.__kr = { get P() { return P; }, get ents() { return ents; }, get camX() { return camX; }, get wave() { return wave; }, SPR, resetStage, startGame, update, draw, VERSION, MOVES, spawn: (type, x, y, boss) => { const e = newThug(x, y, boss, type); ents.push(e); return e; } };
 async function boot() {
+  if (!window.KR3D) await new Promise(r => addEventListener('kr3d', r, { once: true }));
+  window.KR3D.init(cvGl);
   fit(); document.documentElement.classList.add('sc-wait');
   try { await Promise.all([document.fonts.load("20px Anton"), document.fonts.load("600 14px 'Archivo Narrow'"), document.fonts.load("700 14px 'Archivo Narrow'")]); } catch (e) {}
   const meta = await fetch('img/street1.json').then(r => r.json()).catch(() => null); if (meta) STAGE_LEN = meta.width;

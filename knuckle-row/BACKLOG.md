@@ -23,6 +23,12 @@ References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Ra
 - [ ] Jacob's playtest of 0.11.0 on his phone and iPad
 - [x] **Fighter art direction (Dec 13): done in 0.12.0 with Mixamo motion capture.** SpriteCook (0 credits), Pixelwright (too small) and video pose tracking (poor hands and feet) were tried and dropped. Brannigan rigged on Mixamo with finger bones; Mixamo would not rig the thug (unknown error, any skeleton), so the thug wears Brannigan's Mixamo skeleton fitted in Blender to his Meshy joints, and every Mixamo move plays on both. Moves live in Game Assets/Mixamo/Knuckle Row/Brannigan. Fire and blood are rendered in Blender. Next ideas: more Mixamo moves (throws, taunts, victory), a second thug type, comic-style shading if Jacob wants it.
 - [ ] **Camera feel (Dec 13).** Jacob: camera work is key, dynamic but never breaking the flow. 0.12.0 adds look-ahead, fight-tightness zoom, hit punch-ins and finisher close-ups; tune from his playtest.
+- [ ] **Playtest of 0.12.0 (Dec 13): "not bad but not great".** Jacob's picks:
+  - [x] P2 Fighters look muddy: the game draws at 360 lines and stretches it to the screen, and the sprites are packed at 1x
+  - [x] P2 Moves look stiff or choppy: clips play at 15 frames a second and snap from one move to the next
+  - [x] P2 Every thug is the same guy: add new thug types with their own builds, outfits and fighting styles
+  - Plan: draw the fighters live in 3D (three.js, bundled) with the Mixamo moves, so they're sharp at any screen size, run at 60 frames a second and blend between moves. Draw the street at full screen resolution. Done in 0.13.0: live 3D fighters, full-resolution drawing, and Razor and Tank thug types made from the thug model with new outfits, builds and moves
+- [ ] New Meshy models for Razor and Tank (and Big Rocco), so they have their own faces and clothes and not just recoloured outfits. Needs Meshy access in a session
 - [x] Its own font pair (0.11.1): Anton + Archivo Narrow, bundled
 - [ ] Hit sparks and dust on knockdowns (library effects), blood on big hits
 - [ ] Get-up is the knockdown played backwards; a real get-up clip from Meshy would read better

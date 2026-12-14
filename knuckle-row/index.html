@@ -44,11 +44,14 @@ html.portrait #deck{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:
 #deck .tip{font:700 12px var(--bd);line-height:1.8;color:#c9d2de;letter-spacing:.2em;text-transform:uppercase;text-align:center;opacity:.85;padding:0 16px}
 #deck .tip b{color:#ffb347}
 html.sc #deck{display:none}
-html.sc-wait #cv{opacity:0}
+html.sc-wait #cv,html.sc-wait .layer{opacity:0}
+.layer{position:fixed;pointer-events:none;z-index:2}
 </style>
 </head>
 <body>
 <canvas id="cv" width="640" height="360"></canvas>
+<canvas id="gl" class="layer"></canvas>
+<canvas id="top" class="layer"></canvas>
 
 <div id="title" class="scr hide" style="background:radial-gradient(60% 60% at 50% 45%,#05060acc,#05060a55 70%,transparent)"><div>
   <h1 class="logo" id="titleLogo">Knuckle<span>Row</span></h1>
@@ -66,6 +69,7 @@ html.sc-wait #cv{opacity:0}
   <p><b>Grab</b> by walking into a dazed thug. Punch to throw him behind you.</p>
   <p><b>Special</b> (L) breathes Dragon Fire down the street, burning every thug in its path. Special while running is the Street Sweeper, a burning spin kick that hits both sides. Both cost a little health.</p>
   <p><b>Run</b> by double-tapping forward; Punch while running for a burning roundhouse.</p>
+  <p><b>Know Your Thugs</b>: Street Thugs throw hooks and jabs. Razor is fast and kicks from range. Tank is slow, can't be grabbed and his uppercut puts you on the floor.</p>
   <p><b>Finishers</b>: the blow that puts a thug down for good gets its own name and a slow-motion close-up.</p>
   <p><b>Assist</b> (on by default): hold Punch to keep the combo going, punches turn you toward and line you up with the nearest thug, and a hard push on the stick runs.</p>
   <p style="text-align:center"><button class="btn" id="bHelpBack">Got It</button></p>
@@ -95,6 +99,8 @@ html.sc-wait #cv{opacity:0}
 <div id="deck"><div class="tip">Turn Sideways For The <b>Full Street</b></div></div>
 
 <script src="js/jss-ctl.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="js/fighters3d.js"></script>
 <script src="js/game.js"></script>
 <script>window.JSS_CFG = { slug: 'knuckle-row', title: '#titleLogo', orient: 'landscape', noTurn: true, uiSfx: 1, uiIn: '.scr' };</script>
 <!-- JSS-SHELL v2 (Jakey Snakey Studios, Dec 9 2026). The same block in every studio game; only JSS_CFG changes.
