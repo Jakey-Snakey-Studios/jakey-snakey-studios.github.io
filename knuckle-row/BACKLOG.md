@@ -22,7 +22,8 @@ We reuse its design freely; robots, arenas, names, art and music are all our own
 - Name to pick with Jacob at the Style Frame (working title Knuckle Row; ideas: Steel Knuckle, Scrap Titans, Iron Rumble)
 
 ### Robot Fighter: Now
-- [ ] Style Frame: two Meshy robots in the first arena, rendered, for Jacob
+- [x] Style Frame v1 (Dec 13): Anvil and Hornet (Meshy, 35 credits each with rigging) on Brannigan's Mixamo skeleton with rigid armour weights, in the Scrapyard Pit with the crusher. Files: `Game Assets/Meshy/Robot Fighter` (style-frame-v1.png, anvil_mx.blend, hornet_mx.blend, style.py). Waiting on Jacob's verdict
+- [ ] Roster to eight (Jacob: "updated copies of those robot designs and new ones"; we make our own robots in the same roles, not copies of One Must Fall's): Anvil, Hornet, Furnace, Tesla, Wrecker (flail arm), Drillbit (drill arms), Wraith (teleport dash), Bastion (shield and charge). About 35 credits each; about 248 left
 - [ ] Vertical Slice: one arena, two robots, punch, kick, block, one special and a finisher, versus the CPU
 
 ## Retired: The Brawler (0.9 to 0.13)
