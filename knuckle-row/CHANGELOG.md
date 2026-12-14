@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 (Dec 14, 2026): Heavy Hands
+Feel pass on hits and timing.
+- Blows come out sooner. Every move used to begin with a slice of idle motion capture before the real wind-up; they now start at the wind-up. Anvil: jab lands in 10 frames (was 15), cross 14 (was 22), kick 18 (was 33), Hammer Fist 22 (was 33), Wrecking Sweep 28 (was 39), Drop Hammer 48 (was 75). Hornet: jab 6, cross 10, uppercut 10
+- Hits hit harder: the freeze on a heavy blow used to stop everything, sparks included, which looked like a stutter. Now only the robots freeze; the sparks burst out, the camera keeps shaking, and the robot that got hit shudders in place
+- The uppercut connects on the fist. It used to count the hit on the lean-in, before the fist came up. Uppercuts are thrown from closer in
+- Fist on armour: when the rival is in range, a robot steps in during its wind-up so the blow lands on the other robot's armour, not on the air in front of it
+- Anvil's big swings (uppercut, kick, Hammer Fist, Wrecking Sweep) shrug off light blows: jabs and crosses dent it but no longer stop the swing
+- Balance: Anvil has more armour (240, was 210) and Hornet's blows hit a little softer (damage 1.0, was 1.25). Over 12 CPU-versus-CPU matches it came out 6 wins each, most decided under a fifth of the winner's health
+
 ## 0.17.3 (Dec 14, 2026): CPU Fights Back
 - Fixed: since 0.17.2 the CPU's Hornet hardly ever threw a punch up close. Its reach was shorter than the new chest-to-chest spacing, so it kept trying to walk closer instead of attacking
 

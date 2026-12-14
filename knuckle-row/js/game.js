@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.17.3';
+const VERSION = '0.18.0';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -18,10 +18,10 @@ let cx = cxBot, RES = 1;
 // rate: attack speed; heavy: shrugs off light hits; pitch: how deep its machinery sounds
 // moves: p3 ends the punch chain, fk is forward + kick, s1 is the special, s2 is forward + special
 const ROBOTS = {
-  anvil:  { name: 'Anvil', tag: 'Heavy Hitter', k: 1.28, sp: 80, acc: 2.4, hp: 210, dmg: 1, rate: 0.82, heavy: 1, pitch: 0.8, col: '#f2b631', jumpV: 430, jumpX: 105,
+  anvil:  { name: 'Anvil', tag: 'Heavy Hitter', k: 1.28, sp: 80, acc: 2.4, hp: 240, dmg: 1, rate: 0.82, heavy: 1, pitch: 0.8, col: '#f2b631', jumpV: 430, jumpX: 105,
             moves: { p3: 'hammer', fk: 'sweep', s1: 'drop', s2: 'charge' },
             blurb: 'Slow, armoured and built to flatten.' },
-  hornet: { name: 'Hornet', tag: 'Blade Striker', k: 1.2, sp: 112, acc: 5.5, hp: 220, dmg: 1.25, rate: 1.3, heavy: 0, pitch: 1.08, col: '#e0353b', jumpV: 520, jumpX: 165, jets: 1,
+  hornet: { name: 'Hornet', tag: 'Blade Striker', k: 1.2, sp: 112, acc: 5.5, hp: 220, dmg: 1.0, rate: 1.3, heavy: 0, pitch: 1.08, col: '#e0353b', jumpV: 520, jumpX: 165, jets: 1,
             moves: { p3: 'slash', fk: 'jetkick', s1: 'stinger', s2: 'dive' },
             blurb: 'Light, fast and mean. Blade flurries, a jet-powered kick and a dive from above.' },
 };
