@@ -280,6 +280,7 @@ function hit(t, a, mv) {
   if (t.hp <= 0) { t.hp = 0; return ko(t, a, dir); }
   wear(t, dir);
   if (t.st === 'atk' && MOVES[t.mv].armor) return;           // specials power through
+  if (t.st === 'atk' && t.D.heavy && MOVES[t.mv].heavyMv && mv.dmg < 10 && !mv.spc) { sparks(t.x, hy, -dir, 8, '#bfe6ff'); return; }   // Anvil's big swings shrug off light blows
   if (mv.react === 'down') { launch(t, dir, mv.kb, 120); sfx('rumble', 0.5); return; }
   if (mv.react === 'launch' || (t.st === 'launch' && t.z > 0)) launch(t, dir, mv.kb);
   else if (t.D.heavy && mv.dmg < 8) { t.vx = dir * mv.kb * 0.4; }
