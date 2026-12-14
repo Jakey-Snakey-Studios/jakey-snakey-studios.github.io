@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0 (Dec 14, 2026): Damage And Destruction
+Jacob picked damage and destruction as the next hard pass.
+- Armour tears off as a robot takes a beating: a plate comes away at about three quarters, half and a quarter health (shoulders, then chest and thighs, then forearms and back). Each one flies off as a real piece of the robot, bounces and lies in the pit as wreckage
+- The holes glow like hot metal inside, and every wound keeps spitting sparks and crackling with electricity. Badly hurt robots trail smoke
+- The damage lasts the whole match, so by round three both robots look like they've been through a fight
+- Named finishers: the blow that wins the match decides what comes off. Uppercuts, Jet Kicks, Sky Dives, Hammer Fists and Drop Hammers take the head (Decapitated, Skewered, Flattened, Pancaked). Sweeps, kicks, Bulldozer, Blade Sweep and Stinger Rush rip an arm off (Disarmed, Bulldozed, Dismembered, Shredded). The crusher takes the head and both arms
+- Knockdowns that end a round tear off a plate too
+
 ## 0.15.1 (Dec 14, 2026): A Little Slack
 Jacob: "that's too balanced, give the player a little slack."
 - The CPU now goes a bit easier on you: its blows do about a fifth less damage to you, it blocks less often and it attacks a beat slower. CPU-versus-CPU fights (the Showcase) are unchanged

@@ -39,7 +39,7 @@ async function load(name, url) {
     if (o.isSkinnedMesh) fixUnweighted(o);
     if (o.isMesh) {
       o.frustumCulled = false;
-      const m = o.material; if (m) { m.envMapIntensity = 0.6; if (m.map) m.map.anisotropy = 4; }
+      const m = o.material; if (m) { m.envMapIntensity = 0.6; if (m.map) m.map.anisotropy = 4; cavity(m); }
     }
   });
   MODELS[name] = { scene: g.scene, clips }; POOL[name] = [];
@@ -60,6 +60,13 @@ function fixUnweighted(mesh) {
   }
   SI.needsUpdate = SW.needsUpdate = true;
 }
+// the inside of the armour shell: where a plate has been torn off, the faces seen from inside are a dark cavity
+function cavity(m) {
+  m.side = THREE.DoubleSide;
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
+    '#include <dithering_fragment>\n if (!gl_FrontFacing) gl_FragColor.rgb = gl_FragColor.rgb * 0.18 + vec3(0.20, 0.06, 0.015);'); };
+  m.customProgramCacheKey = () => 'cavity';
+}
 function cloneSkinned(src) {
   const map = new Map(), out = src.clone(true);
   const a = [], b = []; src.traverse(o => a.push(o)); out.traverse(o => b.push(o)); a.forEach((o, i) => map.set(b[i], o));
@@ -68,7 +75,9 @@ function cloneSkinned(src) {
     if (!o.isSkinnedMesh) return;
     const s = map.get(o);
     o.bind(new THREE.Skeleton(s.skeleton.bones.map(x => bones[x.name]), s.skeleton.boneInverses), s.bindMatrix);
-    o.material = o.material.clone();
+    o.material = o.material.clone(); cavity(o.material);
+    const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(s.geometry.attributes)) g.setAttribute(n, a);
+    g.setIndex(new THREE.BufferAttribute(s.geometry.index.array.slice(), 1)); o.geometry = g; o.userData.src = s.geometry;
   });
   return out;
 }
@@ -79,7 +88,8 @@ function make(name) {
   root.add(flip); flip.add(pitch); pitch.add(yaw); yaw.add(model); scene.add(root);
   const mats = []; model.traverse(o => { if (o.isMesh) mats.push(o.material); });
   const base = mats.map(m => m.color.clone()), maps = mats.map(m => m.map);
-  return { name, root, flip, model, mats, base, maps, skin: null, mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, curT: 0, prev: null, prevT: 0, bt: 1, tint: null };
+  let skinned = null; model.traverse(o => { if (o.isSkinnedMesh && !skinned) skinned = o; });
+  return { name, root, flip, model, skinned, torn: new Set(), mats, base, maps, skin: null, mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, curT: 0, prev: null, prevT: 0, bt: 1, tint: null };
 }
 // outfit textures for thug types, loaded once and shared
 const SKINS = {};
@@ -96,7 +106,7 @@ function frame(items, dt) {
   const seen = new Set();
   for (const it of items) {
     let I = LIVE.get(it.key);
-    if (!I || I.name !== it.spr) { if (I) { I.root.visible = false; POOL[I.name].push(I); } I = POOL[it.spr].pop() || make(it.spr); I.cur = null; I.bt = 1; LIVE.set(it.key, I); }
+    if (!I || I.name !== it.spr) { if (I) { I.root.visible = false; repair(I); POOL[I.name].push(I); } I = POOL[it.spr].pop() || prewarm(make(it.spr)); I.cur = null; I.bt = 1; LIVE.set(it.key, I); }
     seen.add(it.key); I.root.visible = true;
     if (I.cur !== it.clip) {
       if (I.cur) { I.prev = I.cur; I.prevT = I.curT; I.bt = 0; } else { I.prev = null; I.bt = 1; }
@@ -116,8 +126,107 @@ function frame(items, dt) {
       m.color.copy(I.base[i]); if (tc) m.color.multiply(tc);
     });
   }
-  for (const [k, I] of LIVE) if (!seen.has(k)) { I.root.visible = false; POOL[I.name].push(I); LIVE.delete(k); }
+  for (const [k, I] of LIVE) if (!seen.has(k)) { I.root.visible = false; repair(I); POOL[I.name].push(I); LIVE.delete(k); }
+  debrisUpdate(Math.min(dt, 0.05));
   renderer.render(scene, camera);
 }
-window.KR3D = { init, resize, load, frame, THREE, get dbg() { return { renderer, scene }; } };
+
+// ---------------------------------------------------------------- damage: armour and limbs that tear off
+// parts: which bones a piece hangs on, and whether it's an outer plate (the outermost shell only) or the whole limb
+const PARTS = {
+  shoulderL: { bones: ['LeftShoulder', 'LeftArm'], plate: 0.2 }, shoulderR: { bones: ['RightShoulder', 'RightArm'], plate: 0.2 },
+  chest: { bones: ['Spine', 'Spine1', 'Spine2'], plate: 0.25, front: 1 }, back: { bones: ['Spine', 'Spine1', 'Spine2'], plate: 0.25, front: -1 },
+  thighL: { bones: ['LeftUpLeg'], plate: 0.25 }, thighR: { bones: ['RightUpLeg'], plate: 0.25 }, forearmL: { bones: ['LeftForeArm'], plate: 0.25 }, forearmR: { bones: ['RightForeArm'], plate: 0.25 },
+  head: { bones: ['Neck', 'Head', 'HeadTop_End'] },
+  armL: { bones: ['LeftArm', 'LeftForeArm', 'LeftHand'], tree: 1 }, armR: { bones: ['RightArm', 'RightForeArm', 'RightHand'], tree: 1 },
+};
+const short = b => b.name.replace(/^mixamorig:?/, '');
+let CAMS = { z: 1, vx: 0, vy: 0, floor: 322 };
+const DEBRIS = [], V = new THREE.Vector3(), V2 = new THREE.Vector3();
+// which triangles make up a part, worked out once per robot model
+function partTris(I, part) {
+  const M = MODELS[I.name]; M.parts = M.parts || {}; if (M.parts[part]) return M.parts[part];
+  const mesh = I.skinned, g = mesh.userData.src, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, idx = g.index.array;
+  const bones = mesh.skeleton.bones, def = PARTS[part];
+  let want = new Set(bones.map((b, i) => def.bones.includes(short(b)) ? i : -1).filter(i => i >= 0));
+  if (def.tree) for (const [i, b] of bones.entries()) { let p = b.parent; while (p) { if (p.isBone && def.bones.includes(short(p))) { want.add(i); break; } p = p.parent; } }
+  const dom = v => { let bj = 0, bw = -1; for (let j = 0; j < 4; j++) { const w = SW.getComponent(v, j); if (w > bw) { bw = w; bj = SI.getComponent(v, j); } } return bj; };
+  // bone positions in the model's rest pose
+  const bpos = bones.map((b, i) => new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert()).applyMatrix4(mesh.bindMatrixInverse));
+  const list = [], dist = [];
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2], da = dom(a);
+    const bone = da === dom(b) || da === dom(c) ? da : dom(b);
+    if (!want.has(bone)) continue;
+    V.set((P.getX(a) + P.getX(b) + P.getX(c)) / 3, (P.getY(a) + P.getY(b) + P.getY(c)) / 3, (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3);
+    if (def.front && Math.sign(V.z - bpos[bone].z) !== def.front) continue;
+    list.push(t); dist.push(V.distanceTo(bpos[bone]));
+  }
+  let out = list;
+  if (def.plate) { const sorted = dist.slice().sort((x, y) => x - y), cut = sorted[Math.floor(sorted.length * def.plate)] || 0; out = list.filter((t, i) => dist[i] >= cut); }
+  const main = bones.findIndex(b => short(b) === def.bones[def.bones.length > 2 && !def.tree ? 1 : 0]);
+  return (M.parts[part] = { tris: out, bone: main >= 0 ? main : 0 });
+}
+function toGame(x, y) { return { x: (x - W / 2) / CAMS.z + CAMS.vx, y: (-y - H / 2) / CAMS.z + CAMS.vy }; }
+// a joint's position in game units, for sparks and oil out of a wound
+function joint(key, part) {
+  const I = LIVE.get(key); if (!I) return null;
+  const pt = partTris(I, part); I.model.updateMatrixWorld(true);
+  V.setFromMatrixPosition(I.skinned.skeleton.bones[pt.bone].matrixWorld); return toGame(V.x, V.y);
+}
+// rip a part off: its triangles leave the robot and fly as a separate piece of textured armour
+function tear(key, part, dir = 1, power = 1) {
+  const I = LIVE.get(key); if (!I || I.torn.has(part)) return null;
+  const pt = partTris(I, part), mesh = I.skinned, idx = mesh.geometry.index, arr = idx.array;
+  const live = pt.tris.filter(t => !(arr[t] === 0 && arr[t + 1] === 0 && arr[t + 2] === 0));
+  if (live.length < 12) return null;
+  I.torn.add(part);
+  I.model.updateMatrixWorld(true); mesh.skeleton.update();
+  const src = mesh.userData.src, UV = src.attributes.uv, pos = new Float32Array(live.length * 9), uv = new Float32Array(live.length * 6);
+  const C = new THREE.Vector3(); let k = 0;
+  for (const t of live) for (let j = 0; j < 3; j++) {
+    const v = arr[t + j]; mesh.getVertexPosition(v, V2); V2.applyMatrix4(mesh.matrixWorld);
+    pos[k * 3] = V2.x; pos[k * 3 + 1] = V2.y; pos[k * 3 + 2] = V2.z; C.add(V2);
+    if (UV) { uv[k * 2] = UV.getX(v); uv[k * 2 + 1] = UV.getY(v); } k++;
+  }
+  C.divideScalar(k);
+  const sc = I.root.scale.x; let rad = 0;
+  for (let i = 0; i < k; i++) { pos[i * 3] = (pos[i * 3] - C.x) / sc; pos[i * 3 + 1] = (pos[i * 3 + 1] - C.y) / sc; pos[i * 3 + 2] = (pos[i * 3 + 2] - C.z) / sc; rad = Math.max(rad, Math.hypot(pos[i * 3], pos[i * 3 + 1])); }
+  for (const t of live) { arr[t] = arr[t + 1] = arr[t + 2] = 0; } idx.needsUpdate = true;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (UV) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const m = mesh.material.clone(); cavity(m); m.color.copy(I.base[0]).multiplyScalar(0.8);
+  const piece = new THREE.Mesh(g, m); piece.frustumCulled = false; scene.add(piece);
+  const unit = sc / CAMS.z, at = toGame(C.x, C.y);
+  const big = !!PARTS[part].tree || part === 'head';
+  DEBRIS.push({ mesh: piece, x: at.x, y: at.y, z: C.z, unit, r: rad * unit, vx: dir * (big ? 160 : 220) * power * (0.7 + Math.random() * 0.6), vy: -(big ? 380 : 300) * power * (0.7 + Math.random() * 0.5),
+    axis: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, 1).normalize(), spin: dir * (big ? 7 : 12) * (0.6 + Math.random()), rest: 0, q: new THREE.Quaternion() });
+  if (DEBRIS.length > 14) { const d = DEBRIS.shift(); scene.remove(d.mesh); d.mesh.geometry.dispose(); }
+  return at;
+}
+// compile the torn-piece shader when a robot first appears, so the first tear doesn't hitch
+function prewarm(I) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2)); g.computeVertexNormals();
+  const m = I.skinned.material.clone(); cavity(m); const piece = new THREE.Mesh(g, m); piece.frustumCulled = false; scene.add(piece);
+  try { renderer.compile(scene, camera); } catch (e) {} scene.remove(piece); g.dispose();
+  return I;
+}
+function repair(I) { if (!I || !I.torn.size) return; const a = I.skinned.geometry.index; a.array.set(I.skinned.userData.src.index.array); a.needsUpdate = true; I.torn.clear(); }
+function repairKey(key) { repair(LIVE.get(key)); }
+function clearDebris() { for (const d of DEBRIS) { scene.remove(d.mesh); d.mesh.geometry.dispose(); } DEBRIS.length = 0; }
+function debrisUpdate(dt) {
+  const z = CAMS.z;
+  for (const d of DEBRIS) {
+    if (!d.rest) {
+      d.vy += 1150 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      d.q.multiplyQuaternions(new THREE.Quaternion().setFromAxisAngle(d.axis, d.spin * dt), d.q);
+      const floor = CAMS.floor - d.r * 0.35;
+      if (d.y > floor) { d.y = floor; d.vy *= -0.3; d.vx *= 0.55; d.spin *= 0.5; if (Math.abs(d.vy) < 60) { d.vy = 0; d.vx *= 0.8; if (Math.abs(d.vx) < 8) d.rest = 1; } }
+      if (d.x < 30 || d.x > CAMS.aw - 30) { d.vx = -d.vx * 0.4; d.x = Math.max(30, Math.min(CAMS.aw - 30, d.x)); }
+    }
+    d.mesh.position.set(z * (d.x - CAMS.vx) + W / 2, -(z * (d.y - CAMS.vy) + H / 2), d.z);
+    d.mesh.quaternion.copy(d.q); d.mesh.scale.setScalar(d.unit * z);
+  }
+}
+function setCam(c) { CAMS = c; }
+window.KR3D = { init, resize, load, frame, tear, joint, repair: repairKey, clearDebris, setCam, THREE, get dbg() { return { renderer, scene }; } };
 dispatchEvent(new Event('kr3d'));

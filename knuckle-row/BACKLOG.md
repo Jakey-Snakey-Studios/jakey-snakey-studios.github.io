@@ -33,7 +33,7 @@ We reuse its design freely; robots, arenas, names, art and music are all our own
 - [x] P2 Must feel and look like two giant robots fighting (Jacob: "It has to feel like, and look like, two giant robots fighting eachother")
 - [x] P2 Sound rework (Jacob: "and sound like, the sounds need work") — all six in 0.15.0, waiting on Jacob's next playtest
 - [ ] Pick the game's name with Jacob after he plays the demo (his call, Dec 13: "Playable demo first"; working title Knuckle Row)
-- [ ] P2 Damage and destruction pass (Jacob, Dec 14: picked as the next hard pass): armour plates tear off as robots take damage, wounds spark, leak and smoke, named finishers rip a robot apart. Pilots and portraits after
+- [x] P2 Damage and destruction pass (0.16.0) (Jacob, Dec 14: picked as the next hard pass): armour plates tear off as robots take damage, wounds spark, leak and smoke, named finishers rip a robot apart. Pilots and portraits after
 - [ ] P2 Then another movement and animation pass (Jacob, Dec 14: "then focus on movement and animations. they need work")
 - [ ] A floor texture that reads under the floodlights (concrete is flat at this angle); scrap piles at the pit edges
 

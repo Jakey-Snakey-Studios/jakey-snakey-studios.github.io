@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.15.1';
+const VERSION = '0.16.0';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -147,12 +147,12 @@ const CAM = { z: 1.1, vx: AW / 2, vy: 200, kick: 0, kx: 0, ky: 0, focus: null };
 const GRAV = 1150;
 
 // ---------------------------------------------------------------- fighters
-let R = [], round = 1, wins = [0, 0], clock = 99, phase = 'intro', phaseT = 0, pick = 'anvil', crusher;
+let R = [], round = 1, wins = [0, 0], clock = 99, phase = 'intro', phaseT = 0, pick = 'anvil', crusher, scars = [[], []];
 function newRobot(id, side, ai) {
   const D = ROBOTS[id];
   return { id, D, spr: id, name: D.name, side, ai, x: AW / 2 + side * 150, z: 0, vx: 0, vz: 0, face: -side, hp: D.hp, max: D.hp, pow: 0, k: D.k,
     st: 'intro', clip: 'intro', t: 0, spd: 1, mv: null, hits: 0, combo: 0, comboT: 0, stun: 0, inv: 0, block: false, blockT: 0, think: rnd(0.4, 0.9),
-    lieT: 0, smoke: 0, juggle: 0, buf: null, bufT: 0, landT: 0, lastF: -1, tapT: 9, tapX: 0, dash: 0, dead: 0 };
+    lieT: 0, smoke: 0, juggle: 0, wounds: [], buf: null, bufT: 0, landT: 0, lastF: -1, tapT: 9, tapX: 0, dash: 0, dead: 0 };
 }
 function clipOf(e) { return SPR[e.spr].clips[e.clip]; }
 function hasClip(e, c) { return !!SPR[e.spr].clips[c]; }
@@ -165,6 +165,7 @@ function resetRound() {
   const a = R[0], b = R[1];
   R = [newRobot(a ? a.id : pick, -1, a ? a.ai : SHOWCASE || state !== 'play'), newRobot(b ? b.id : (pick === 'anvil' ? 'hornet' : 'anvil'), 1, true)];
   // both robots power up and show off before the bell
+  R.forEach((e, i) => { e.wounds = scars[i]; });
   for (const e of R) { const c = SPR[e.spr].clips.intro; e.spd = Math.min(1.5, c.dur / 2.4); e.t = Math.max(0, c.dur - 2.4 * e.spd); }
   fx = []; slowT = 0; callout = null; clock = 99; phase = 'intro'; phaseT = 2.6; hitStop = 0;
   Object.assign(CAM, { z: 1.12, vx: AW / 2, vy: 200, kick: 0, focus: null });
@@ -174,7 +175,9 @@ function resetRound() {
 }
 function newMatch(playerBot) {
   if (playerBot) pick = playerBot;
-  round = 1; wins = [0, 0]; decals = []; R = []; resetRound();
+  round = 1; wins = [0, 0]; decals = []; R = []; scars = [[], []];
+  if (window.KR3D.repair) { window.KR3D.repair('r-1'); window.KR3D.repair('r1'); window.KR3D.clearDebris(); }
+  resetRound();
 }
 function canHit(t) { return t.st !== 'down' && t.st !== 'getup' && t.st !== 'ko' && t.inv <= 0; }
 function moveName(e, slot) { return e.D.moves[slot]; }
@@ -204,6 +207,42 @@ function oil(t, dir) {
   if (decals.length > 30) decals.shift();
 }
 function shakeBy(n) { shake = Math.max(shake, n); }
+
+
+// ---------------------------------------------------------------- damage
+// As a robot takes a beating its armour comes apart: a plate tears off at each stage, and every wound keeps sparking.
+// The damage lasts the whole match. The match-winning knockout rips off a head or an arm.
+const STAGES = [0.72, 0.48, 0.25];
+const PLATES = [['shoulderL', 'shoulderR'], ['chest', 'thighL', 'thighR'], ['forearmL', 'forearmR', 'back']];
+function tearOff(t, part, dir, power = 1) {
+  const at = window.KR3D.tear('r' + t.side, part, dir, power); if (!at) return null;
+  t.wounds.push(part);
+  sparks(at.x, at.y, dir, 30, '#ffd27a'); sparks(at.x, at.y, -dir, 10, '#bfe6ff'); fx.push({ type: 'arc', x: at.x, y: at.y, t: 0, life: 0.2, len: 36, seed: Math.random() * 99 });
+  oil(t, dir); puff('smoke', at.x, at.y, 0.35, dir * 40, -50, 1, 0.5);
+  sfx('heavy', 0.8, 0.9); sfx('clang', 0.8, 0.8); sfx('spark', 0.6); shakeBy(6); hitStop = Math.max(hitStop, 0.1);
+  return at;
+}
+function wear(t, dir) {
+  const f = t.hp / t.max;
+  while (t.wounds.length < STAGES.length && f < STAGES[t.wounds.length]) {
+    const opts = PLATES[t.wounds.length].filter(p => !t.wounds.includes(p)), part = opts[Math.floor(Math.random() * opts.length)];
+    if (!tearOff(t, part, dir)) t.wounds.push(part);
+  }
+}
+// wounds spit sparks, leak oil and, once a robot is badly hurt, trail smoke
+function woundFx(e, dt) {
+  if (!e.wounds.length || !window.KR3D.joint) return;
+  if (Math.random() < dt * (1.2 + e.wounds.length)) {
+    const w = e.wounds[Math.floor(Math.random() * e.wounds.length)], at = window.KR3D.joint('r' + e.side, w); if (!at) return;
+    if (Math.random() < 0.6) sparks(at.x, at.y, Math.random() < .5 ? 1 : -1, 5, Math.random() < .3 ? '#bfe6ff' : '#ffc36a');
+    else fx.push({ type: 'arc', x: at.x, y: at.y, t: 0, life: 0.1, len: 18, seed: Math.random() * 99 });
+    if (e.wounds.length >= 2 && Math.random() < 0.5) puff('smoke', at.x, at.y, 0.18 * e.k, rnd(-20, 20), -rnd(30, 60), rnd(0.8, 1.3), 0.4);
+    if (Math.random() < 0.08) sfx('spark', 0.15, rnd(1, 1.4));
+  }
+}
+// the finishing blow decides what comes off and what the finisher is called
+const FINISH = { upper: ['head', 'Decapitated'], jetkick: ['head', 'Decapitated'], air: ['head', 'Decapitated'], dive: ['head', 'Skewered'], hammer: ['head', 'Flattened'], drop: ['head', 'Pancaked'],
+  sweep: ['arm', 'Disarmed'], kick: ['arm', 'Disarmed'], charge: ['arm', 'Bulldozed'], slash: ['arm', 'Dismembered'], stinger: ['arm', 'Shredded'], jab: ['arm', 'Scrapped'], cross: ['arm', 'Scrapped'] };
 
 // ---------------------------------------------------------------- combat
 function impOf(e, mv) { const c = SPR[e.spr].clips[mv.clip]; return mv.imp != null ? Math.min(mv.imp, c.f.length - 1) : c.impact; }
@@ -238,6 +277,7 @@ function hit(t, a, mv) {
   hitStop = Math.max(hitStop, mv.stop); if (mv.shake) shakeBy(mv.shake);
   CAM.kick = Math.max(CAM.kick, big ? 0.06 : 0.025); CAM.kx = t.x; CAM.ky = hy;
   if (t.hp <= 0) { t.hp = 0; return ko(t, a, dir); }
+  wear(t, dir);
   if (t.st === 'atk' && MOVES[t.mv].armor) return;           // specials power through
   if (mv.react === 'down') { launch(t, dir, mv.kb, 120); sfx('rumble', 0.5); return; }
   if (mv.react === 'launch' || (t.st === 'launch' && t.z > 0)) launch(t, dir, mv.kb);
@@ -259,7 +299,14 @@ function ko(t, a, dir) {
     for (let i = 0; i < 16; i++) fx.push({ type: 'scrap', x: t.x, y: FEET - rnd(60, 180) * t.k, vx: dir * rnd(60, 420) + rnd(-80, 80), vy: -rnd(160, 520), r: rnd(0, 6), vr: rnd(-12, 12), s: rnd(3, 9), t: 0, life: 2.5 });
     for (let i = 0; i < 6; i++) puff('smoke', t.x + rnd(-30, 30), FEET - rnd(60, 160) * t.k, rnd(0.6, 1.1), rnd(-40, 40), -rnd(30, 80), rnd(1.2, 2), 0.6);
   }
-  callout = { text: a.crusher ? 'Crushed' : last ? 'Scrapped' : 'Knockdown', sub: other.name + ' takes the round', t: 2.2, big: 1 };
+  let name = last ? 'Scrapped' : 'Knockdown';
+  if (a.crusher) { name = 'Crushed'; if (last) { tearOff(t, 'head', dir, 0.7); tearOff(t, 'armL', -1, 0.8); tearOff(t, 'armR', 1, 0.8); } }
+  else if (last && a.mv && FINISH[a.mv]) {
+    const [what, called] = FINISH[a.mv]; name = called;
+    if (what === 'head') tearOff(t, 'head', dir, 1.3); else tearOff(t, Math.random() < .5 ? 'armL' : 'armR', dir, 1.2);
+    if (a.mv === 'stinger') tearOff(t, 'chest', dir);
+  } else if (t.wounds.length < STAGES.length) { const opts = PLATES[t.wounds.length].filter(p => !t.wounds.includes(p)); tearOff(t, opts[0], dir); }
+  callout = { text: name, sub: other.name + ' takes the round', t: 2.2, big: 1 };
 }
 function startMove(e, name) {
   const mv = MOVES[name]; e.st = 'atk'; e.mv = name; e.atkN = (e.atkN || 0) + 1; restart(e, mv.clip, mv.spd * e.D.rate); if (mv.from) e.t = mv.from / 15;
@@ -329,6 +376,7 @@ function robotUpdate(e, dt, inp) {
   if (e.bufT > 0) { e.bufT -= dt; if (e.bufT <= 0) e.buf = null; }
   if (inp.pun) { e.buf = 'pun'; e.bufT = 0.5; } if (inp.kck) { e.buf = 'kck'; e.bufT = 0.5; }
   if (e.smoke > 0) { e.smoke -= dt; if (Math.random() < dt * 9) puff('smoke', e.x + rnd(-20, 20) * e.k, FEET - e.z - rnd(40, 120) * e.k, rnd(0.3, 0.6) * e.k, rnd(-15, 15), -rnd(40, 90), rnd(1, 1.6), 0.5); if (Math.random() < dt * 4) arcs(e, 1); }
+  woundFx(e, dt);
   const o = foeOf(e);
   if (e.st === 'intro') { e.t += dt * e.spd; if (clipDone(e)) play(e, 'idle', 0.8); if (phase !== 'intro') { e.st = 'idle'; play(e, 'idle'); } return; }
   if (e.st === 'win') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'ko'; play(e, 'idle', 0.8); } return; }
@@ -511,7 +559,7 @@ function update(dt) {
   fx = fx.filter(p => p.type === 'oil' ? p.t < 0.6 : p.t < p.life);
   if (live) {
     clock -= dt;
-    if (clock <= 0) { clock = 0; const [a, b] = R; const wi = a.hp / a.max >= b.hp / b.max ? 0 : 1; const l = R[1 - wi]; l.hp = 0; ko(l, R[wi], Math.sign(l.x - R[wi].x) || 1); callout.text = 'Time'; }
+    if (clock <= 0) { clock = 0; const [a, b] = R; const wi = a.hp / a.max >= b.hp / b.max ? 0 : 1; const l = R[1 - wi], m = R[wi].mv; l.hp = 0; R[wi].mv = null; ko(l, R[wi], Math.sign(l.x - R[wi].x) || 1); R[wi].mv = m; callout.text = 'Time'; }
   }
   if (phase === 'ko' && phaseT <= 0) {
     const winner = R[0].hp > 0 ? 0 : 1; wins[winner]++;
@@ -570,7 +618,7 @@ function drawRobot(e, ox, oy) {
   if (e.clip === 'walk' && e.spd < 0) t = c.dur - (e.t % c.dur);   // walking backwards
   const [sx, sy] = toScreen(e.x + ox, FEET - e.z + drop * e.k + oy);
   const blend = ['hurt', 'hurt2', 'launched', 'blockhit'].includes(e.clip) ? 0.05 : e.st === 'atk' ? 0.08 : e.D.heavy ? 0.18 : 0.12;
-  F3.push({ key: e, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null, blend,
+  F3.push({ key: 'r' + e.side, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null, blend,
     tint: e.dying ? [0.55, 0.55, 0.6] : e.blockT > 0 ? [0.75, 0.9, 1.3] : e.inv > 0 && e.st === 'atk' ? [1.3, 1.2, 1.0] : null });
 }
 function drawPuff(p) {
@@ -619,7 +667,7 @@ function draw() {
   }
   for (const p of fx) if (p.type === 'puff' && p.kind === 'dust') drawPuff(p);
   F3 = []; for (const e of R) drawRobot(e, ox, oy);
-  window.KR3D.frame(F3, drawDt);
+  window.KR3D.setCam({ z: CAM.z, vx: CAM.vx, vy: CAM.vy, floor: FEET, aw: AW }); window.KR3D.frame(F3, drawDt);
   cx = cxTop; cx.setTransform(RES, 0, 0, RES, 0, 0); cx.clearRect(0, 0, W, H); worldT(ox, oy);
   // the crusher block, in front of the robots
   if (IMG.crusher) {
