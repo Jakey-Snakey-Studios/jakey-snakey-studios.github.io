@@ -802,7 +802,7 @@ function loop(now) {
   if (!paused) { acc += dt; while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; } }
   draw(); requestAnimationFrame(loop);
 }
-window.__kr = { get R() { return R; }, get phase() { return phase; }, get crusher() { return crusher; }, get wins() { return wins; }, SPR, MOVES, newMatch, update, draw, VERSION, CAM, startMove, get fx() { return fx; } };
+window.__kr = { ROBOTS, get R() { return R; }, get phase() { return phase; }, get crusher() { return crusher; }, get wins() { return wins; }, SPR, MOVES, newMatch, update, draw, VERSION, CAM, startMove, get fx() { return fx; } };
 async function boot() {
   if (!window.KR3D) await new Promise(r => addEventListener('kr3d', r, { once: true }));
   window.KR3D.init(cvGl);
