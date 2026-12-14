@@ -3,6 +3,29 @@
 All 0.9.x art and sound were scrapped on Dec 13, 2026 (Jacob: "sucks big time"). 0.11.0 (same day) is the rebuilt
 Vertical Slice: new 3D-rendered fighters, a new street and new sound, back on the Showcase.
 
+## Direction Change (Dec 13, 2026): Giant Robot Fighter
+Jacob: "We should make a giant robot fighting game instead." This folder becomes the robot fighter. Brannigan moves to his own
+new zombie-blasting game (separate session). Cue: One Must Fall: 2097 (1994, the late-90s PC classic Jacob remembers).
+We reuse its design freely; robots, arenas, names, art and music are all our own.
+
+### The Robot Fighter We're Building
+1. **One on one, giant and heavy.** Two piloted robots fight side-on, about two-thirds of the screen tall. Every hit shakes the arena, sparks fly and armour plates come off.
+2. **Arenas that fight back.** Each arena has a hazard that hurts both robots: a scrapyard crusher, a foundry pour, a reactor fence, a rooftop with a gunship.
+3. **Tournament mode.** Win prize money, then upgrade arms (power), legs (speed), armour and core (stun resistance) between fights, climbing a ladder to a champion.
+4. **Finishers that wreck.** A beaten robot gets torn apart, set on fire or crushed by the arena, each finisher with its own name.
+5. **A roster with silhouettes.** Four robots to start: Anvil (heavy, hammer fists), Hornet (fast, wrist blades), Furnace (flame arms, fire specials), Tesla (electric grabs). Each has a pilot with a portrait.
+6. **Built for phones.** Big buttons: punch, kick, special and block, with simple special inputs and assist on by default.
+
+### Pipeline
+- Robots: original designs made in Meshy, rigged on Mixamo, fight moves from the Mixamo library (Brannigan's 18 moves fit giant robots), drawn live in 3D by `js/fighters3d.js` (0.13.0)
+- Library mechs checked Dec 13: Heavy Evil Mech (guns for arms), N-Gen (190k tris), Dvergr (a ship), Quaternius (toy look). None fit as a fist fighter.
+- Name to pick with Jacob at the Style Frame (working title Knuckle Row; ideas: Steel Knuckle, Scrap Titans, Iron Rumble)
+
+### Robot Fighter: Now
+- [ ] Style Frame: two Meshy robots in the first arena, rendered, for Jacob
+- [ ] Vertical Slice: one arena, two robots, punch, kick, block, one special and a finisher, versus the CPU
+
+## Retired: The Brawler (0.9 to 0.13)
 ## The Brawler We're Building
 References: Streets of Rage 4, Final Fight, TMNT: Shredder's Revenge, Fight'N Rage, River City Girls. Original game, not a copy.
 
