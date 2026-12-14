@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#05060a">
+<link rel="icon" href="/arcade/icon-192.png">
+<title>Test Area · Jakey Snakey Studios</title>
+<!-- Test Area (Jacob, Dec 13, 2026): one place for every game's test page (<slug>/next/), the build that waits for his OK
+     before it goes live. A game shows here only while its test page exists, so removing next/ at go-live drops it. -->
+<style>
+@font-face{font-family:'Monoton';font-weight:400;font-display:block;src:url(/arcade/fonts/monoton-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:400;font-display:swap;src:url(/arcade/fonts/sora-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:700;font-display:swap;src:url(/arcade/fonts/sora-latin-700-normal.woff2) format('woff2')}
+:root{--bg:#05060a;--panel:#0d1119;--edge:#222b3a;--ink:#e8eef4;--dim:#8a97ad;--c:#ffb347}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Sora,system-ui,sans-serif}
+#home{max-width:820px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 40px calc(18px + env(safe-area-inset-left))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:8px;color:var(--ink);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+h1{font:400 clamp(28px,7vw,46px)/1.1 Monoton,system-ui;color:#fff;text-shadow:0 0 8px var(--c),0 0 24px var(--c);margin-top:22px}
+.sub{color:var(--dim);margin-top:8px;max-width:560px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:22px}
+.g{background:var(--panel);border:1px solid var(--edge);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.g img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#111}
+.g .in{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.g b{font-size:18px}.g span{color:var(--dim);font-size:13px}
+.g .row{display:flex;gap:8px;margin-top:auto;padding-top:10px}
+.g a.btn{flex:1;min-height:46px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--edge);background:#161d29;color:var(--ink);text-decoration:none;font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.g a.btn.p{background:var(--c);border-color:var(--c);color:#05060a}
+#none{display:none;margin-top:22px;padding:18px;border:1px dashed var(--edge);border-radius:12px;color:var(--dim)}
+#wait{margin-top:22px;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<div id="home">
+  <div class="top"><a class="back" href="/showcase/"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Showcase</a></div>
+  <h1>Test Area</h1>
+  <p class="sub">Builds waiting for your OK before they go live. Each test page keeps its own save, so your real progress is never touched.</p>
+  <div id="wait">Checking Test Pages…</div>
+  <div class="games" id="games"></div>
+  <div id="none">No test pages right now. Everything is live.</div>
+</div>
+<script>
+{
+  const GAMES = [
+    ['storm-talon', 'Storm Talon'], ['void-ace', 'Void Ace'], ['scrap-dome', 'Scrap Dome'], ['slam-squad', 'Slam Squad'],
+    ['major-invasion', 'Major Invasion'], ['crumple-zone', 'Crumple Zone'], ['wreck-rally', 'Wreck Rally'],
+    ['knuckle-row', 'Knuckle Row'], ['dead-mans-hand', "Dead Man's Hand"]
+  ];
+  const box = document.getElementById('games');
+  // a game is listed only while its next/ test page answers
+  Promise.all(GAMES.map(async ([slug, name]) => {
+    try { const r = await fetch(`/${slug}/next/`, { method: 'HEAD', cache: 'no-store' }); return r.ok ? [slug, name] : null } catch (e) { return null }
+  })).then(list => {
+    document.getElementById('wait').remove();
+    list = list.filter(Boolean);
+    if (!list.length) { document.getElementById('none').style.display = 'block'; return }
+    for (const [slug, name] of list) {
+      const d = document.createElement('div'); d.className = 'g';
+      d.innerHTML = `<img src="/arcade/tex/scr-${slug}.webp" alt="" onerror="this.remove()"><div class="in"><b></b><span>Test Page · Own Save</span>` +
+        `<div class="row"><a class="btn p" href="/${slug}/next/">Play Test</a><a class="btn" href="/${slug}/">Live Game</a></div></div>`;
+      d.querySelector('b').textContent = name;
+      box.appendChild(d);
+    }
+  });
+}
+</script>
+</body>
+</html>

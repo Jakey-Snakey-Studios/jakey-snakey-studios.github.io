@@ -243,12 +243,14 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 @media (prefers-reduced-motion:reduce){#card .lb i{animation:none;width:100%}.live i{animation:none}}
 
 /* ---- offline: save games to play with no connection ---- */
-#bOff,#bLab{pointer-events:auto;height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;flex:0 0 auto}
-#bOff svg,#bLab svg{width:16px;height:16px;flex:0 0 auto}
-#bLab .lt{white-space:pre}
+#bOff,#bLab,#bTest{pointer-events:auto;height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;flex:0 0 auto}
+#bOff svg,#bLab svg,#bTest svg{width:16px;height:16px;flex:0 0 auto}
+#bLab .lt,#bTest .lt{white-space:pre}
 #bOff .lt{white-space:pre}
-@media (max-width:520px){#bLab .lt,#bOff .lt{display:none}#bOff,#bLab{padding:0 9px;letter-spacing:.08em;gap:6px}#top .rt{gap:6px}}
-@media (max-width:400px){#bLab{font-size:0;gap:0;width:34px;min-width:34px;padding:0;justify-content:center}}
+@media (max-width:520px){#bLab .lt,#bOff .lt,#bTest .lt{display:none}#bOff,#bLab,#bTest{padding:0 9px;letter-spacing:.08em;gap:6px}#top .rt{gap:6px}}
+@media (max-width:1000px){#bLab .lt,#bOff .lt,#bTest .lt{display:none}#top .live{display:none}}
+@media (max-width:400px){#top .rt{gap:4px!important}}
+@media (max-width:400px){#bLab,#bTest{font-size:0;gap:0;width:34px;min-width:34px;padding:0;justify-content:center}}
 #bOff b{font-weight:700;color:var(--c)}
 #top .rt{display:flex;align-items:center;gap:8px}
 @media (max-width:520px){.brand span{display:none}#top{right:calc(var(--sr) + 12px)}}
@@ -302,7 +304,7 @@ body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-even
 
   <div id="top">
     <div class="brand"><b>Jakey Snakey</b><span>Game Showcase</span></div>
-    <div class="rt"><div class="live"><i></i>Live Gameplay</div><button class="b" id="bOff" aria-label="Offline Mode"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Offline<span class="lt"> Mode</span> <b id="offN"></b></button><a class="b" id="bLab" href="/lab/" aria-label="Device Lab" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg><span class="lt">Device </span>Lab</a></div>
+    <div class="rt"><div class="live"><i></i>Live Gameplay</div><button class="b" id="bOff" aria-label="Offline Mode"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Offline<span class="lt"> Mode</span> <b id="offN"></b></button><a class="b" id="bLab" href="/lab/" aria-label="Device Lab" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg><span class="lt">Device </span>Lab</a><a class="b" id="bTest" href="/test/" aria-label="Test Area" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 14h9"/></svg>Test<span class="lt"> Area</span></a></div>
   </div>
 
   <div id="cap"><div class="k">Attract Mode</div><div class="t"></div><div class="s"></div></div>
