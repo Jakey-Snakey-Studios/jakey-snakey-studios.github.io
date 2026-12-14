@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.17.0';
+const VERSION = '0.17.1';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -622,6 +622,7 @@ function dropOf(e, c) {
   const u = clipTime(e, c) * c.fps, i = Math.min(c.f.length - 1, Math.floor(u)), j = Math.min(c.f.length - 1, i + 1), w = u - i;
   return -((c.f[i][5] + c.f[i][3]) * (1 - w) + (c.f[j][5] + c.f[j][3]) * w);
 }
+const NOPLANT = new Set(['launched', 'getup', 'jump', 'air', 'drop', 'dive']);
 function toScreen(x, y) { return [CAM.z * (x - CAM.vx) + W / 2, CAM.z * (y - CAM.vy) + H / 2]; }
 function drawRobot(e, ox, oy) {
   const c = clipOf(e), drop = dropOf(e, c);
@@ -629,7 +630,9 @@ function drawRobot(e, ox, oy) {
   if (e.clip === 'walk' && e.spd < 0) t = c.dur - (e.t % c.dur);   // walking backwards
   const [sx, sy] = toScreen(e.x + ox, FEET - e.z + drop * e.k + oy);
   const blend = ['hurt', 'hurt2', 'launched', 'blockhit'].includes(e.clip) ? 0.05 : e.st === 'atk' ? 0.08 : e.D.heavy ? 0.18 : 0.12;
-  F3.push({ key: 'r' + e.side, turn: e.D.heavy ? 0.3 : 0.17, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null, blend,
+  // feet stay on the floor whenever the robot stands (clips that leave the ground on purpose are left alone)
+  const plant = e.z <= 0 && !NOPLANT.has(e.clip);
+  F3.push({ key: 'r' + e.side, plant, turn: e.D.heavy ? 0.3 : 0.17, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null, blend,
     tint: e.dying ? [0.55, 0.55, 0.6] : e.blockT > 0 ? [0.75, 0.9, 1.3] : e.inv > 0 && e.st === 'atk' ? [1.3, 1.2, 1.0] : null });
 }
 function drawPuff(p) {
@@ -672,9 +675,13 @@ function draw() {
     cx.fillStyle = g; cx.fillRect(80, FEET - 160, 300, 200);
   }
   for (const d of decals) drawDecal(d, d.x, d.y);
+  // contact shade: a soft dark pool right under the feet (the floodlights cast the real shadow in 3D); it fades as the robot leaves the floor
   for (const e of R) {
-    const r = 40 * e.k * Math.max(0.45, 1 - e.z / 260);
-    cx.fillStyle = 'rgba(0,0,0,.55)'; cx.beginPath(); cx.ellipse(e.x, FEET + 2, r, r * 0.2, 0, 0, Math.PI * 2); cx.fill();
+    const fx0 = window.KR3D.feetX ? window.KR3D.feetX('r' + e.side) : null, sx = fx0 == null ? e.x : fx0;
+    const up = clamp(e.z / 200, 0, 1), r = 46 * e.k * (1 - up * 0.4), a = 0.5 * (1 - up * 0.75);
+    cx.save(); cx.translate(sx, FEET + 1); cx.scale(1, 0.16);
+    const g = cx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.6, `rgba(0,0,0,${a * 0.55})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fill(); cx.restore();
   }
   for (const p of fx) if (p.type === 'puff' && p.kind === 'dust') drawPuff(p);
   F3 = []; for (const e of R) drawRobot(e, ox, oy);

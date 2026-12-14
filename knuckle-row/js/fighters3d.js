@@ -5,7 +5,7 @@ import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from '../lib/jsm/environments/RoomEnvironment.js';
 
 const PITCH = THREE.MathUtils.degToRad(13), YAW = THREE.MathUtils.degToRad(70), BLEND = 0.09;
-let renderer, scene, camera, W = 640, H = 360;
+let renderer, scene, camera, W = 640, H = 360, sun, floor;
 const MODELS = {}, POOL = {}, LIVE = new Map(), TC = new THREE.Color();
 
 function init(canvas) {
@@ -23,10 +23,30 @@ function init(canvas) {
   const rim2 = new THREE.DirectionalLight(0xff7a4a, 1.6); rim2.position.set(-1.0, 0.3, -0.7);
   const fill = new THREE.DirectionalLight(0xb8c0dc, 0.9); fill.position.set(0.2, 0.2, 1);
   scene.add(key, rim, rim2, fill, new THREE.HemisphereLight(0x5a6680, 0x1c140e, 0.55));
+  // Floor shadows: the pit's overhead floodlights throw each robot's real silhouette onto the floor. The light adds no light
+  // (intensity 0); it only casts. The floor is an invisible plane at the robots' feet that shows nothing but shadow.
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun = new THREE.DirectionalLight(0xffffff, 0); sun.castShadow = true;
+  const touch = matchMedia('(pointer: coarse)').matches; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
+  sun.shadow.radius = 4; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.5;
+  scene.add(sun, sun.target);
+  floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ color: 0x0a0604, opacity: 0.62, depthWrite: false }));
+  floor.receiveShadow = true; floor.renderOrder = -1; floor.rotation.x = PITCH - Math.PI / 2; scene.add(floor);
+}
+// where the light sits: overhead and a little in front of the pit, from the left, so shadows fall back and to the right
+const SUN = new THREE.Vector3(-0.42, 1, 0.55).normalize();
+function placeSun() {
+  if (!sun) return;
+  const span = Math.max(W, H) * 1.3, cx = W / 2, cy = -H / 2;
+  sun.target.position.set(cx, cy, 0); sun.position.set(cx + SUN.x * 2000, cy + SUN.y * 2000, SUN.z * 2000);
+  Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 5000 });
+  sun.shadow.camera.updateProjectionMatrix(); sun.target.updateMatrixWorld();
+  floor.scale.set(W * 4, 6000, 1);
 }
 function resize(w, h, r) {
   W = w; H = h; renderer.setPixelRatio(1); renderer.setSize(Math.round(w * r), Math.round(h * r), false);
   camera.left = 0; camera.right = w; camera.top = 0; camera.bottom = -h; camera.updateProjectionMatrix();
+  placeSun();
 }
 async function load(name, url) {
   const g = await new GLTFLoader().loadAsync(url);
@@ -35,6 +55,14 @@ async function load(name, url) {
     c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale') && (!t.name.endsWith('.position') || /Hips\.position$/.test(t.name)));
     clips[c.name] = c;
   }
+  // the sole: how far the toe joints sit above the bottom of the feet in the model's rest pose
+  g.scene.updateMatrixWorld(true);
+  let toeY = Infinity, minY = Infinity;
+  g.scene.traverse(o => {
+    if (o.isBone && /(Left|Right)(ToeBase|Foot)$/.test(o.name)) toeY = Math.min(toeY, V.setFromMatrixPosition(o.matrixWorld).y);
+    if (o.isSkinnedMesh) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) minY = Math.min(minY, V.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).y); }
+  });
+  const sole = isFinite(toeY) && isFinite(minY) ? Math.max(0, toeY - minY) : 0;
   g.scene.traverse(o => {
     if (o.isSkinnedMesh) fixUnweighted(o);
     if (o.isMesh) {
@@ -42,7 +70,7 @@ async function load(name, url) {
       const m = o.material; if (m) { m.envMapIntensity = 0.6; if (m.map) m.map.anisotropy = 4; cavity(m); }
     }
   });
-  MODELS[name] = { scene: g.scene, clips }; POOL[name] = [];
+  MODELS[name] = { scene: g.scene, clips, sole }; POOL[name] = [];
 }
 // A few vertices of a Meshy model can come with no skin weights; the exporter pins them to a "neutral" bone that never
 // moves, so they get left behind and stretch into spikes. Give each one the weights of its nearest properly weighted vertex.
@@ -72,6 +100,7 @@ function cloneSkinned(src) {
   const a = [], b = []; src.traverse(o => a.push(o)); out.traverse(o => b.push(o)); a.forEach((o, i) => map.set(b[i], o));
   const bones = {}; out.traverse(o => { if (o.isBone) bones[o.name] = o; });
   out.traverse(o => {
+    if (o.isMesh) o.castShadow = true;
     if (!o.isSkinnedMesh) return;
     const s = map.get(o);
     o.bind(new THREE.Skeleton(s.skeleton.bones.map(x => bones[x.name]), s.skeleton.boneInverses), s.bindMatrix);
@@ -89,7 +118,8 @@ function make(name) {
   const mats = []; model.traverse(o => { if (o.isMesh) mats.push(o.material); });
   const base = mats.map(m => m.color.clone()), maps = mats.map(m => m.map);
   let skinned = null; model.traverse(o => { if (o.isSkinnedMesh && !skinned) skinned = o; });
-  return { name, root, flip, yaw, model, skinned, torn: new Set(), face: 0, turnP: 1, mats, base, maps, skin: null, mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, curT: 0, prev: null, prevT: 0, bt: 1, tint: null };
+  const feet = []; model.traverse(o => { if (o.isBone && /(Left|Right)(ToeBase|Foot)$/.test(o.name)) feet.push(o); });
+  return { name, root, flip, pitch, yaw, model, skinned, feet, baseY: model.position.y, lift: 0, footX: null, torn: new Set(), face: 0, turnP: 1, mats, base, maps, skin: null, mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, curT: 0, prev: null, prevT: 0, bt: 1, tint: null };
 }
 // outfit textures for thug types, loaded once and shared
 const SKINS = {};
@@ -126,6 +156,7 @@ function frame(items, dt) {
     const tp = I.turnP, ease = tp < 0.5 ? 1 - 2 * tp : 2 * tp - 1;
     I.flip.scale.x = (tp < 0.5 ? I.from : I.face) < 0 ? -1 : 1; I.yaw.rotation.y = YAW * ease;
     const bulk = it.bulk || 1; I.model.scale.set(bulk, 1, bulk);
+    plant(I, it, dt);
     if (I.skin !== it.skin) { I.skin = it.skin; I.mats.forEach((m, i) => { m.map = it.skin ? skinTex(it.skin) : I.maps[i]; m.needsUpdate = true; }); }
     const al = it.alpha == null ? 1 : it.alpha, tc = it.tint ? TC.setRGB(it.tint[0], it.tint[1], it.tint[2]) : null;
     I.mats.forEach((m, i) => {
@@ -137,6 +168,28 @@ function frame(items, dt) {
   debrisUpdate(Math.min(dt, 0.05));
   renderer.render(scene, camera);
 }
+
+// ---------------------------------------------------------------- feet on the floor
+// A Mixamo pose doesn't always stand on its origin: crouches, guards and lunges leave the feet hovering or sunk.
+// While a robot is on the ground, find its lowest sole in this exact pose and settle the body so that foot is on the floor.
+const IP = new THREE.Matrix4();
+function plant(I, it, dt) {
+  I.model.position.y = I.baseY + I.lift;
+  I.root.updateMatrixWorld(true);
+  IP.copy(I.pitch.matrixWorld).invert();
+  let low = Infinity, sx = 0, n = 0;
+  for (const b of I.feet) { V.setFromMatrixPosition(b.matrixWorld); sx += V.x; n++; V.applyMatrix4(IP); low = Math.min(low, V.y); }
+  if (n) I.footX = sx / n;
+  if (!n || !isFinite(low)) return;
+  const sole = MODELS[I.name].sole, err = low - sole;                        // > 0: floating, < 0: sunk into the floor
+  if (!it.plant) return;                                                     // in the air or lying down: keep the last settle
+  const want = THREE.MathUtils.clamp(I.lift - err, -0.6, 0.6);
+  // snap down quickly (a landing), ease up gently
+  const k = want < I.lift ? 30 : 18;
+  I.lift += (want - I.lift) * Math.min(1, dt * k);
+  I.model.position.y = I.baseY + I.lift;
+}
+function feetX(key) { const I = LIVE.get(key); return I && I.footX != null ? toGame(I.footX, 0).x : null; }
 
 // ---------------------------------------------------------------- gait
 // For a walk cycle played in place, the planted foot slides backwards at exactly the speed the robot should travel.
@@ -227,7 +280,7 @@ function tear(key, part, dir = 1, power = 1) {
   for (const t of live) { arr[t] = arr[t + 1] = arr[t + 2] = 0; } idx.needsUpdate = true;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (UV) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
   const m = mesh.material.clone(); cavity(m); m.color.copy(I.base[0]).multiplyScalar(0.8);
-  const piece = new THREE.Mesh(g, m); piece.frustumCulled = false; scene.add(piece);
+  const piece = new THREE.Mesh(g, m); piece.frustumCulled = false; piece.castShadow = true; scene.add(piece);
   const unit = sc / CAMS.z, at = toGame(C.x, C.y);
   const big = !!PARTS[part].tree || part === 'head';
   DEBRIS.push({ mesh: piece, x: at.x, y: at.y, z: C.z, unit, r: rad * unit, vx: dir * (big ? 160 : 220) * power * (0.7 + Math.random() * 0.6), vy: -(big ? 380 : 300) * power * (0.7 + Math.random() * 0.5),
@@ -259,6 +312,10 @@ function debrisUpdate(dt) {
     d.mesh.quaternion.copy(d.q); d.mesh.scale.setScalar(d.unit * z);
   }
 }
-function setCam(c) { CAMS = c; }
-window.KR3D = { init, resize, load, frame, gait, tear, joint, repair: repairKey, clearDebris, setCam, THREE, get dbg() { return { renderer, scene }; } };
+function setCam(c) {
+  CAMS = c;
+  // the shadow floor sits on the pit's floor line wherever the camera is
+  if (floor) floor.position.set(W / 2, -(c.z * (c.floor - c.vy) + H / 2), 0);
+}
+window.KR3D = { init, resize, load, frame, gait, tear, joint, feetX, repair: repairKey, clearDebris, setCam, THREE, get dbg() { return { renderer, scene, LIVE }; } };
 dispatchEvent(new Event('kr3d'));

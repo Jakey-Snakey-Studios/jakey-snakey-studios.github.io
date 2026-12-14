@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.1 (Dec 14, 2026): Feet On The Floor
+Jacob: "floor shadows and floating."
+- No more floating: the robots hovered about 10 cm above the pit floor in every pose (about 12 pixels on a phone). Each frame the game now finds the lowest foot in the robot's current pose and sets it on the floor, through crouches, guards, lunges and kicks
+- Real floor shadows: the flat grey ovals are gone. The pit's floodlights now cast each robot's actual shape onto the floor, so the shadow follows every stance, punch and kick, stays on the floor when a robot jumps or is launched, and falls back and to the right, away from the lights
+- A soft contact shade sits right under the feet (not under a fixed point), and fades as a robot leaves the floor
+- Torn-off armour plates and limbs cast shadows too
+
 ## 0.17.0 (Dec 14, 2026): Planted Feet
 Jacob: "then focus on movement and animations. they need work."
 - Feet stay planted: each walk now plays at exactly the speed the robot moves, measured from the robots' own foot bones. Anvil's feet used to slide backwards under it like a moonwalk; now every step lands and holds. Anvil walks a touch faster (80, was 70) so its slower, heavier stride doesn't drag
