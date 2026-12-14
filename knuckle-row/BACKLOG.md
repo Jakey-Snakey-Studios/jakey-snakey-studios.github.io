@@ -22,9 +22,13 @@ We reuse its design freely; robots, arenas, names, art and music are all our own
 - Name to pick with Jacob at the Style Frame (working title Knuckle Row; ideas: Steel Knuckle, Scrap Titans, Iron Rumble)
 
 ### Robot Fighter: Now
-- [x] Style Frame v1 (Dec 13): Anvil and Hornet (Meshy, 35 credits each with rigging) on Brannigan's Mixamo skeleton with rigid armour weights, in the Scrapyard Pit with the crusher. Files: `Game Assets/Meshy/Robot Fighter` (style-frame-v1.png, anvil_mx.blend, hornet_mx.blend, style.py). Waiting on Jacob's verdict
+- [x] Style Frame v1 (Dec 13): Anvil and Hornet (Meshy, 35 credits each with rigging) on Brannigan's Mixamo skeleton with rigid armour weights, in the Scrapyard Pit with the crusher. Files: `Game Assets/Meshy/Robot Fighter` (style-frame-v1.png, anvil_mx.blend, hornet_mx.blend, style.py). Jacob: "Yes" (build the Vertical Slice)
 - [ ] Roster to eight (Jacob: "updated copies of those robot designs and new ones"; we make our own robots in the same roles, not copies of One Must Fall's): Anvil, Hornet, Furnace, Tesla, Wrecker (flail arm), Drillbit (drill arms), Wraith (teleport dash), Bastion (shield and charge). About 35 credits each; about 248 left
-- [ ] Vertical Slice: one arena, two robots, punch, kick, block, one special and a finisher, versus the CPU
+- [x] Vertical Slice (0.14.0, Dec 13): the Scrapyard Pit (Blender backdrop, arena scripts in `Game Assets/Meshy/Robot Fighter`), Anvil and Hornet, robot select, best of three rounds with a 99 second clock, punch chain, uppercut, kick, spin kick, flying kick, block, two specials on a power bar (Piston Slam, Stinger Rush), the crusher hazard, Knockdown, Scrapped and Crushed finishers, a fight camera, recorded metal sounds. CPU vs CPU balance tested at 8 to 8 over 16 matches
+- [ ] Jacob's playtest of the Vertical Slice
+- [ ] Pick the game's name with Jacob (working title Knuckle Row)
+- [ ] Robot finishers that tear armour off (plates as separate pieces), pilots and portraits
+- [ ] A floor texture that reads under the floodlights (concrete is flat at this angle); scrap piles at the pit edges
 
 ## Retired: The Brawler (0.9 to 0.13)
 ## The Brawler We're Building

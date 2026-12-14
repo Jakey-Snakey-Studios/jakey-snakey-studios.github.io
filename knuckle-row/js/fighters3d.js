@@ -36,12 +36,29 @@ async function load(name, url) {
     clips[c.name] = c;
   }
   g.scene.traverse(o => {
+    if (o.isSkinnedMesh) fixUnweighted(o);
     if (o.isMesh) {
       o.frustumCulled = false;
       const m = o.material; if (m) { m.envMapIntensity = 0.6; if (m.map) m.map.anisotropy = 4; }
     }
   });
   MODELS[name] = { scene: g.scene, clips }; POOL[name] = [];
+}
+// A few vertices of a Meshy model can come with no skin weights; the exporter pins them to a "neutral" bone that never
+// moves, so they get left behind and stretch into spikes. Give each one the weights of its nearest properly weighted vertex.
+function fixUnweighted(mesh) {
+  const bones = mesh.skeleton.bones, nb = bones.findIndex(b => /neutral/i.test(b.name)); if (nb < 0) return;
+  const g = mesh.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count;
+  const onNeutral = i => { for (let j = 0; j < 4; j++) if (SI.getComponent(i, j) === nb && SW.getComponent(i, j) > 0.01) return true; return false; };
+  const bad = [], good = [];
+  for (let i = 0; i < n; i++) (onNeutral(i) ? bad : good).push(i);
+  for (const i of bad) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let best = -1, bd = Infinity;
+    for (const k of good) { const d = (P.getX(k) - x) ** 2 + (P.getY(k) - y) ** 2 + (P.getZ(k) - z) ** 2; if (d < bd) { bd = d; best = k; } }
+    if (best < 0) continue;
+    for (let j = 0; j < 4; j++) { SI.setComponent(i, j, SI.getComponent(best, j)); SW.setComponent(i, j, SW.getComponent(best, j)); }
+  }
+  SI.needsUpdate = SW.needsUpdate = true;
 }
 function cloneSkinned(src) {
   const map = new Map(), out = src.clone(true);

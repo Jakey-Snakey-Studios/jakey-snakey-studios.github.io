@@ -1,22 +1,19 @@
 # Credits
 
-## Fighters
-- Brannigan and the Street Thug: modelled with Meshy (Jakey Snakey Studios account), rendered to sprites in Blender.
-- Animation: motion capture from Mixamo (Adobe), rigged in Mixamo's auto-rigger; the thug wears Brannigan's Mixamo skeleton, fitted in Blender.
+## Robots
+- Anvil and Hornet: modelled and rigged with Meshy (Jakey Snakey Studios account), fitted to a Mixamo skeleton in Blender with rigid armour.
+- Animation: motion capture from Mixamo (Adobe).
 
 ## Effects
-- Fire and blood: rendered in Blender for this game.
+- Fire and the oil splash: rendered in Blender for this game.
 
-## Stage
-- Built in Blender. Textures: ambientCG (CC0): Bricks105, PaintedPlaster010, CorrugatedSteel005, CorrugatedSteel007A, Concrete034, Concrete036, Asphalt022.
-- Props: Poly Haven (CC0) street lamp, metal trash can, utility box, old tyre, fire hydrant, modular chain-link fence, modular fire escape and wooden crate, from the studio library.
+## Arena
+- The Scrapyard Pit, built and rendered in Blender. Textures: ambientCG (CC0): CorrugatedSteel007A, Concrete047A, Rust009, Metal038.
+- Props: Poly Haven (CC0) oil barrels, flood lights and chain-link fence, from the studio library.
 
 ## Sound
-- Impacts: BluezoneCorp (Stone Impact, Modern Cinematic Impact), Pole Position (The Plastic Textures Library).
-- Swings: Rescopic Sound (Distinct Whooshes).
-- Voices: 344 Audio (Anime Fight Voices Vol. 1).
-- Gore: Justsoundeffects (Melee Weapons), Mechanical Wave (Cinematic Feel).
-- Fire: Chupapsound (Essential Scifi), Mechanical Wave (Cinematic Feel), David Dumais (Explosion SFX Pack).
+- Metal impacts and crashes: Mechanical Wave (Torturing Metal), Pole Position (The Metal Hit Sweeteners Library), BluezoneCorp (Steampunk Machines, Steampunk Weapon And Textures, High Voltage), Jake Fielding (Haunted Metal Vol. 1).
+- Robot and machine sounds: David Dumais (Robotic Creatures Sound FX), Justsoundeffects (Steampunk Gadgets), BluezoneCorp (Retrofuturistic Computer), Mechanical Wave (Cinematic Feel).
 - Music: "Fight" by JonasBlakewood, Pixabay Content License: https://pixabay.com/music/
 
 ## Type

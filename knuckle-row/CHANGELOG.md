@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.0 (Dec 13, 2026): Giant Robots (Vertical Slice)
+Knuckle Row is now a one-on-one giant robot fighter. The street brawler is retired, and Brannigan moves to his own game.
+- Two robots, made for this game: Anvil, a heavy hitter with hammer fists, and Hornet, a fast blade striker. Pick one; the CPU takes the other
+- The Scrapyard Pit: a corrugated steel arena under floodlights, with a hydraulic crusher that sounds an alarm, flashes the floor red, then slams down on whoever is under it
+- Best of three rounds with a 99 second clock
+- Punch chains a jab, cross and hook; punch toward your rival for an uppercut that throws them; kick, spin kick and flying kick; block to take only a scrape
+- Specials on a power bar that fills as you fight: Anvil's Piston Slam sends a shockwave along the floor; Hornet's Stinger Rush dashes in with a flurry of blade strikes
+- Sparks, oil and scrap metal on every hit; robots bounce off the pit walls; the match-winning knockout plays in slow motion (Scrapped, or Crushed if the crusher did it)
+- A fight camera that keeps both robots in frame, pulls in when they're close and punches toward heavy hits
+- New recorded metal sounds from the studio library: steel impacts, crashes, hydraulic steam, robot footsteps and the crusher alarm
+
 ## 0.13.0 (Dec 13, 2026): Live 3D Fighters
 Jacob's playtest of 0.12.0: fighters looked muddy, moves looked stiff or choppy, and every thug was the same guy.
 - Fighters are now drawn live in 3D from their Meshy models and Mixamo moves, in place of flat sprite sheets. They're sharp at any screen size and animate at full frame rate, and each move blends smoothly into the next
