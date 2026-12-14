@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.3 (Dec 14, 2026): CPU Fights Back
+- Fixed: since 0.17.2 the CPU's Hornet hardly ever threw a punch up close. Its reach was shorter than the new chest-to-chest spacing, so it kept trying to walk closer instead of attacking
+
 ## 0.17.2 (Dec 14, 2026): Room To Swing
 - The robots no longer stand inside each other. At close range they now stop chest to chest, and every punch and kick reaches the other's armour from there. Before, Anvil's body swallowed Hornet whenever they traded blows, because Hornet had to step inside Anvil to land a hit. In a CPU-versus-CPU fight two thirds of the blows still land
 - The Pause button sits just under the round clock instead of covering it

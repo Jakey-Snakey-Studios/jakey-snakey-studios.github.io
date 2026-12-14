@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.17.2';
+const VERSION = '0.17.3';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -515,7 +515,8 @@ function crusherUpdate(dt) {
 function aiInput(e, dt) {
   const o = foeOf(e), r = { x: 0, blk: false, pun: false, kck: false, spc: false, jmp: false, tap: false };
   e.think -= dt;
-  const dist = Math.abs(o.x - e.x), dir = Math.sign(o.x - e.x) || 1, reach = reachOf(e, 'cross');
+  // in range once its blows reach, or once it's as close as the robots can stand (chest to chest)
+  const dist = Math.abs(o.x - e.x), dir = Math.sign(o.x - e.x) || 1, reach = Math.max(reachOf(e, 'cross'), CLOSE * (e.k + o.k) / 2 + 12);
   // stay out of the crusher's way when it warns
   const underC = e.x > CRUSH.x0 - 30 && e.x < CRUSH.x1 + 30;
   if (crusher.st === 'warn' && underC) { r.x = 1; return r; }
