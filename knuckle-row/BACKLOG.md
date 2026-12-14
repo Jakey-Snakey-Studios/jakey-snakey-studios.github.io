@@ -36,9 +36,9 @@ We reuse its design freely; robots, arenas, names, art and music are all our own
 - [x] P2 Damage and destruction pass (0.16.0) (Jacob, Dec 14: picked as the next hard pass): armour plates tear off as robots take damage, wounds spark, leak and smoke, named finishers rip a robot apart. Pilots and portraits after
 - [x] P2 Then another movement and animation pass (0.17.0: planted feet, turnarounds, knockback skids; waiting on Jacob's feel check) (Jacob, Dec 14: "then focus on movement and animations. they need work")
 - [x] P2 Floor shadows and floating (Jacob, Dec 14: "floor shadows and floating"): feet planted on the floor each frame, real cast shadows from the floodlights — 0.17.1
-- [ ] P3 HUD: the Pause button sits on top of the round clock; move it
-- [ ] P3 Camera: on some heavy hits the camera punches in far enough to cut the attacker's feet off the bottom of the screen
-- [ ] P3 Close range: the two robots overlap a lot when trading punches (Anvil's body covers Hornet); look at the stand-off distance in the next feel pass
+- [x] (0.17.2) P3 HUD: the Pause button sits on top of the round clock; move it
+- [x] (0.17.2) P3 Camera: on some heavy hits the camera punches in far enough to cut the attacker's feet off the bottom of the screen
+- [x] (0.17.2) P3 Close range: the two robots overlap a lot when trading punches (Anvil's body covers Hornet); look at the stand-off distance in the next feel pass
 - [ ] A floor texture that reads under the floodlights (concrete is flat at this angle); scrap piles at the pit edges
 
 ## Retired: The Brawler (0.9 to 0.13)

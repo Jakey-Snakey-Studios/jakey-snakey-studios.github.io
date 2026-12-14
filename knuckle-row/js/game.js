@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.17.1';
+const VERSION = '0.17.2';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -246,7 +246,8 @@ const FINISH = { upper: ['head', 'Decapitated'], jetkick: ['head', 'Decapitated'
 
 // ---------------------------------------------------------------- combat
 function impOf(e, mv) { const c = SPR[e.spr].clips[mv.clip]; return mv.imp != null ? Math.min(mv.imp, c.f.length - 1) : c.impact; }
-function reachOf(a, name) { const mv = MOVES[name], c = SPR[a.spr].clips[mv.clip]; return Math.max(50, mv.range || c.reach) * a.k; }
+// every blow reaches at least to the rival's chest at the stand-off distance (CLOSE), so nobody has to stand inside the other to land one
+function reachOf(a, name) { const mv = MOVES[name], c = SPR[a.spr].clips[mv.clip]; return Math.max(REACH, mv.range || c.reach) * a.k; }
 function strike(a) {
   const mv = MOVES[a.mv], t = foeOf(a);
   if (!canHit(t) && !(t.st === 'launch' && t.z > 0 && t.juggle < 2)) return false;
@@ -342,10 +343,11 @@ function walls(e) {
     e.x = clamp(e.x, L, Rr);
   }
 }
-// robots never stand inside each other
+// robots never stand inside each other: at the closest they stand chest to chest, fists reaching the other's armour
+const CLOSE = 100, REACH = 94;
 function separate() {
   const [a, b] = R; if (a.z > 40 || b.z > 40) return;
-  const min = 72 * (a.k + b.k) / 2, d = b.x - a.x;
+  const min = CLOSE * (a.k + b.k) / 2, d = b.x - a.x;
   if (Math.abs(d) < min) { const p = (min - Math.abs(d)) / 2, s = Math.sign(d) || 1; a.x -= s * p; b.x += s * p; }
 }
 // footfalls: a giant's step thuds, shakes the pit (Anvil more) and kicks up dust
@@ -608,8 +610,10 @@ function cameraUpdate(dt) {
   CAM.z += (tz + k - CAM.z) * Math.min(1, dt * rate);
   CAM.vx += (fx_ - CAM.vx) * Math.min(1, dt * rate * 1.3);
   CAM.vy += (fy_ - CAM.vy) * Math.min(1, dt * rate);
+  if (W / CAM.z > AW) CAM.z = W / AW;
   const hw = W / (2 * CAM.z), hh = H / (2 * CAM.z);
-  if (hw * 2 > AW) CAM.z = W / AW;
+  // the floor stays in shot: however hard the camera punches in, both robots keep their feet on screen
+  CAM.vy = Math.max(CAM.vy, FEET + 14 - hh);
   CAM.vx = clamp(CAM.vx, hw, AW - hw); CAM.vy = clamp(CAM.vy, hh, H - hh);
 }
 
@@ -767,6 +771,8 @@ function fit() {
   cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
   const r = cv.getBoundingClientRect();
   for (const c of [cvGl, cvTop]) Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  // Pause sits just under the round clock, never on top of it
+  const bp = document.getElementById('bPause'); if (bp) bp.style.top = Math.round(r.top + 76 * s) + 'px';
   const deck = document.getElementById('deck');
   if (deck) deck.style.top = portrait ? Math.round(r.top + H * s + 10) + 'px' : '';
 }
