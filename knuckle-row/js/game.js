@@ -1,10 +1,11 @@
 /* Knuckle Row — Jakey Snakey Studios. Giant robot pit fights, one on one.
    Robots: Meshy models on Mixamo skeletons with rigid armour, animated with Mixamo motion capture and drawn live in 3D (three.js, bundled in lib/).
    The Scrapyard Pit and its crusher: built and rendered in Blender from the studio library (ambientCG textures, Poly Haven props).
-   Sound: studio library (Mechanical Wave, Pole Position, Jake Fielding, BluezoneCorp, David Dumais, Justsoundeffects). Music: "Fight" by JonasBlakewood (Pixabay). */
+   Sound: studio library (Mechanical Wave, Pole Position, Jake Fielding, BluezoneCorp, David Dumais, Justsoundeffects, Unreal SFX, Bolt, 344 Audio, Rogue Waves, The Soundcatcher).
+   Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -13,31 +14,42 @@ const cxBot = cv.getContext('2d'), cxTop = cvTop.getContext('2d');
 let cx = cxBot, RES = 1;
 
 // ---------------------------------------------------------------- robots
-// k: size on screen; sp: walk speed; hp; dmg: damage multiplier; rate: attack speed; heavy: shrugs off light hits
+// k: size on screen; sp: top walk speed; acc: how fast it gets going (giants take a moment); hp; dmg: damage multiplier;
+// rate: attack speed; heavy: shrugs off light hits; pitch: how deep its machinery sounds
+// moves: p3 ends the punch chain, fk is forward + kick, s1 is the special, s2 is forward + special
 const ROBOTS = {
-  anvil:  { name: 'Anvil', tag: 'Heavy Hitter', k: 1.28, sp: 62, hp: 220, dmg: 1.1, rate: 0.88, heavy: 1, col: '#f2b631', special: 'piston',
-            blurb: 'Slow, armoured and built to flatten. Hammer fists hit like a pile driver.' },
-  hornet: { name: 'Hornet', tag: 'Blade Striker', k: 1.2, sp: 104, hp: 210, dmg: 1.12, rate: 1.22, heavy: 0, col: '#e0353b', special: 'stinger',
-            blurb: 'Light, fast and mean. Strikes in flurries and dashes through you.' },
+  anvil:  { name: 'Anvil', tag: 'Heavy Hitter', k: 1.28, sp: 70, acc: 2.4, hp: 210, dmg: 0.9, rate: 0.82, heavy: 1, pitch: 0.8, col: '#f2b631', jumpV: 430, jumpX: 105,
+            moves: { p3: 'hammer', fk: 'sweep', s1: 'drop', s2: 'charge' },
+            blurb: 'Slow, armoured and built to flatten.' },
+  hornet: { name: 'Hornet', tag: 'Blade Striker', k: 1.2, sp: 112, acc: 5.5, hp: 220, dmg: 1.25, rate: 1.3, heavy: 0, pitch: 1.08, col: '#e0353b', jumpV: 520, jumpX: 165, jets: 1,
+            moves: { p3: 'slash', fk: 'jetkick', s1: 'stinger', s2: 'dive' },
+            blurb: 'Light, fast and mean. Blade flurries, a jet-powered kick and a dive from above.' },
 };
-// moves. clip: animation; spd: playback speed; dmg; kb: knockback; react: hurt | launch; cut: frames kept after impact
-// win: [from, to] share of the clip that can hit (multi-hit moves); lunge: forward push; armor: can't be interrupted
+// moves. clip: animation; spd: playback speed; dmg; kb: knockback; react: hurt | launch | down (slammed to the floor)
+// imp: frame the blow lands (else the frame of furthest reach); cut: frames of follow-through kept after impact
+// from: frame the move starts on (skips a slow lead-in); win: [from, to] share of the clip that can hit (multi-hit moves); lunge: forward push; go: [from, to, speed] frames of
+// forward travel; armor: can't be interrupted; heavyMv: big swing sounds; snd: impact sounds
 const MOVES = {
-  jab:     { clip: 'jab', spd: 1.2, dmg: 7, kb: 50, react: 'hurt', cut: 2, snd: 'hit1', stop: 0.06 },
-  cross:   { clip: 'cross', spd: 1.15, dmg: 9, kb: 70, react: 'hurt', cut: 2, snd: 'hit2', stop: 0.07, lunge: 60 },
-  hook:    { clip: 'hook', spd: 1.1, dmg: 12, kb: 110, react: 'hurt', cut: 2, snd: 'hit3', stop: 0.09, lunge: 70 },
-  upper:   { clip: 'upper', spd: 1.05, dmg: 16, kb: 220, react: 'launch', cut: 3, snd: 'smash', stop: 0.13, shake: 6, lunge: 90 },
-  kick:    { clip: 'kick', spd: 1.1, dmg: 13, kb: 170, react: 'hurt', cut: 2, snd: 'hit3', stop: 0.09 },
-  spin:    { clip: 'spin', spd: 1.0, dmg: 9, kb: 200, react: 'launch', cut: 99, snd: 'hit2', stop: 0.07, win: [0.25, 0.8], lunge: 120, shake: 4 },
-  air:     { clip: 'air', spd: 1.1, dmg: 12, kb: 200, react: 'launch', cut: 99, snd: 'hit3', stop: 0.1, shake: 4 },
-  piston:  { clip: 'throw', spd: 1.0, dmg: 22, kb: 300, react: 'launch', cut: 4, snd: 'blast', stop: 0.15, shake: 9, armor: 1, wave: 1 },
-  stinger: { clip: 'combo', spd: 1.35, dmg: 5, kb: 60, react: 'hurt', cut: 3, snd: 'hit1', stop: 0.04, win: [0.15, 0.85], lunge: 380, armor: 1, multi: 4 },
+  jab:     { clip: 'jab', spd: 1.9, from: 1, dmg: 6, kb: 50, react: 'hurt', cut: 4, snd: ['hit1'], stop: 0.06 },
+  cross:   { clip: 'cross', spd: 1.7, from: 1, dmg: 8, kb: 70, react: 'hurt', cut: 4, snd: ['hit2', 'barrel'], stop: 0.07, lunge: 50 },
+  hammer:  { clip: 'hammer', spd: 1.7, from: 2, dmg: 15, kb: 90, react: 'down', imp: 13, cut: 6, snd: ['heavy', 'sub'], stop: 0.13, shake: 7, lunge: 40, heavyMv: 1, dust: 1 },
+  slash:   { clip: 'slash', spd: 1.5, from: 4, dmg: 12, kb: 150, react: 'hurt', imp: 14, cut: 5, snd: ['blade', 'hit2'], stop: 0.09, lunge: 90, range: 70 },
+  upper:   { clip: 'upper', spd: 1.4, dmg: 15, kb: 220, react: 'launch', cut: 5, snd: ['heavy', 'sub'], stop: 0.13, shake: 6, lunge: 80, heavyMv: 1 },
+  kick:    { clip: 'kick', spd: 1.5, dmg: 12, kb: 230, react: 'hurt', cut: 5, snd: ['hit3', 'barrel'], stop: 0.09, heavyMv: 1 },
+  sweep:   { clip: 'sweep', spd: 1.6, from: 8, dmg: 14, kb: 250, react: 'launch', imp: 20, cut: 6, snd: ['heavy', 'barrel'], stop: 0.12, shake: 6, lunge: 60, heavyMv: 1 },
+  jetkick: { clip: 'air', spd: 1.1, dmg: 12, kb: 220, react: 'launch', cut: 99, snd: ['hit3', 'plate'], stop: 0.1, shake: 4, hop: 250, lunge: 340, jets: 1 },
+  air:     { clip: 'air', spd: 1.1, dmg: 12, kb: 200, react: 'launch', cut: 99, snd: ['hit3', 'barrel'], stop: 0.1, shake: 4 },
+  drop:    { clip: 'drop', spd: 1.3, from: 8, dmg: 24, kb: 300, react: 'launch', imp: 26, cut: 8, snd: ['quake', 'heavy', 'sub'], stop: 0.16, shake: 12, armor: 1, go: [11, 25, 230], quake: 210, heavyMv: 1, spc: 1 },
+  charge:  { clip: 'charge', spd: 1.2, dmg: 20, kb: 380, react: 'launch', snd: ['heavy', 'barrel', 'sub'], stop: 0.14, shake: 9, armor: 1, dur: 0.95, run: 400, spc: 1 },
+  stinger: { clip: 'combo', spd: 1.35, dmg: 5, kb: 60, react: 'hurt', cut: 3, snd: ['plate', 'blade'], stop: 0.04, win: [0.15, 0.85], lunge: 380, armor: 1, multi: 4, jets: 1, spc: 1 },
+  dive:    { clip: 'dive', spd: 1.4, from: 3, dmg: 20, kb: 280, react: 'launch', imp: 18, cut: 7, snd: ['heavy', 'blade', 'sub'], stop: 0.14, shake: 8, armor: 1, go: [5, 18, 260], jets: 1, dust: 1, spc: 1, range: 90 },
 };
-const PUNCHES = ['jab', 'cross', 'hook'];
+const PUNCHES = ['jab', 'cross'];
 
 // ---------------------------------------------------------------- assets
-const IMG = {}, SPR = {}, SFX = {};
-const SOUNDS = ['hit1', 'hit2', 'hit3', 'smash', 'fall', 'boom', 'crush', 'swing', 'step', 'power', 'steam', 'alarm', 'spark', 'blast'];
+const IMG = {}, SPR = {}, SFX = {}, PUFF = {};
+const SOUNDS = ['hit1', 'hit2', 'hit3', 'smash', 'fall', 'boom', 'crush', 'swing', 'step', 'power', 'steam', 'alarm', 'spark',
+  'stomp', 'servo', 'whir', 'whoosh', 'barrel', 'blade', 'plate', 'heavy', 'grind', 'quake', 'hiss', 'jet', 'ko', 'wreck', 'powerdown', 'rumble', 'sub', 'clang'];
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function loadRobot(n) {
   const [, js] = await Promise.all([window.KR3D.load(n, 'models/' + n + '.glb'), fetch('models/' + n + '.json').then(r => r.json())]);
@@ -45,30 +57,41 @@ async function loadRobot(n) {
     // the frame where the robot reaches furthest forward is the moment a strike lands
     let best = 0, bx = -1e9; c.f.forEach((f, i) => { if (f[4] + f[2] > bx) { bx = f[4] + f[2]; best = i; } });
     c.impact = best; c.reach = bx;
+    // footfalls: the frames where the body sits lowest in its stride
+    // (a stride has two steps, half a cycle apart)
+    if (c.loop) { const top = c.f.map(f => f[5]), n = top.length, s0 = top.indexOf(Math.max(...top)); c.steps = [s0, (s0 + Math.round(n / 2)) % n]; }
   }
   SPR[n] = { clips: js.clips };
 }
 async function loadFx() {
-  const [img, js] = await Promise.all([loadImg('img/fx.webp'), fetch('img/fx.json').then(r => r.json())]);
+  const [img, js, puff] = await Promise.all([loadImg('img/fx.webp'), fetch('img/fx.json').then(r => r.json()), loadImg('img/puff.png')]);
   SPR.fx = { img, clips: js.clips };
+  // the soft puff, tinted once into dust, steam and smoke
+  for (const [k, col] of Object.entries({ dust: '#9a8a72', steam: '#e6ecf0', smoke: '#2c2a28' })) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    x.drawImage(puff, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, 128, 128); PUFF[k] = c;
+  }
 }
 let AC = null, master = null, musicEl = null;
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = SHOWCASE ? 0 : 0.9; master.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = SHOWCASE ? 0 : 0.9;
+    // a touch of compression keeps stacked metal hits loud without clipping
+    const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
+    master.connect(comp); comp.connect(AC.destination);
     for (const n of SOUNDS) fetch('sfx/' + n + '.wav').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => SFX[n] = buf).catch(() => {});
   } catch (e) {}
 }
 function sfx(n, vol = 1, rate = 1) {
   if (!AC || !SFX[n] || SHOWCASE || state !== 'play') return;
-  const s = AC.createBufferSource(); s.buffer = SFX[n]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
+  const s = AC.createBufferSource(); s.buffer = SFX[n]; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
   const g = AC.createGain(); g.gain.value = vol; s.connect(g); g.connect(master); s.start();
 }
 function music(on) {
   if (SHOWCASE) return;
-  if (!musicEl) { musicEl = new Audio('sfx/music.mp3'); musicEl.loop = true; musicEl.volume = 0.34; }
+  if (!musicEl) { musicEl = new Audio('sfx/music.mp3'); musicEl.loop = true; musicEl.volume = 0.3; }
   if (on) { const p = musicEl.play(); if (p && p.catch) p.catch(() => {}); } else musicEl.pause();
 }
 
@@ -95,8 +118,8 @@ function readInput() {
     if (gp.buttons[9]?.pressed && !prev.start) togglePause(); prev.start = gp.buttons[9]?.pressed;
   }
   if (pad.x || pad.y) { x = Math.abs(pad.x) > .35 ? Math.sign(pad.x) : 0; if (pad.y < -.6) up = true; if (pad.y > .6) blk = true; }
-  const r = { x, blk, pun: (pun && !prev.pun) || latch.pun, kck: (kck && !prev.kck) || latch.kck, spc: (spc && !prev.spc) || latch.spc, jmp: (up && !prev.up) || latch.jmp };
-  latch.pun = latch.kck = latch.spc = latch.jmp = false; prev.pun = pun; prev.kck = kck; prev.spc = spc; prev.up = up;
+  const r = { x, blk, pun: (pun && !prev.pun) || latch.pun, kck: (kck && !prev.kck) || latch.kck, spc: (spc && !prev.spc) || latch.spc, jmp: (up && !prev.up) || latch.jmp, tap: x !== 0 && x !== prev.x };
+  latch.pun = latch.kck = latch.spc = latch.jmp = false; prev.pun = pun; prev.kck = kck; prev.spc = spc; prev.up = up; prev.x = x;
   return r;
 }
 function setupTouch() {
@@ -119,83 +142,60 @@ function setupTouch() {
 // ---------------------------------------------------------------- helpers
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-let shake = 0, hitStop = 0, slowT = 0, callout = null, fx = [], decals = [], waves = [];
+let shake = 0, hitStop = 0, slowT = 0, callout = null, fx = [], decals = [];
 const CAM = { z: 1.1, vx: AW / 2, vy: 200, kick: 0, kx: 0, ky: 0, focus: null };
+const GRAV = 1150;
 
 // ---------------------------------------------------------------- fighters
 let R = [], round = 1, wins = [0, 0], clock = 99, phase = 'intro', phaseT = 0, pick = 'anvil', crusher;
 function newRobot(id, side, ai) {
   const D = ROBOTS[id];
-  return { id, D, spr: id, name: D.name, side, ai, x: AW / 2 + side * 130, z: 0, vx: 0, vz: 0, face: -side, hp: D.hp, max: D.hp, pow: 0, k: D.k,
-    st: 'idle', clip: 'idle', t: 0, spd: 1, mv: null, hits: 0, combo: 0, comboT: 0, stun: 0, inv: 0, block: false, blockT: 0, think: rnd(0.4, 0.9), stepT: 0, lieT: 0, burn: 0, juggle: 0 };
+  return { id, D, spr: id, name: D.name, side, ai, x: AW / 2 + side * 150, z: 0, vx: 0, vz: 0, face: -side, hp: D.hp, max: D.hp, pow: 0, k: D.k,
+    st: 'intro', clip: 'intro', t: 0, spd: 1, mv: null, hits: 0, combo: 0, comboT: 0, stun: 0, inv: 0, block: false, blockT: 0, think: rnd(0.4, 0.9),
+    lieT: 0, smoke: 0, juggle: 0, buf: null, bufT: 0, landT: 0, lastF: -1, tapT: 9, tapX: 0, dash: 0, dead: 0 };
 }
 function clipOf(e) { return SPR[e.spr].clips[e.clip]; }
-function play(e, clip, spd = 1) { if (e.clip !== clip) e.t = 0; e.clip = clip; e.spd = spd; }
-function restart(e, clip, spd = 1) { e.clip = clip; e.t = 0; e.spd = spd; }
-function frameIdx(e) { const c = clipOf(e), n = c.f.length, i = Math.floor(e.t * c.fps); return c.loop ? i % n : Math.min(n - 1, i); }
+function hasClip(e, c) { return !!SPR[e.spr].clips[c]; }
+function play(e, clip, spd = 1) { if (e.clip !== clip) { e.t = 0; e.lastF = -1; } e.clip = clip; e.spd = spd; }
+function restart(e, clip, spd = 1) { e.clip = clip; e.t = 0; e.spd = spd; e.lastF = -1; }
+function frameIdx(e) { const c = clipOf(e), n = c.f.length, i = Math.floor(e.t * c.fps); return c.loop ? ((i % n) + n) % n : Math.min(n - 1, i); }
 function clipDone(e) { const c = clipOf(e); return e.t * c.fps >= c.f.length; }
 function foeOf(e) { return R[0] === e ? R[1] : R[0]; }
 function resetRound() {
   const a = R[0], b = R[1];
   R = [newRobot(a ? a.id : pick, -1, a ? a.ai : SHOWCASE || state !== 'play'), newRobot(b ? b.id : (pick === 'anvil' ? 'hornet' : 'anvil'), 1, true)];
-  fx = []; waves = []; slowT = 0; callout = null; clock = 99; phase = 'intro'; phaseT = 2.2; hitStop = 0;
-  Object.assign(CAM, { z: 1.1, vx: AW / 2, vy: 200, kick: 0, focus: null });
+  // both robots power up and show off before the bell
+  for (const e of R) { const c = SPR[e.spr].clips.intro; e.spd = Math.min(1.5, c.dur / 2.4); e.t = Math.max(0, c.dur - 2.4 * e.spd); }
+  fx = []; slowT = 0; callout = null; clock = 99; phase = 'intro'; phaseT = 2.6; hitStop = 0;
+  Object.assign(CAM, { z: 1.12, vx: AW / 2, vy: 200, kick: 0, focus: null });
   crusher = { t: rnd(9, 13), st: 'up', y: CRUSH.rest, warn: 0 };
-  callout = { text: 'Round ' + round, sub: '', t: 1.4, big: 1 };
+  callout = { text: 'Round ' + round, sub: '', t: 1.6, big: 1 };
+  sfx('power', 0.7); sfx('servo', 0.5, 0.8); sfx('hiss', 0.4);
 }
 function newMatch(playerBot) {
   if (playerBot) pick = playerBot;
   round = 1; wins = [0, 0]; decals = []; R = []; resetRound();
 }
 function canHit(t) { return t.st !== 'down' && t.st !== 'getup' && t.st !== 'ko' && t.inv <= 0; }
+function moveName(e, slot) { return e.D.moves[slot]; }
 
-// ---------------------------------------------------------------- combat
-function reachOf(a, mv) { const c = SPR[a.spr].clips[MOVES[mv].clip]; return Math.max(50, c.reach) * a.k; }
-function strike(a) {
-  const mv = MOVES[a.mv], t = foeOf(a);
-  if (!canHit(t) && !(t.st === 'launch' && t.z > 0 && t.juggle < 2)) return false;
-  const dx = (t.x - a.x) * a.face;
-  if (dx < -20 || dx > reachOf(a, a.mv) + 22 || Math.abs(t.z - a.z) > 90) return false;
-  hit(t, a, mv); return true;
-}
-function hit(t, a, mv) {
-  const dir = Math.sign(t.x - a.x) || a.face, dmg = mv.dmg * a.D.dmg;
-  const hy = FEET - t.z - 120 * t.k;
-  // blocking (facing the attacker, on the ground): chip damage, pushback, a shower of blue-white sparks
-  if (t.block && t.z <= 0 && t.face === -dir && !mv.wave) {
-    t.hp -= dmg * 0.15; t.vx = dir * mv.kb * 0.6; t.blockT = 0.25; a.pow = Math.min(100, a.pow + 3);
-    sparks(t.x - dir * 30 * t.k, hy, -dir, 10, '#bfe6ff'); sfx('hit2', 0.7, 1.3); hitStop = Math.max(hitStop, 0.05);
-    if (t.hp <= 0) t.hp = 1;
-    return;
-  }
-  t.hp -= dmg; t.face = -dir; a.pow = Math.min(100, a.pow + dmg * 0.9); t.pow = Math.min(100, t.pow + dmg * 0.6);
-  sparks(t.x - dir * 20 * t.k, hy, dir, mv.dmg >= 12 ? 26 : 14, '#ffb45a');
-  if (mv.dmg >= 12) oil(t, dir);
-  sfx(mv.snd, 1); if (mv.dmg >= 12) sfx('spark', 0.4);
-  hitStop = Math.max(hitStop, mv.stop); if (mv.shake) shake = Math.max(shake, mv.shake);
-  CAM.kick = Math.max(CAM.kick, mv.dmg >= 12 ? 0.06 : 0.025); CAM.kx = t.x; CAM.ky = hy;
-  if (t.hp <= 0) { t.hp = 0; return ko(t, a, dir); }
-  if (t.st === 'atk' && MOVES[t.mv].armor) return;           // specials power through
-  if (mv.react === 'launch' || (t.st === 'launch' && t.z > 0)) launch(t, dir, mv.kb);
-  else if (t.D.heavy && mv.dmg < 8) { t.vx = dir * mv.kb * 0.4; }
-  else { t.st = 'hurt'; restart(t, Math.random() < .5 ? 'hurt' : 'hurt2', 1.6); t.vx = dir * mv.kb * (t.D.heavy ? 0.6 : 1); t.stun = t.D.heavy ? 0.3 : 0.4; t.mv = null; }
-}
-function launch(t, dir, kb) {
-  t.st = 'launch'; restart(t, 'launched', 1.1); t.vx = dir * Math.max(kb, 160) * (t.D.heavy ? 0.75 : 1); t.vz = t.z > 0 ? 240 : 360; t.z = Math.max(t.z, 1); t.mv = null;
-  t.juggle = (t.juggle || 0) + 1;
-}
-// a knockout: the last round of the match ends in a finisher, slow motion and a burst of scrap
-function ko(t, a, dir) {
-  launch(t, dir, 300); t.dying = true; phase = 'ko'; phaseT = 3.2;
-  const other = foeOf(t), last = wins[R.indexOf(other)] + 1 >= 2;
-  slowT = last ? 0.9 : 0.5; hitStop = Math.max(hitStop, 0.22); shake = Math.max(shake, 10); CAM.focus = { e: t, t: last ? 1.6 : 1 };
-  sfx('boom', 1); sparks(t.x, FEET - 130 * t.k, dir, 50, '#ffd27a'); oil(t, dir); oil(t, -dir);
-  if (last) { t.burn = 4; for (let i = 0; i < 14; i++) fx.push({ type: 'scrap', x: t.x, y: FEET - rnd(60, 180) * t.k, vx: dir * rnd(60, 420) + rnd(-80, 80), vy: -rnd(160, 520), r: rnd(0, 6), vr: rnd(-12, 12), s: rnd(3, 9), t: 0, life: 2.5 }); }
-  callout = { text: a.crusher ? 'Crushed' : last ? 'Scrapped' : 'Knockdown', sub: other.name + ' takes the round', t: 2.2, big: 1 };
-}
+// ---------------------------------------------------------------- effects
 function sparks(x, y, dir, n, col) {
   for (let i = 0; i < n; i++) { const a = rnd(-1.2, 1.2) + (dir > 0 ? 0 : Math.PI); const v = rnd(180, 620); fx.push({ type: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - rnd(60, 220), t: 0, life: rnd(0.18, 0.5), col }); }
-  if (fx.length > 400) fx.splice(0, fx.length - 400);
+  if (fx.length > 500) fx.splice(0, fx.length - 500);
+}
+// soft clouds: dust kicked up by feet, steam from vents, smoke from wrecked machinery
+function puff(kind, x, y, s, vx = 0, vy = -20, life = 0.9, a = 0.6) { fx.push({ type: 'puff', kind, x, y, s, vx, vy, t: 0, life, a, rot: rnd(0, 6) }); }
+function dustRing(x, n, s) { for (let i = 0; i < n; i++) { const d = i % 2 ? 1 : -1; puff('dust', x + d * rnd(10, 50), FEET - rnd(0, 10), s * rnd(0.5, 0.8), d * rnd(60, 220), -rnd(8, 30), rnd(0.6, 1.0), 0.42); } }
+function chunks(x, n, dir) { for (let i = 0; i < n; i++) fx.push({ type: 'scrap', x: x + rnd(-30, 30), y: FEET - 4, vx: (dir || (Math.random() < .5 ? -1 : 1)) * rnd(40, 260), vy: -rnd(200, 520), r: rnd(0, 6), vr: rnd(-12, 12), s: rnd(2, 6), t: 0, life: 1.6, stone: 1 }); }
+function arcs(e, n) { for (let i = 0; i < n; i++) fx.push({ type: 'arc', x: e.x + rnd(-30, 30) * e.k, y: FEET - e.z - rnd(40, 170) * e.k, t: 0, life: rnd(0.08, 0.16), len: rnd(16, 40), seed: Math.random() * 99 }); }
+// thrusters: Hornet's back and heel jets fire a burst of steam and blue-white sparks
+function jets(e, n = 1) {
+  for (let i = 0; i < n; i++) {
+    const bx = e.x - e.face * 22 * e.k, by = FEET - e.z - rnd(60, 120) * e.k;
+    if (Math.random() < 0.5) puff('steam', bx, by, rnd(0.1, 0.18) * e.k, -e.face * rnd(80, 220), rnd(30, 110), rnd(0.25, 0.4), 0.3);
+    fx.push({ type: 'spark', x: bx, y: by, vx: -e.face * rnd(200, 500), vy: rnd(60, 260), t: 0, life: rnd(0.1, 0.25), col: '#9fe4ff' });
+  }
 }
 // oil: robots bleed black, a burst from the hit and a slick on the floor
 function oil(t, dir) {
@@ -203,100 +203,228 @@ function oil(t, dir) {
   decals.push({ x: t.x + dir * rnd(20, 60), y: FEET + rnd(-3, 6), s: rnd(0.6, 1.0), a: 0.9, rot: rnd(0, 6) });
   if (decals.length > 30) decals.shift();
 }
+function shakeBy(n) { shake = Math.max(shake, n); }
+
+// ---------------------------------------------------------------- combat
+function impOf(e, mv) { const c = SPR[e.spr].clips[mv.clip]; return mv.imp != null ? Math.min(mv.imp, c.f.length - 1) : c.impact; }
+function reachOf(a, name) { const mv = MOVES[name], c = SPR[a.spr].clips[mv.clip]; return Math.max(50, mv.range || c.reach) * a.k; }
+function strike(a) {
+  const mv = MOVES[a.mv], t = foeOf(a);
+  if (!canHit(t) && !(t.st === 'launch' && t.z > 0 && t.juggle < 2)) return false;
+  const dx = (t.x - a.x) * a.face;
+  if (dx < -20 || dx > reachOf(a, a.mv) + 24 || Math.abs(t.z - a.z) > 90) return false;
+  hit(t, a, mv); return true;
+}
+function hitSounds(mv, a, big) {
+  const p = a.D ? a.D.pitch || 1 : 1;
+  mv.snd.forEach((s, i) => sfx(s, i ? 0.7 : 1, (s === 'sub' ? 1 : p)));
+  if (big) sfx('spark', 0.35);
+}
+function hit(t, a, mv) {
+  const dir = Math.sign(t.x - a.x) || a.face, dmg = mv.dmg * a.D.dmg, big = mv.dmg >= 12;
+  const hy = FEET - t.z - 120 * t.k;
+  // blocking (facing the attacker, on the ground): chip damage, a shove back, a screech of metal on metal
+  if (t.block && t.z <= 0 && t.face === -dir && !mv.quake) {
+    t.hp -= dmg * (mv.spc ? 0.3 : 0.15); t.vx = dir * mv.kb * 0.7; t.blockT = 0.3; restart(t, 'blockhit', 1.6); a.pow = Math.min(100, a.pow + 3);
+    sparks(t.x - dir * 30 * t.k, hy, -dir, big ? 18 : 10, '#bfe6ff'); sfx('clang', 0.8, t.D.pitch); sfx('grind', big ? 0.6 : 0.35, t.D.pitch);
+    hitStop = Math.max(hitStop, big ? 0.08 : 0.05); if (big) shakeBy(3);
+    if (t.hp <= 0) t.hp = 1;
+    return;
+  }
+  t.hp -= dmg; t.face = -dir; a.pow = Math.min(100, a.pow + dmg * 0.9); t.pow = Math.min(100, t.pow + dmg * 0.6);
+  sparks(t.x - dir * 20 * t.k, hy, dir, big ? 28 : 14, '#ffb45a');
+  if (big) { oil(t, dir); puff('smoke', t.x, hy, 0.4 * t.k, dir * 40, -30, 0.8, 0.4); }
+  hitSounds(mv, a, big);
+  hitStop = Math.max(hitStop, mv.stop); if (mv.shake) shakeBy(mv.shake);
+  CAM.kick = Math.max(CAM.kick, big ? 0.06 : 0.025); CAM.kx = t.x; CAM.ky = hy;
+  if (t.hp <= 0) { t.hp = 0; return ko(t, a, dir); }
+  if (t.st === 'atk' && MOVES[t.mv].armor) return;           // specials power through
+  if (mv.react === 'down') { launch(t, dir, mv.kb, 120); sfx('rumble', 0.5); return; }
+  if (mv.react === 'launch' || (t.st === 'launch' && t.z > 0)) launch(t, dir, mv.kb);
+  else if (t.D.heavy && mv.dmg < 8) { t.vx = dir * mv.kb * 0.4; }
+  else { t.st = 'hurt'; restart(t, Math.random() < .5 ? 'hurt' : 'hurt2', 1.5); t.vx = dir * mv.kb * (t.D.heavy ? 0.6 : 1); t.stun = t.D.heavy ? 0.32 : 0.42; t.mv = null; }
+}
+function launch(t, dir, kb, vz) {
+  t.st = 'launch'; restart(t, 'launched', 1.05); t.vx = dir * Math.max(kb, 140) * (t.D.heavy ? 0.75 : 1); t.vz = vz != null ? vz : t.z > 0 ? 240 : 380; t.z = Math.max(t.z, 1); t.mv = null;
+  t.juggle = (t.juggle || 0) + 1;
+}
+// a knockout: the robot's machinery fails, it crashes down and powers off. The last round ends in a finisher.
+function ko(t, a, dir) {
+  launch(t, dir, 300); t.dying = true; t.smoke = 6; phase = 'ko'; phaseT = 3.4;
+  const other = foeOf(t), last = wins[R.indexOf(other)] + 1 >= 2;
+  slowT = last ? 0.9 : 0.5; hitStop = Math.max(hitStop, 0.22); shakeBy(11); CAM.focus = { e: t, t: last ? 1.7 : 1 };
+  sfx('ko', 1); sfx('powerdown', 0.6, t.D.pitch); sparks(t.x, FEET - 130 * t.k, dir, 50, '#ffd27a'); oil(t, dir); oil(t, -dir); arcs(t, 6);
+  if (last) {
+    sfx('wreck', 0.9); t.smoke = 9;
+    for (let i = 0; i < 16; i++) fx.push({ type: 'scrap', x: t.x, y: FEET - rnd(60, 180) * t.k, vx: dir * rnd(60, 420) + rnd(-80, 80), vy: -rnd(160, 520), r: rnd(0, 6), vr: rnd(-12, 12), s: rnd(3, 9), t: 0, life: 2.5 });
+    for (let i = 0; i < 6; i++) puff('smoke', t.x + rnd(-30, 30), FEET - rnd(60, 160) * t.k, rnd(0.6, 1.1), rnd(-40, 40), -rnd(30, 80), rnd(1.2, 2), 0.6);
+  }
+  callout = { text: a.crusher ? 'Crushed' : last ? 'Scrapped' : 'Knockdown', sub: other.name + ' takes the round', t: 2.2, big: 1 };
+}
 function startMove(e, name) {
-  const mv = MOVES[name]; e.st = 'atk'; e.mv = name; e.atkN = (e.atkN || 0) + 1; restart(e, mv.clip, mv.spd * e.D.rate); e.done = 0; e.hits = 0; e.lastHitI = -9;
-  sfx('swing', 0.45, MOVES[name].dmg > 12 ? 0.8 : 1);
+  const mv = MOVES[name]; e.st = 'atk'; e.mv = name; e.atkN = (e.atkN || 0) + 1; restart(e, mv.clip, mv.spd * e.D.rate); if (mv.from) e.t = mv.from / 15;
+  e.done = 0; e.hits = 0; e.lastHitI = -9; e.swung = 0; e.buf = null; e.runT = mv.dur || 0;
+  const p = e.D.pitch;
+  sfx(mv.heavyMv ? 'servo' : 'whir', mv.heavyMv ? 0.45 : 0.4, p * rnd(0.9, 1.1));
   if (mv.lunge) e.vx = e.face * mv.lunge;
-  if (name === 'piston') { sfx('power', 0.8); sfx('steam', 0.7); }
-  if (name === 'stinger') { sfx('power', 0.6, 1.4); e.inv = 0.25; }
+  if (mv.hop) { e.z = 1; e.vz = mv.hop; }
+  if (mv.spc) { sfx('hiss', 0.55, p); sfx('power', 0.4, 1.3); for (let i = 0; i < 3; i++) puff('steam', e.x - e.face * rnd(10, 30) * e.k, FEET - rnd(110, 150) * e.k, rnd(0.18, 0.28), -e.face * rnd(40, 120), -rnd(40, 90), 0.6, 0.45); }
+  if (mv.jets) { sfx('jet', 0.6); jets(e, 6); }
+  if (name === 'charge') sfx('stomp', 0.8, 0.8);
 }
 function physicsAir(e, dt) {
-  e.z += e.vz * dt; e.vz -= 1250 * dt; e.x += e.vx * dt;
+  e.z += e.vz * dt; e.vz -= GRAV * dt; e.x += e.vx * dt;
   if (e.z <= 0) {
     e.z = 0;
     if (e.st === 'launch') {
-      if (Math.abs(e.vz) > 280 && !e.bounced) { e.vz = 150; e.z = 1; e.bounced = true; e.vx *= 0.5; sfx('fall', 0.9); shake = Math.max(shake, 6); return; }
-      e.st = 'down'; e.lieT = e.dying ? 99 : 0.7; e.vx = 0; e.bounced = false; e.juggle = 0; sfx('fall', 1); sfx('hit3', 0.5, 0.6); shake = Math.max(shake, 7);
-      sparks(e.x, FEET - 6, 1, 8, '#ffb45a'); sparks(e.x, FEET - 6, -1, 8, '#ffb45a');
+      if (Math.abs(e.vz) > 280 && !e.bounced) { e.vz = 150; e.z = 1; e.bounced = true; e.vx *= 0.5; sfx('fall', 0.9); sfx('stomp', 0.7, 0.7); shakeBy(e.D.heavy ? 8 : 6); dustRing(e.x, 6, 0.6); return; }
+      e.st = 'down'; e.lieT = e.dying ? 99 : 0.75; e.vx = 0; e.bounced = false; e.juggle = 0;
+      sfx('fall', 1); sfx('rumble', 0.7); sfx('stomp', 0.8, 0.6); shakeBy(e.D.heavy ? 10 : 7);
+      sparks(e.x, FEET - 6, 1, 8, '#ffb45a'); sparks(e.x, FEET - 6, -1, 8, '#ffb45a'); dustRing(e.x, 10, 0.8); chunks(e.x, 4);
     }
   }
 }
 function walls(e) {
   const L = 40, Rr = AW - 40;
   if (e.x < L || e.x > Rr) {
-    // slammed into the pit wall: bounce off it
-    if (e.st === 'launch' && Math.abs(e.vx) > 120) { e.vx = -e.vx * 0.5; e.vz = Math.max(e.vz, 140); sfx('crush', 0.6, 1.3); shake = Math.max(shake, 6); sparks(e.x, FEET - 100, Math.sign(e.vx), 16, '#ffb45a'); }
+    // slammed into the pit wall: bounce off it, the steel rings
+    if ((e.st === 'launch' || e.st === 'hurt') && Math.abs(e.vx) > 120) {
+      e.vx = -e.vx * 0.45; if (e.st === 'launch') e.vz = Math.max(e.vz, 140);
+      sfx('crush', 0.7, 1.2); sfx('clang', 0.6, 0.7); shakeBy(7); sparks(e.x, FEET - 100, Math.sign(-e.vx), 18, '#ffb45a'); puff('dust', e.x, FEET - 120, 0.7, -Math.sign(e.vx) * -30, 10, 1, 0.5);
+    }
     e.x = clamp(e.x, L, Rr);
   }
 }
 // robots never stand inside each other
 function separate() {
   const [a, b] = R; if (a.z > 40 || b.z > 40) return;
-  const min = 60 * (a.k + b.k) / 2, d = b.x - a.x;
+  const min = 72 * (a.k + b.k) / 2, d = b.x - a.x;
   if (Math.abs(d) < min) { const p = (min - Math.abs(d)) / 2, s = Math.sign(d) || 1; a.x -= s * p; b.x += s * p; }
+}
+// footfalls: a giant's step thuds, shakes the pit (Anvil more) and kicks up dust
+function footfall(e, loud = 1) {
+  const h = e.D.heavy;
+  sfx('step', (h ? 0.8 : 0.5) * loud, h ? 0.8 : 1.1); if (h) sfx('stomp', 0.45 * loud, rnd(0.75, 0.9));
+  shakeBy(h ? 2.2 * loud : 0.7 * loud);
+  puff('dust', e.x + e.face * rnd(-10, 20) * e.k, FEET - 2, (h ? 0.38 : 0.26) * e.k, rnd(-30, 30), -rnd(8, 25), 0.8, 0.45);
+}
+function stepEvents(e) {
+  const c = clipOf(e); if (!c.steps || !c.steps.length) return;
+  const i = frameIdx(e);
+  if (i !== e.lastF) { if (e.lastF >= 0 && c.steps.includes(i)) footfall(e); e.lastF = i; }
+}
+// the quake from Anvil's landing: everything on the floor nearby gets thrown
+function quake(a, mv) {
+  const x = a.x + a.face * 50 * a.k;
+  dustRing(x, 16, 1.1); chunks(x, 12); shakeBy(14); sparks(x, FEET - 4, 1, 14, '#ffb45a'); sparks(x, FEET - 4, -1, 14, '#ffb45a');
+  CAM.kick = Math.max(CAM.kick, 0.07); CAM.kx = x; CAM.ky = FEET - 60;
+  hitSounds(mv, a, true); hitStop = Math.max(hitStop, 0.1);
+  const t = foeOf(a);
+  if (Math.abs(t.x - x) < mv.quake * a.k && t.z < 40 && canHit(t)) hit(t, a, mv);
 }
 
 // ---------------------------------------------------------------- one robot
 function robotUpdate(e, dt, inp) {
-  if (e.inv > 0) e.inv -= dt; if (e.blockT > 0) e.blockT -= dt; e.comboT -= dt;
-  if (e.burn > 0) { e.burn -= dt; if (Math.random() < dt * 18) fx.push({ type: 'fire', x: e.x + rnd(-24, 24) * e.k, y: FEET - e.z - rnd(30, 150) * e.k, t: 0, life: rnd(0.35, 0.6), s: rnd(0.5, 0.9), rise: 60 }); }
+  if (e.inv > 0) e.inv -= dt; if (e.blockT > 0) e.blockT -= dt; e.comboT -= dt; e.tapT += dt;
+  if (e.bufT > 0) { e.bufT -= dt; if (e.bufT <= 0) e.buf = null; }
+  if (inp.pun) { e.buf = 'pun'; e.bufT = 0.5; } if (inp.kck) { e.buf = 'kck'; e.bufT = 0.5; }
+  if (e.smoke > 0) { e.smoke -= dt; if (Math.random() < dt * 9) puff('smoke', e.x + rnd(-20, 20) * e.k, FEET - e.z - rnd(40, 120) * e.k, rnd(0.3, 0.6) * e.k, rnd(-15, 15), -rnd(40, 90), rnd(1, 1.6), 0.5); if (Math.random() < dt * 4) arcs(e, 1); }
   const o = foeOf(e);
-  if (e.st === 'down') { e.lieT -= dt; if (e.lieT <= 0) { e.st = 'getup'; restart(e, 'getup', 1.7); } return; }
-  if (e.st === 'getup') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'idle'; e.inv = 0.5; } return; }
+  if (e.st === 'intro') { e.t += dt * e.spd; if (clipDone(e)) play(e, 'idle', 0.8); if (phase !== 'intro') { e.st = 'idle'; play(e, 'idle'); } return; }
+  if (e.st === 'win') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'ko'; play(e, 'idle', 0.8); } return; }
+  if (e.st === 'down') { e.lieT -= dt; if (e.lieT <= 0) { e.st = 'getup'; restart(e, 'getup', 1.5); sfx('servo', 0.5, e.D.pitch * 0.8); sfx('hiss', 0.35); } return; }
+  if (e.st === 'getup') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'idle'; e.inv = 0.5; footfall(e); } return; }
   if (e.st === 'launch') { e.t += dt * e.spd; physicsAir(e, dt); walls(e); return; }
   if (e.st === 'hurt') { e.t += dt * e.spd; e.stun -= dt; e.x += e.vx * dt; e.vx *= 0.86; walls(e); if (e.stun <= 0) e.st = 'idle'; return; }
   if (e.st === 'ko' || phase === 'ko' || phase === 'over') { play(e, 'idle', 0.8); e.t += dt * e.spd; e.x += e.vx * dt; e.vx *= 0.9; return; }
-  if (e.st === 'atk') {
-    const mv = MOVES[e.mv], c = clipOf(e); e.t += dt * e.spd; const i = frameIdx(e), n = c.f.length;
-    e.x += e.vx * dt; e.vx *= mv.lunge > 200 ? 0.95 : 0.88; walls(e);
-    if (e.z > 0) { physicsAir(e, dt); if (e.z <= 0) { e.st = 'idle'; e.vx = 0; } }
-    const live = mv.win ? i >= Math.floor(n * mv.win[0]) && i <= Math.ceil(n * mv.win[1]) : i >= c.impact - 1 && i <= c.impact + 1;
-    if (mv.wave) { if (i >= c.impact && !e.done) { e.done = 1; pistonWave(e); } }
-    else if (live && e.hits < (mv.multi || 1) && i - e.lastHitI >= 3) { if (strike(e)) { e.hits++; e.lastHitI = i; e.landed = true; } }
-    if (i >= c.impact + mv.cut || clipDone(e)) { e.st = e.z > 0 ? 'jump' : 'idle'; e.comboT = 0.4; }
-    return;
-  }
+  if (e.st === 'land') { e.landT -= dt; e.vx *= 0.7; e.x += e.vx * dt; play(e, 'idle', 0.8); e.t += dt; if (e.landT <= 0) e.st = 'idle'; return; }
+  if (e.st === 'atk') return attackUpdate(e, dt, inp);
   if (e.st === 'jump') {
     physicsAir(e, dt); walls(e);
-    const c = SPR[e.spr].clips.jump; e.clip = 'jump'; e.t = Math.min(c.dur * 0.6, e.t + dt);
+    const c = SPR[e.spr].clips.jump; e.clip = 'jump'; e.t = Math.min(c.dur * 0.6, e.t + dt * 0.9);
+    if (e.D.jets && e.vz > 100 && Math.random() < 0.5) jets(e);
     if ((inp.pun || inp.kck) && e.z > 20) { startMove(e, 'air'); e.vx = e.face * 140; e.t = Math.max(0, (SPR[e.spr].clips.air.impact - 3) / SPR[e.spr].clips.air.fps); }
-    if (e.z <= 0) { e.st = 'idle'; e.vx = 0; sfx('step', 0.9, 0.8); shake = Math.max(shake, 3); }
+    if (e.z <= 0) landed(e);
     return;
   }
   // on the ground and free
   e.face = Math.sign(o.x - e.x) || e.face;
   e.block = !!inp.blk && e.z <= 0;
-  if (e.block) { play(e, 'hurt2', 0); e.t = 0.12; e.vx *= 0.8; e.x += e.vx * dt; walls(e); return; }
+  if (e.block) {
+    if (e.blockT <= 0) { if (e.clip !== 'block') { sfx('whir', 0.3, e.D.pitch * 0.8); } play(e, 'block', 1); } e.t += dt * e.spd;
+    e.vx *= 0.82; e.x += e.vx * dt; walls(e); return;
+  }
   const fwd = inp.x === e.face;
-  if (inp.spc && e.pow >= 50) { e.pow -= 50; startMove(e, e.D.special); return; }
-  if (inp.jmp) { e.st = 'jump'; e.vz = 470; e.z = 1; e.vx = inp.x * (e.D.heavy ? 110 : 160); restart(e, 'jump', 1); e.t = SPR[e.spr].clips.jump.dur * 0.25; sfx('steam', 0.5, 1.2); return; }
-  if (inp.kck) { startMove(e, fwd ? 'spin' : 'kick'); return; }
-  if (inp.pun) {
-    if (fwd && !(e.comboT > 0)) { startMove(e, 'upper'); return; }
-    e.combo = e.comboT > 0 ? (e.combo + 1) % PUNCHES.length : 0; startMove(e, PUNCHES[e.combo]); return;
-  }
-  e.vx *= 0.8;
-  if (inp.x) {
-    const back = !fwd, sp = e.D.sp * (back ? 0.75 : 1);
-    e.x += inp.x * sp * dt + e.vx * dt; play(e, 'walk', back ? -0.8 : 1); e.t += dt * Math.abs(e.spd) * (e.D.heavy ? 0.85 : 1.05);
-    e.stepT -= dt; if (e.stepT <= 0) { e.stepT = e.D.heavy ? 0.55 : 0.4; sfx('step', e.D.heavy ? 0.8 : 0.5, e.D.heavy ? 0.85 : 1.15); if (e.D.heavy) shake = Math.max(shake, 1.5); }
-  } else { e.x += e.vx * dt; play(e, 'idle', 1); e.t += dt; }
+  // double tap: Hornet fires its jets for a quick dash, Anvil lunges a heavy step
+  if (inp.x && inp.tap) { if (e.tapT < 0.28 && e.tapX === inp.x) { dash(e, inp.x); e.tapT = 9; return; } e.tapT = 0; e.tapX = inp.x; }
+  if (inp.spc && e.pow >= 50) { e.pow -= 50; startMove(e, moveName(e, fwd ? 's2' : 's1')); return; }
+  if (inp.jmp) { jump(e, inp.x); return; }
+  if (e.buf === 'kck') { e.buf = null; startMove(e, fwd ? moveName(e, 'fk') : 'kick'); return; }
+  if (e.buf === 'pun') { e.buf = null; punch(e, fwd); return; }
+  walk(e, dt, inp.x);
+}
+function punch(e, fwd) {
+  if (fwd && !(e.comboT > 0)) { startMove(e, 'upper'); return; }
+  e.combo = e.comboT > 0 ? e.combo + 1 : 0;
+  startMove(e, e.combo >= 2 ? moveName(e, 'p3') : PUNCHES[e.combo]);
+  if (e.combo >= 2) e.combo = -1;
+}
+// walking has weight: a giant takes a moment to get going and to stop
+function walk(e, dt, x) {
+  const back = x && x !== e.face, top = e.D.sp * (back ? 0.75 : 1);
+  e.vx += (x * top - e.vx) * Math.min(1, dt * (x ? e.D.acc : e.D.acc * 1.4));
+  if (e.dash > 0) e.dash -= dt; else if (Math.abs(e.vx) > top * 1.05) e.vx *= 0.9;
+  e.x += e.vx * dt; walls(e);
+  const v = Math.abs(e.vx);
+  if (v > 12) {
+    const movingBack = Math.sign(e.vx) !== e.face, s = clamp(v / e.D.sp, 0.35, 1.4) * (e.D.heavy ? 0.9 : 1);
+    if (movingBack && hasClip(e, 'walkb')) { play(e, 'walkb', s); e.t += dt * s; }
+    else { play(e, 'walk', movingBack ? -s : s); e.t += dt * s; }
+    stepEvents(e);
+  } else { play(e, 'idle', 1); e.t += dt * (e.D.heavy ? 0.85 : 1); }
+}
+function dash(e, x) {
+  if (e.D.jets) { e.vx = x * 430; e.z = 1; e.vz = 120; e.st = 'jump'; restart(e, 'jump', 1); e.t = SPR[e.spr].clips.jump.dur * 0.3; sfx('jet', 0.6); jets(e, 8); }
+  else { e.vx = x * 230; e.dash = 0.35; sfx('stomp', 0.7, 0.8); sfx('hiss', 0.4, 0.8); footfall(e, 1.3); }
+}
+function jump(e, x) {
+  e.st = 'jump'; e.vz = e.D.jumpV; e.z = 1; e.vx = x * e.D.jumpX; restart(e, 'jump', 1); e.t = SPR[e.spr].clips.jump.dur * 0.25;
+  sfx('hiss', 0.5, e.D.pitch); sfx('stomp', 0.5, 0.9); dustRing(e.x, 6, 0.6);
+  if (e.D.jets) { sfx('jet', 0.55); jets(e, 8); }
+}
+function landed(e) {
+  e.st = 'land'; e.landT = e.D.heavy ? 0.22 : 0.12; e.vx *= 0.4;
+  sfx('step', 0.9, e.D.heavy ? 0.75 : 1); sfx('stomp', e.D.heavy ? 0.9 : 0.5, e.D.heavy ? 0.7 : 1); if (e.D.heavy) sfx('rumble', 0.45);
+  shakeBy(e.D.heavy ? 8 : 3); dustRing(e.x, e.D.heavy ? 10 : 6, e.D.heavy ? 0.9 : 0.6);
+}
+function attackUpdate(e, dt, inp) {
+  const mv = MOVES[e.mv], c = clipOf(e), n = c.f.length, imp = impOf(e, mv);
+  let i = frameIdx(e);
+  // weight: a slow wind-up, a fast swing through the blow, then the follow-through
+  const warp = mv.win || mv.dur ? 1 : i < imp - 3 ? (mv.heavyMv ? 0.82 : 1) : i <= imp + 1 ? 1.35 : 0.95;
+  e.t += dt * e.spd * warp; i = frameIdx(e);
+  if (mv.go) { if (i >= mv.go[0] && i <= mv.go[1]) e.vx = e.face * mv.go[2]; else e.vx *= 0.85; e.x += e.vx * dt; }
+  else if (mv.dur) { e.runT -= dt; e.vx = e.face * mv.run; e.x += e.vx * dt; stepEvents(e); if (Math.random() < 0.3) puff('dust', e.x - e.face * 20, FEET - 2, 0.35, -e.face * 60, -20, 0.7, 0.4); }
+  else { if (e.z <= 0) e.x += e.vx * dt; e.vx *= mv.lunge > 200 ? 0.95 : 0.88; }
   walls(e);
-}
-// Anvil's Piston Slam: a shockwave rolls along the floor and throws whatever it reaches
-function pistonWave(a) {
-  waves.push({ x: a.x + a.face * 60 * a.k, dir: a.face, life: 0.75, a, hit: false });
-  shake = Math.max(shake, 8); sfx('crush', 0.9); sparks(a.x + a.face * 70 * a.k, FEET - 4, a.face, 24, '#ffb45a');
-}
-function wavesUpdate(dt) {
-  for (const w of waves) {
-    w.x += w.dir * 520 * dt; w.life -= dt;
-    if (Math.random() < 0.7) sparks(w.x, FEET - 4, w.dir, 2, '#ffcf7a');
-    if (Math.random() < 0.5) fx.push({ type: 'fire', x: w.x + rnd(-8, 8), y: FEET - rnd(0, 20), t: 0, life: 0.35, s: rnd(0.5, 0.8), rise: 50 });
-    const t = foeOf(w.a);
-    if (!w.hit && Math.abs(t.x - w.x) < 40 && t.z < 30 && canHit(t)) { w.hit = true; hit(t, w.a, MOVES.piston); }
+  if (mv.jets && Math.random() < 0.35) jets(e);
+  if (e.z > 0) { physicsAir(e, dt); if (e.z <= 0) { landed(e); return; } }
+  // the swing: a heavy rush of air just before the blow lands
+  if (!e.swung && !mv.win && !mv.dur && i >= imp - 2) { e.swung = 1; sfx(mv.heavyMv ? 'whoosh' : 'swing', mv.heavyMv ? 0.6 : 0.45, e.D.pitch * (mv.heavyMv ? 0.9 : 1)); }
+  if (mv.dur) {
+    if (!e.hits && strike(e)) { e.hits = 1; const t = foeOf(e); t.vx *= 1.2; }
+    if (e.runT <= 0 || e.hits || e.x <= 41 || e.x >= AW - 41) { e.st = 'idle'; e.vx *= 0.3; footfall(e, 1.5); if (e.x <= 41 || e.x >= AW - 41) { sfx('crush', 0.6); shakeBy(6); } }
+    return;
   }
-  waves = waves.filter(w => w.life > 0 && w.x > 0 && w.x < AW);
+  if (mv.quake) { if (i >= imp && !e.done) { e.done = 1; quake(e, mv); } }
+  else {
+    const live = mv.win ? i >= Math.floor(n * mv.win[0]) && i <= Math.ceil(n * mv.win[1]) : i >= imp - 1 && i <= imp + 1;
+    if (live && e.hits < (mv.multi || 1) && i - e.lastHitI >= 3) { if (strike(e)) { e.hits++; e.lastHitI = i; } }
+    if (mv.dust && i >= imp && !e.done) { e.done = 1; dustRing(e.x + e.face * 50 * e.k, 6, 0.7); shakeBy(4); sfx('stomp', 0.6, 0.8); }
+  }
+  // a combo can cancel the follow-through once the blow has landed
+  if (e.buf && i >= imp + 2 && !mv.spc && e.z <= 0) { const fwd = inp.x === e.face, b = e.buf; e.buf = null; e.comboT = 0.4; if (b === 'pun') punch(e, fwd); else startMove(e, fwd ? moveName(e, 'fk') : 'kick'); return; }
+  if (i >= imp + (mv.cut || 4) || clipDone(e)) { e.st = e.z > 0 ? 'jump' : 'idle'; e.comboT = 0.45; }
 }
 
 // ---------------------------------------------------------------- the crusher
@@ -311,11 +439,11 @@ function crusherUpdate(dt) {
   else if (c.st === 'fall') {
     c.vy += 2600 * dt; c.y += c.vy * dt;
     if (c.y >= CRUSH.drop) {
-      c.y = CRUSH.drop; c.st = 'hold'; c.t = 0.7; shake = Math.max(shake, 12); hitStop = Math.max(hitStop, 0.08); sfx('crush', 1); sfx('smash', 0.8);
+      c.y = CRUSH.drop; c.st = 'hold'; c.t = 0.7; shake = Math.max(shake, 12); hitStop = Math.max(hitStop, 0.08); sfx('crush', 1); sfx('smash', 0.8); sfx('rumble', 0.6); dustRing((CRUSH.x0 + CRUSH.x1) / 2, 14, 1); chunks((CRUSH.x0 + CRUSH.x1) / 2, 6);
       sparks(CRUSH.x0 + 10, FEET - 4, -1, 16, '#ffb45a'); sparks(CRUSH.x1 - 10, FEET - 4, 1, 16, '#ffb45a');
       for (const e of R) if (e.x > CRUSH.x0 - 10 && e.x < CRUSH.x1 + 10 && e.st !== 'ko') {
-        const dir = e.x < (CRUSH.x0 + CRUSH.x1) / 2 ? -1 : 1, mv = { dmg: 30, kb: 380, react: 'launch', snd: 'hit3', stop: 0.15, shake: 12, wave: 1 };
-        e.inv = 0; e.block = false; hit(e, { x: e.x - dir * 10, face: dir, D: { dmg: 1 }, name: 'The Crusher', crusher: 1, pow: 0 }, mv);
+        const dir = e.x < (CRUSH.x0 + CRUSH.x1) / 2 ? -1 : 1, mv = { dmg: 30, kb: 380, react: 'launch', snd: ['heavy', 'sub'], stop: 0.15, shake: 12, quake: 1 };
+        e.inv = 0; e.block = false; hit(e, { x: e.x - dir * 10, face: dir, D: { dmg: 1, pitch: 1 }, name: 'The Crusher', crusher: 1, pow: 0 }, mv);
       }
     }
   } else if (c.st === 'hold') { c.t -= dt; if (c.t <= 0) { c.st = 'rise'; sfx('steam', 0.7); } }
@@ -324,27 +452,37 @@ function crusherUpdate(dt) {
 
 // ---------------------------------------------------------------- the computer's robot
 function aiInput(e, dt) {
-  const o = foeOf(e), r = { x: 0, blk: false, pun: false, kck: false, spc: false, jmp: false };
+  const o = foeOf(e), r = { x: 0, blk: false, pun: false, kck: false, spc: false, jmp: false, tap: false };
   e.think -= dt;
   const dist = Math.abs(o.x - e.x), dir = Math.sign(o.x - e.x) || 1, reach = reachOf(e, 'cross');
   // stay out of the crusher's way when it warns
   const underC = e.x > CRUSH.x0 - 30 && e.x < CRUSH.x1 + 30;
   if (crusher.st === 'warn' && underC) { r.x = 1; return r; }
-  // block a punch that's coming
   // decide once per incoming attack whether to block it
-  if (o.st === 'atk' && o.atkN !== e.sawN) { e.sawN = o.atkN; if (dist < reachOf(o, o.mv) + 40 && !MOVES[o.mv].wave && Math.random() < 0.35) e.guard = 0.5; }
+  if (o.st === 'atk' && o.atkN !== e.sawN) { e.sawN = o.atkN; if (dist < reachOf(o, o.mv) + 60 && !MOVES[o.mv].quake && Math.random() < 0.35) e.guard = 0.55; }
   if (e.guard > 0) { e.guard -= dt; r.blk = true; return r; }
-  if (dist > reach + 10) { r.x = dir; if (e.think <= 0 && Math.random() < 0.02) r.jmp = true; return r; }
-  if (e.think <= 0) {
-    e.think = rnd(0.25, 0.7) * (e.D.heavy ? 1.2 : 0.85);
-    const p = Math.random();
-    if (e.pow >= 50 && p < 0.35) r.spc = true;
-    else if (p < 0.55) r.pun = true;
-    else if (p < 0.75) { r.pun = true; r.x = dir; }
-    else if (p < 0.9) r.kck = true;
-    else { r.x = -dir; e.think = 0.3; }
+  if (o.st === 'down' && dist < 70) { r.x = -dir; return r; }
+  // from range: close in, or open with a special that crosses the pit
+  if (dist > reach + 10) {
+    r.x = dir;
+    if (e.think <= 0) {
+      e.think = rnd(0.4, 0.9);
+      if (e.pow >= 50 && dist > 200 && dist < 420 && Math.random() < 0.35) { r.spc = true; return r; }   // charge or dive
+      if (e.D.jets && dist > 160 && Math.random() < 0.15) { r.tap = true; e.tapT = 0.05; e.tapX = dir; }  // jet dash in
+      else if (Math.random() < 0.04) r.jmp = true;
+    }
+    return r;
   }
-  if (o.st === 'down' && dist < 60) r.x = -dir;
+  if (e.think <= 0) {
+    e.think = rnd(0.3, 0.75) * (e.D.heavy ? 1.2 : 0.85);
+    const p = Math.random();
+    if (e.pow >= 50 && p < 0.3) { r.spc = true; if (Math.random() < 0.3) r.x = dir; }   // close in: the special (sometimes the forward one)
+    else if (p < 0.55) r.pun = true;
+    else if (p < 0.68) { r.pun = true; r.x = dir; }
+    else if (p < 0.8) r.kck = true;
+    else if (p < 0.88) { r.kck = true; r.x = dir; }
+    else { r.x = -dir; e.think = 0.35; }
+  }
   return r;
 }
 
@@ -354,17 +492,21 @@ function update(dt) {
   if (hitStop > 0) { hitStop -= dt; return; }
   if (slowT > 0) { slowT -= dt; dt *= 0.3; }
   phaseT -= dt;
-  if (phase === 'intro' && phaseT <= 0) { phase = 'fight'; callout = { text: 'Fight', t: 0.9, big: 1 }; sfx('boom', 0.6, 1.3); }
+  if (phase === 'intro' && phaseT <= 0) { phase = 'fight'; callout = { text: 'Fight', t: 0.9, big: 1 }; sfx('boom', 0.6, 1.3); sfx('sub', 0.6); }
   const live = phase === 'fight';
   const idle = { x: 0, blk: false };
+  // the winner shows off over the wreck
+  if (phase === 'ko' && phaseT < 2.4) for (const e of R) if (e.hp > 0 && !e.won && e.z <= 0 && !['launch', 'hurt', 'down', 'getup'].includes(e.st)) {
+    e.won = 1; e.st = 'win'; const c = SPR[e.spr].clips.intro; restart(e, 'intro', 1.2); e.t = c.dur * 0.15; e.vx = 0; sfx('servo', 0.5, e.D.pitch); sfx('hiss', 0.4);
+  }
   for (const e of R) robotUpdate(e, dt, !live ? idle : e.ai ? aiInput(e, dt) : readInput());
   if (live || phase === 'ko') separate();
-  wavesUpdate(dt); crusherUpdate(dt);
+  crusherUpdate(dt);
   for (const p of fx) {
     p.t += dt;
     if (p.type === 'spark') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; if (p.y > FEET) { p.y = FEET; p.vy *= -0.3; p.vx *= 0.6; } }
     else if (p.type === 'scrap') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1100 * dt; p.r += p.vr * dt; if (p.y > FEET - 2) { p.y = FEET - 2; p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } }
-    else if (p.type === 'fire') p.y -= (p.rise || 0) * dt;
+    else if (p.type === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.98; }
   }
   fx = fx.filter(p => p.type === 'oil' ? p.t < 0.6 : p.t < p.life);
   if (live) {
@@ -427,15 +569,25 @@ function drawRobot(e, ox, oy) {
   let t = clipTime(e, c);
   if (e.clip === 'walk' && e.spd < 0) t = c.dur - (e.t % c.dur);   // walking backwards
   const [sx, sy] = toScreen(e.x + ox, FEET - e.z + drop * e.k + oy);
-  F3.push({ key: e, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null,
-    tint: e.blockT > 0 ? [0.75, 0.9, 1.3] : e.inv > 0 && e.st === 'atk' ? [1.3, 1.2, 1.0] : null });
+  const blend = ['hurt', 'hurt2', 'launched', 'blockhit'].includes(e.clip) ? 0.05 : e.st === 'atk' ? 0.08 : e.D.heavy ? 0.18 : 0.12;
+  F3.push({ key: e, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null, blend,
+    tint: e.dying ? [0.55, 0.55, 0.6] : e.blockT > 0 ? [0.75, 0.9, 1.3] : e.inv > 0 && e.st === 'atk' ? [1.3, 1.2, 1.0] : null });
 }
-function drawFlame(x, y, s, t, alpha = 1) {
-  const F = SPR.fx && SPR.fx.clips.fire; if (!F || !(s > 0) || !isFinite(x + y)) return;
-  const n = F.f.length, i = ((Math.floor(t * F.fps) % n) + n) % n || 0;
-  const [fx_, fy, fw, fh, ox, oy] = F.f[i];
-  cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = alpha;
-  cx.translate(x, y); cx.scale(s, s); cx.drawImage(SPR.fx.img, fx_, fy, fw, fh, ox, oy, fw, fh); cx.restore();
+function drawPuff(p) {
+  const im = PUFF[p.kind]; if (!im) return;
+  const u = p.t / p.life, sz = 100 * p.s * (1 + u * 1.1);
+  cx.save(); cx.globalAlpha = p.a * (1 - u) * Math.min(1, p.t * 8); cx.translate(p.x, p.y); cx.rotate(p.rot + u);
+  cx.drawImage(im, -sz / 2, -sz / 2, sz, sz); cx.restore();
+}
+// a crackle of electricity: a short jagged bolt that flickers out
+function drawArc(p) {
+  let r = p.seed; const rr = () => { r = (r * 9301 + 49297) % 233280; return r / 233280 - 0.5; };
+  cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - p.t / p.life;
+  for (const [w, col] of [[3, 'rgba(80,170,255,.5)'], [1.2, '#e8f6ff']]) {
+    r = p.seed; cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); cx.moveTo(p.x, p.y);
+    let x = p.x, y = p.y; for (let i = 0; i < 5; i++) { x += rr() * p.len * 0.8; y += rr() * p.len * 0.8; cx.lineTo(x, y); } cx.stroke();
+  }
+  cx.restore();
 }
 function drawOil(p, x, y) {
   const B = SPR.fx && SPR.fx.clips.blood; if (!B) return;
@@ -465,6 +617,7 @@ function draw() {
     const r = 40 * e.k * Math.max(0.45, 1 - e.z / 260);
     cx.fillStyle = 'rgba(0,0,0,.55)'; cx.beginPath(); cx.ellipse(e.x, FEET + 2, r, r * 0.2, 0, 0, Math.PI * 2); cx.fill();
   }
+  for (const p of fx) if (p.type === 'puff' && p.kind === 'dust') drawPuff(p);
   F3 = []; for (const e of R) drawRobot(e, ox, oy);
   window.KR3D.frame(F3, drawDt);
   cx = cxTop; cx.setTransform(RES, 0, 0, RES, 0, 0); cx.clearRect(0, 0, W, H); worldT(ox, oy);
@@ -482,11 +635,11 @@ function draw() {
       cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
     } else if (p.type === 'scrap') {
       cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.globalAlpha = Math.min(1, (p.life - p.t) * 2);
-      cx.fillStyle = '#3a3630'; cx.fillRect(-p.s, -p.s * 0.4, p.s * 2, p.s * 0.8); cx.fillStyle = '#c9a23a'; cx.fillRect(-p.s, -p.s * 0.4, p.s * 2, 1.2); cx.restore();
+      if (p.stone) { cx.fillStyle = '#6b6157'; cx.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2); cx.fillStyle = '#8d8378'; cx.fillRect(-p.s, -p.s * 0.6, p.s * 2, 1); } else { cx.fillStyle = '#3a3630'; cx.fillRect(-p.s, -p.s * 0.4, p.s * 2, p.s * 0.8); cx.fillStyle = '#c9a23a'; cx.fillRect(-p.s, -p.s * 0.4, p.s * 2, 1.2); } cx.restore();
     } else if (p.type === 'oil') drawOil(p, p.x, p.y);
-    else { const u = p.t / p.life; drawFlame(p.x, p.y, p.s * (1 - u * 0.6), p.t + p.x * 0.01, 1 - u * u); }
+    else if (p.type === 'puff' && p.kind !== 'dust') drawPuff(p);
+    else if (p.type === 'arc') drawArc(p);
   }
-  for (const w of waves) for (let i = 0; i < 3; i++) drawFlame(w.x - w.dir * i * 14, FEET + 6, 0.7 - i * 0.12, w.life * 2 + i * 0.3, Math.min(1, w.life * 3));
   cx.setTransform(RES, 0, 0, RES, 0, 0);
   if (callout) {
     const u = 1 - callout.t / 1.4, sc = 1 + Math.max(0, 0.2 - u) * 2;
@@ -558,7 +711,7 @@ function loop(now) {
   if (!paused) { acc += dt; while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; } }
   draw(); requestAnimationFrame(loop);
 }
-window.__kr = { get R() { return R; }, get phase() { return phase; }, get crusher() { return crusher; }, get wins() { return wins; }, SPR, MOVES, newMatch, update, draw, VERSION, CAM };
+window.__kr = { get R() { return R; }, get phase() { return phase; }, get crusher() { return crusher; }, get wins() { return wins; }, SPR, MOVES, newMatch, update, draw, VERSION, CAM, startMove, get fx() { return fx; } };
 async function boot() {
   if (!window.KR3D) await new Promise(r => addEventListener('kr3d', r, { once: true }));
   window.KR3D.init(cvGl);

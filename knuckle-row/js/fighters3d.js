@@ -102,7 +102,7 @@ function frame(items, dt) {
       if (I.cur) { I.prev = I.cur; I.prevT = I.curT; I.bt = 0; } else { I.prev = null; I.bt = 1; }
       I.cur = it.clip;
     }
-    I.curT = it.t; I.bt = Math.min(1, I.bt + dt / BLEND);
+    I.curT = it.t; I.bt = Math.min(1, I.bt + dt / (it.blend || BLEND));
     for (const [n, a] of Object.entries(I.acts)) a.setEffectiveWeight(0);
     const a = act(I, it.clip); a.time = it.t; a.setEffectiveWeight(I.prev ? I.bt : 1);
     if (I.prev && I.bt < 1 && I.prev !== it.clip) { const p = act(I, I.prev); p.time = I.prevT; p.setEffectiveWeight(1 - I.bt); } else I.prev = null;

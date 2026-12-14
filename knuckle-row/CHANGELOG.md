@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.15.0 (Dec 14, 2026): Heavy Metal
+Jacob's playtest of 0.14.0: a good start, close to One Must Fall but not the same feel. Movement and animation flow needed a hard pass, fire had to go, more unique moves, no spin kick, and it had to look, feel and sound like two giant robots.
+- Weight: robots build up speed and slow to a stop instead of sliding at full pace. Heavy blows wind up slowly and then swing through fast, with real follow-through
+- Every footstep lands: a thud, dust off the floor and a shake of the pit (much bigger for Anvil). Jumps, landings and knockdowns throw up dust and concrete chunks
+- New motion capture for the robots: Anvil gets a hunched, breathing idle and a lumbering walk; Hornet walks properly backwards; both get a guard stance, heavy hit reactions, a pre-fight taunt and a victory pose
+- Combos flow: press during a move and the next one follows as soon as the blow lands. Punch chains jab, cross and a third heavy blow
+- No more spin kick, fireball or fire. New moves:
+  - Anvil: Hammer Fist (overhead slam that floors you), Wrecking Sweep (two-arm sweep), Drop Hammer (leaps and smashes the floor, throwing everything nearby), Bulldozer (armoured shoulder charge across the pit)
+  - Hornet: Blade Sweep, Jet Kick (jet-powered flying kick), Sky Dive (jet leap that strikes from above), and Stinger Rush now fires its jets
+- Dash: tap a direction twice. Hornet fires its jets; Anvil lunges a heavy step
+- Knockouts are mechanical: the robot's power dies, it goes dark, smokes and crackles with electricity. The finisher wrecks it in an explosion of metal
+- Sound rebuilt from the studio library: servos and hydraulics on every move, heavy metal whooshes, hollow armour impacts with a sub boom, blade cuts, plate hits, metal grinding on blocks, earthquake rumbles, jet thrusters, a powering-down whine and a wrecking explosion for the finisher
+- Balance: 12 wins each over 24 CPU-versus-CPU matches
+
 ## 0.14.0 (Dec 13, 2026): Giant Robots (Vertical Slice)
 Knuckle Row is now a one-on-one giant robot fighter. The street brawler is retired, and Brannigan moves to his own game.
 - Two robots, made for this game: Anvil, a heavy hitter with hammer fists, and Hornet, a fast blade striker. Pick one; the CPU takes the other

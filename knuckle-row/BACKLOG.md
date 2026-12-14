@@ -26,12 +26,12 @@ We reuse its design freely; robots, arenas, names, art and music are all our own
 - [ ] Roster to eight (Jacob: "updated copies of those robot designs and new ones"; we make our own robots in the same roles, not copies of One Must Fall's): Anvil, Hornet, Furnace, Tesla, Wrecker (flail arm), Drillbit (drill arms), Wraith (teleport dash), Bastion (shield and charge). About 35 credits each; about 248 left
 - [x] Vertical Slice (0.14.0, Dec 13): the Scrapyard Pit (Blender backdrop, arena scripts in `Game Assets/Meshy/Robot Fighter`), Anvil and Hornet, robot select, best of three rounds with a 99 second clock, punch chain, uppercut, kick, spin kick, flying kick, block, two specials on a power bar (Piston Slam, Stinger Rush), the crusher hazard, Knockdown, Scrapped and Crushed finishers, a fight camera, recorded metal sounds. CPU vs CPU balance tested at 8 to 8 over 16 matches
 - [x] Jacob's playtest of the Vertical Slice (Dec 14): "good start", close to One Must Fall but not the same feel
-- [ ] P2 Hard pass on movement and animation flow (Jacob: "needs a hard pass on movement and gameplay animation flow")
-- [ ] P2 No fire or fireballs: mechanical attacks only (Jacob: "rework fire ball and fire to more mechanical themed attacks")
-- [ ] P2 More unique moves per robot (Jacob: "more unique moves?")
-- [ ] P2 Remove the spin kick (Jacob: "remove spin kick from the giant robot that makes no sense")
-- [ ] P2 Must feel and look like two giant robots fighting (Jacob: "It has to feel like, and look like, two giant robots fighting eachother")
-- [ ] P2 Sound rework (Jacob: "and sound like, the sounds need work")
+- [x] P2 Hard pass on movement and animation flow (Jacob: "needs a hard pass on movement and gameplay animation flow")
+- [x] P2 No fire or fireballs: mechanical attacks only (Jacob: "rework fire ball and fire to more mechanical themed attacks")
+- [x] P2 More unique moves per robot (Jacob: "more unique moves?")
+- [x] P2 Remove the spin kick (Jacob: "remove spin kick from the giant robot that makes no sense")
+- [x] P2 Must feel and look like two giant robots fighting (Jacob: "It has to feel like, and look like, two giant robots fighting eachother")
+- [x] P2 Sound rework (Jacob: "and sound like, the sounds need work") — all six in 0.15.0, waiting on Jacob's next playtest
 - [ ] Pick the game's name with Jacob after he plays the demo (his call, Dec 13: "Playable demo first"; working title Knuckle Row)
 - [ ] Robot finishers that tear armour off (plates as separate pieces), pilots and portraits
 - [ ] A floor texture that reads under the floodlights (concrete is flat at this angle); scrap piles at the pit edges
