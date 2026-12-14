@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0 (Dec 14, 2026): Planted Feet
+Jacob: "then focus on movement and animations. they need work."
+- Feet stay planted: each walk now plays at exactly the speed the robot moves, measured from the robots' own foot bones. Anvil's feet used to slide backwards under it like a moonwalk; now every step lands and holds. Anvil walks a touch faster (80, was 70) so its slower, heavier stride doesn't drag
+- Robots turn round instead of flipping: when they cross over, each one swings to face the camera and back out the other way. Anvil takes about a third of a second, Hornet half that
+- Knockback skids: a robot driven back by a heavy blow or a blocked hit drags its feet, kicking up dust, grinding metal and, on the hardest hits, throwing sparks
+- Balance: Anvil hits a little harder (damage 1.0, was 0.9). Over 60 CPU-versus-CPU matches Anvil won 28, Hornet 32 (a bigger test showed Anvil had been losing about two in three)
+
 ## 0.16.0 (Dec 14, 2026): Damage And Destruction
 Jacob picked damage and destruction as the next hard pass.
 - Armour tears off as a robot takes a beating: a plate comes away at about three quarters, half and a quarter health (shoulders, then chest and thighs, then forearms and back). Each one flies off as a real piece of the robot, bounces and lies in the pit as wreckage

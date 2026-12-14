@@ -89,7 +89,7 @@ function make(name) {
   const mats = []; model.traverse(o => { if (o.isMesh) mats.push(o.material); });
   const base = mats.map(m => m.color.clone()), maps = mats.map(m => m.map);
   let skinned = null; model.traverse(o => { if (o.isSkinnedMesh && !skinned) skinned = o; });
-  return { name, root, flip, model, skinned, torn: new Set(), mats, base, maps, skin: null, mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, curT: 0, prev: null, prevT: 0, bt: 1, tint: null };
+  return { name, root, flip, yaw, model, skinned, torn: new Set(), face: 0, turnP: 1, mats, base, maps, skin: null, mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, curT: 0, prev: null, prevT: 0, bt: 1, tint: null };
 }
 // outfit textures for thug types, loaded once and shared
 const SKINS = {};
@@ -117,7 +117,14 @@ function frame(items, dt) {
     const a = act(I, it.clip); a.time = it.t; a.setEffectiveWeight(I.prev ? I.bt : 1);
     if (I.prev && I.bt < 1 && I.prev !== it.clip) { const p = act(I, I.prev); p.time = I.prevT; p.setEffectiveWeight(1 - I.bt); } else I.prev = null;
     I.mixer.update(0);
-    I.root.position.set(it.x, -it.y, it.depth); I.root.scale.setScalar(it.s); I.flip.scale.x = it.face < 0 ? -1 : 1;
+    I.root.position.set(it.x, -it.y, it.depth); I.root.scale.setScalar(it.s);
+    // a giant turns round: it swings to face the camera, swaps sides there, then swings out the other way
+    if (!I.face) { I.face = it.face; I.turnP = 1; }
+    if (it.face !== I.face && I.turnP >= 1) { I.from = I.face; I.face = it.face; I.turnP = 0; }
+    else if (it.face !== I.face) { I.face = it.face; I.from = -it.face; I.turnP = 1 - I.turnP; }
+    I.turnP = Math.min(1, I.turnP + dt / (it.turn || 0.16));
+    const tp = I.turnP, ease = tp < 0.5 ? 1 - 2 * tp : 2 * tp - 1;
+    I.flip.scale.x = (tp < 0.5 ? I.from : I.face) < 0 ? -1 : 1; I.yaw.rotation.y = YAW * ease;
     const bulk = it.bulk || 1; I.model.scale.set(bulk, 1, bulk);
     if (I.skin !== it.skin) { I.skin = it.skin; I.mats.forEach((m, i) => { m.map = it.skin ? skinTex(it.skin) : I.maps[i]; m.needsUpdate = true; }); }
     const al = it.alpha == null ? 1 : it.alpha, tc = it.tint ? TC.setRGB(it.tint[0], it.tint[1], it.tint[2]) : null;
@@ -129,6 +136,31 @@ function frame(items, dt) {
   for (const [k, I] of LIVE) if (!seen.has(k)) { I.root.visible = false; repair(I); POOL[I.name].push(I); LIVE.delete(k); }
   debrisUpdate(Math.min(dt, 0.05));
   renderer.render(scene, camera);
+}
+
+// ---------------------------------------------------------------- gait
+// For a walk cycle played in place, the planted foot slides backwards at exactly the speed the robot should travel.
+// Measure that, so the game can play the walk at the rate that keeps feet planted on the floor.
+const GAIT = {};
+function gait(name, clip) {
+  const id = name + ':' + clip; if (GAIT[id] != null) return GAIT[id];
+  const M = MODELS[name], C = M && M.clips[clip]; if (!C) return 0;
+  const I = POOL[name].pop() || make(name); I.root.visible = false;
+  const mixer = new THREE.AnimationMixer(I.model), a = mixer.clipAction(C); a.play();
+  const bones = {}; I.model.traverse(o => { if (o.isBone) { const n = short(o); if (n === 'LeftToeBase' || n === 'RightToeBase' || n === 'LeftFoot' || n === 'RightFoot') bones[n] = o; } });
+  const feet = [bones.LeftToeBase || bones.LeftFoot, bones.RightToeBase || bones.RightFoot].filter(Boolean);
+  const N = 48, dur = C.duration, samples = feet.map(() => []);
+  I.root.updateMatrixWorld(true); const inv = new THREE.Matrix4();
+  for (let i = 0; i <= N; i++) {
+    a.time = dur * i / N; mixer.update(0); I.model.updateMatrixWorld(true); inv.copy(I.model.matrixWorld).invert();
+    feet.forEach((b, j) => samples[j].push(V.setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv).clone()));
+  }
+  // a planted foot slides steadily backwards (-z) while the other swings forward: take the typical backward speed
+  const back = [];
+  for (const S of samples) for (let i = 1; i < S.length; i++) { const v = (S[i].z - S[i - 1].z) / (dur / N); if (v < 0) back.push(-v); }
+  back.sort((x, y) => x - y); const sum = back.length ? back[Math.floor(back.length / 2)] : 0, cnt = back.length ? 1 : 0;
+  mixer.stopAllAction(); mixer.uncacheRoot(I.model); POOL[name].push(I);
+  return (GAIT[id] = cnt ? sum / cnt : 0);
 }
 
 // ---------------------------------------------------------------- damage: armour and limbs that tear off
@@ -228,5 +260,5 @@ function debrisUpdate(dt) {
   }
 }
 function setCam(c) { CAMS = c; }
-window.KR3D = { init, resize, load, frame, tear, joint, repair: repairKey, clearDebris, setCam, THREE, get dbg() { return { renderer, scene }; } };
+window.KR3D = { init, resize, load, frame, gait, tear, joint, repair: repairKey, clearDebris, setCam, THREE, get dbg() { return { renderer, scene }; } };
 dispatchEvent(new Event('kr3d'));

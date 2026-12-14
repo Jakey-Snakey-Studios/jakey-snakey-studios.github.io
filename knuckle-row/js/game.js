@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.16.0';
+const VERSION = '0.17.0';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -18,7 +18,7 @@ let cx = cxBot, RES = 1;
 // rate: attack speed; heavy: shrugs off light hits; pitch: how deep its machinery sounds
 // moves: p3 ends the punch chain, fk is forward + kick, s1 is the special, s2 is forward + special
 const ROBOTS = {
-  anvil:  { name: 'Anvil', tag: 'Heavy Hitter', k: 1.28, sp: 70, acc: 2.4, hp: 210, dmg: 0.9, rate: 0.82, heavy: 1, pitch: 0.8, col: '#f2b631', jumpV: 430, jumpX: 105,
+  anvil:  { name: 'Anvil', tag: 'Heavy Hitter', k: 1.28, sp: 80, acc: 2.4, hp: 210, dmg: 1, rate: 0.82, heavy: 1, pitch: 0.8, col: '#f2b631', jumpV: 430, jumpX: 105,
             moves: { p3: 'hammer', fk: 'sweep', s1: 'drop', s2: 'charge' },
             blurb: 'Slow, armoured and built to flatten.' },
   hornet: { name: 'Hornet', tag: 'Blade Striker', k: 1.2, sp: 112, acc: 5.5, hp: 220, dmg: 1.25, rate: 1.3, heavy: 0, pitch: 1.08, col: '#e0353b', jumpV: 520, jumpX: 165, jets: 1,
@@ -383,9 +383,9 @@ function robotUpdate(e, dt, inp) {
   if (e.st === 'down') { e.lieT -= dt; if (e.lieT <= 0) { e.st = 'getup'; restart(e, 'getup', 1.5); sfx('servo', 0.5, e.D.pitch * 0.8); sfx('hiss', 0.35); } return; }
   if (e.st === 'getup') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'idle'; e.inv = 0.5; footfall(e); } return; }
   if (e.st === 'launch') { e.t += dt * e.spd; physicsAir(e, dt); walls(e); return; }
-  if (e.st === 'hurt') { e.t += dt * e.spd; e.stun -= dt; e.x += e.vx * dt; e.vx *= 0.86; walls(e); if (e.stun <= 0) e.st = 'idle'; return; }
+  if (e.st === 'hurt') { e.t += dt * e.spd; e.stun -= dt; e.x += e.vx * dt; e.vx *= 0.86; walls(e); skid(e, dt); if (e.stun <= 0) e.st = 'idle'; return; }
   if (e.st === 'ko' || phase === 'ko' || phase === 'over') { play(e, 'idle', 0.8); e.t += dt * e.spd; e.x += e.vx * dt; e.vx *= 0.9; return; }
-  if (e.st === 'land') { e.landT -= dt; e.vx *= 0.7; e.x += e.vx * dt; play(e, 'idle', 0.8); e.t += dt; if (e.landT <= 0) e.st = 'idle'; return; }
+  if (e.st === 'land') { e.landT -= dt; e.vx *= 0.7; e.x += e.vx * dt; skid(e, dt); play(e, 'idle', 0.8); e.t += dt; if (e.landT <= 0) e.st = 'idle'; return; }
   if (e.st === 'atk') return attackUpdate(e, dt, inp);
   if (e.st === 'jump') {
     physicsAir(e, dt); walls(e);
@@ -400,7 +400,7 @@ function robotUpdate(e, dt, inp) {
   e.block = !!inp.blk && e.z <= 0;
   if (e.block) {
     if (e.blockT <= 0) { if (e.clip !== 'block') { sfx('whir', 0.3, e.D.pitch * 0.8); } play(e, 'block', 1); } e.t += dt * e.spd;
-    e.vx *= 0.82; e.x += e.vx * dt; walls(e); return;
+    e.vx *= 0.82; e.x += e.vx * dt; walls(e); skid(e, dt); return;
   }
   const fwd = inp.x === e.face;
   // double tap: Hornet fires its jets for a quick dash, Anvil lunges a heavy step
@@ -417,6 +417,16 @@ function punch(e, fwd) {
   startMove(e, e.combo >= 2 ? moveName(e, 'p3') : PUNCHES[e.combo]);
   if (e.combo >= 2) e.combo = -1;
 }
+// knocked back on its feet, a giant's feet drag across the floor: dust kicks up and the metal grinds
+function skid(e, dt) {
+  const v = Math.abs(e.vx);
+  if (v < 45 || e.z > 0) { e.skidding = 0; return; }
+  if (!e.skidding) { e.skidding = 1; if (v > 90) sfx('grind', Math.min(0.5, v / 500), e.D.pitch * 0.9); }
+  if (Math.random() < dt * (6 + v / 25)) { const back = Math.sign(e.vx); puff('dust', e.x + back * rnd(10, 26) * e.k, FEET - 2, rnd(0.18, 0.3) * e.k, back * rnd(30, 70), -rnd(10, 30), rnd(0.5, 0.8), 0.35); }
+  if (v > 160 && Math.random() < dt * 20) sparks(e.x + Math.sign(e.vx) * 18 * e.k, FEET - 4, Math.sign(e.vx), 2, '#ffc36a');
+}
+// ground speed of a walk clip at normal rate, in game units per second
+function gaitOf(e, clip) { const k = e.spr + clip; if (gaitOf[k] == null) gaitOf[k] = window.KR3D.gait ? window.KR3D.gait(e.spr, clip) * 81 * e.k : 0; return gaitOf[k]; }
 // walking has weight: a giant takes a moment to get going and to stop
 function walk(e, dt, x) {
   const back = x && x !== e.face, top = e.D.sp * (back ? 0.75 : 1);
@@ -425,9 +435,10 @@ function walk(e, dt, x) {
   e.x += e.vx * dt; walls(e);
   const v = Math.abs(e.vx);
   if (v > 12) {
-    const movingBack = Math.sign(e.vx) !== e.face, s = clamp(v / e.D.sp, 0.35, 1.4) * (e.D.heavy ? 0.9 : 1);
-    if (movingBack && hasClip(e, 'walkb')) { play(e, 'walkb', s); e.t += dt * s; }
-    else { play(e, 'walk', movingBack ? -s : s); e.t += dt * s; }
+    // play the walk at the rate that keeps the planted foot still on the floor
+    const movingBack = Math.sign(e.vx) !== e.face, clip = movingBack && hasClip(e, 'walkb') ? 'walkb' : 'walk', g = gaitOf(e, clip);
+    const s = g ? clamp(v / g, 0.3, 2) : clamp(v / e.D.sp, 0.35, 1.4);
+    play(e, clip, movingBack && clip === 'walk' ? -s : s); e.t += dt * s;
     stepEvents(e);
   } else { play(e, 'idle', 1); e.t += dt * (e.D.heavy ? 0.85 : 1); }
 }
@@ -618,7 +629,7 @@ function drawRobot(e, ox, oy) {
   if (e.clip === 'walk' && e.spd < 0) t = c.dur - (e.t % c.dur);   // walking backwards
   const [sx, sy] = toScreen(e.x + ox, FEET - e.z + drop * e.k + oy);
   const blend = ['hurt', 'hurt2', 'launched', 'blockhit'].includes(e.clip) ? 0.05 : e.st === 'atk' ? 0.08 : e.D.heavy ? 0.18 : 0.12;
-  F3.push({ key: 'r' + e.side, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null, blend,
+  F3.push({ key: 'r' + e.side, turn: e.D.heavy ? 0.3 : 0.17, spr: e.spr, clip: e.clip, t, x: sx, y: sy, depth: e.side * 4, s: 81 * e.k * CAM.z, face: e.face, alpha: 1, bulk: 1, skin: null, blend,
     tint: e.dying ? [0.55, 0.55, 0.6] : e.blockT > 0 ? [0.75, 0.9, 1.3] : e.inv > 0 && e.st === 'atk' ? [1.3, 1.2, 1.0] : null });
 }
 function drawPuff(p) {
