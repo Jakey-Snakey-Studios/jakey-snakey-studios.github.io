@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.18.0';
+const VERSION = '0.18.1';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -100,10 +100,22 @@ const keys = {}, latch = { pun: false, kck: false, spc: false, jmp: false }, pad
 const KEYMAP = { KeyJ: 'pun', KeyZ: 'pun', KeyK: 'kck', KeyX: 'kck', KeyL: 'spc', KeyC: 'spc' };
 addEventListener('keydown', e => {
   if (!e.repeat) { if (KEYMAP[e.code]) latch[KEYMAP[e.code]] = true; if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) latch.jmp = true; }
-  keys[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true; litKey(e.code, true); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   audioInit(); if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; litKey(e.code, false); });
+// mouse players: left click punches, right click kicks (only during a fight, and not on the Pause button)
+addEventListener('mousedown', e => {
+  if (state !== 'play' || paused || e.target.closest('button')) return;
+  audioInit(); if (e.button === 0) { latch.pun = true; litKey('KeyJ', true, 160); } else if (e.button === 2) { latch.kck = true; litKey('KeyK', true, 160); }
+});
+addEventListener('contextmenu', e => { if (state === 'play') e.preventDefault(); });
+// the key legend on computers: each key lights while it's held, so you can see the game heard it
+const KEYLIT = { KeyJ: 'J', KeyZ: 'J', KeyK: 'K', KeyX: 'K', KeyL: 'L', KeyC: 'L', KeyS: 'S', ArrowDown: 'S', ShiftLeft: 'S', ShiftRight: 'S', KeyW: 'W', ArrowUp: 'W', Space: 'W', KeyA: 'M', KeyD: 'M', ArrowLeft: 'M', ArrowRight: 'M' };
+function litKey(code, on, ms) {
+  const k = KEYLIT[code]; if (!k) return; const el = document.querySelector('#keys [data-k="' + k + '"]'); if (!el) return;
+  el.classList.toggle('lit', on); if (ms) setTimeout(() => el.classList.remove('lit'), ms);
+}
 function readInput() {
   let x = 0, up = false;
   if (keys.ArrowLeft || keys.KeyA) x -= 1; if (keys.ArrowRight || keys.KeyD) x += 1;
@@ -271,6 +283,7 @@ function hit(t, a, mv) {
     if (t.hp <= 0) t.hp = 1;
     return;
   }
+  if (vsYou && a.think != null) a.think = Math.max(a.think, rnd(0.45, 0.75));   // the CPU gives you a turn after it lands one
   t.hp -= dmg; t.face = -dir; a.pow = Math.min(100, a.pow + dmg * 0.9); t.pow = Math.min(100, t.pow + dmg * 0.6);
   sparks(t.x - dir * 20 * t.k, hy, dir, big ? 28 : 14, '#ffb45a');
   if (big) { oil(t, dir); puff('smoke', t.x, hy, 0.4 * t.k, dir * 40, -30, 0.8, 0.4); }
@@ -327,7 +340,7 @@ function physicsAir(e, dt) {
     e.z = 0;
     if (e.st === 'launch') {
       if (Math.abs(e.vz) > 280 && !e.bounced) { e.vz = 150; e.z = 1; e.bounced = true; e.vx *= 0.5; sfx('fall', 0.9); sfx('stomp', 0.7, 0.7); shakeBy(e.D.heavy ? 8 : 6); dustRing(e.x, 6, 0.6); return; }
-      e.st = 'down'; e.lieT = e.dying ? 99 : 0.75; e.vx = 0; e.bounced = false; e.juggle = 0;
+      e.st = 'down'; e.lieT = e.dying ? 99 : 0.45; e.vx = 0; e.bounced = false; e.juggle = 0;
       sfx('fall', 1); sfx('rumble', 0.7); sfx('stomp', 0.8, 0.6); shakeBy(e.D.heavy ? 10 : 7);
       sparks(e.x, FEET - 6, 1, 8, '#ffb45a'); sparks(e.x, FEET - 6, -1, 8, '#ffb45a'); dustRing(e.x, 10, 0.8); chunks(e.x, 4);
     }
@@ -385,7 +398,8 @@ function robotUpdate(e, dt, inp) {
   const o = foeOf(e);
   if (e.st === 'intro') { e.t += dt * e.spd; if (clipDone(e)) play(e, 'idle', 0.8); if (phase !== 'intro') { e.st = 'idle'; play(e, 'idle'); } return; }
   if (e.st === 'win') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'ko'; play(e, 'idle', 0.8); } return; }
-  if (e.st === 'down') { e.lieT -= dt; if (e.lieT <= 0) { e.st = 'getup'; restart(e, 'getup', 1.5); sfx('servo', 0.5, e.D.pitch * 0.8); sfx('hiss', 0.35); } return; }
+  // knocked down: back up quicker, and quicker still if you hammer Punch or Kick
+  if (e.st === 'down') { e.lieT -= dt; if (!e.ai && (inp.pun || inp.kck) && !e.dying) { e.lieT -= 0.12; e.buf = null; } if (e.lieT <= 0) { e.st = 'getup'; restart(e, 'getup', 2.1); sfx('servo', 0.5, e.D.pitch * 0.8); sfx('hiss', 0.35); } return; }
   if (e.st === 'getup') { e.t += dt * e.spd; if (clipDone(e)) { e.st = 'idle'; e.inv = 0.5; footfall(e); } return; }
   if (e.st === 'launch') { e.t += dt * e.spd; physicsAir(e, dt); walls(e); return; }
   if (e.st === 'hurt') { e.t += dt * e.spd; e.stun -= dt; e.x += e.vx * dt; e.vx *= 0.86; walls(e); skid(e, dt); if (e.stun <= 0) e.st = 'idle'; return; }
@@ -768,6 +782,7 @@ function showScreen(n) {
   document.querySelectorAll('.scr').forEach(s => s.classList.toggle('hide', s.id !== n));
   document.getElementById('touch').classList.toggle('hide', n !== 'play');
   document.getElementById('bPause').classList.toggle('hide', n !== 'play');
+  document.getElementById('keys').classList.toggle('hide', n !== 'play');
   if (n === 'over') {
     const you = R[0];
     document.getElementById('overHead').textContent = overWinner === 0 ? 'You Win' : 'You Lose';

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.1 (Dec 15, 2026): Hands On The Keys
+Jacob, on a laptop keyboard as Anvil: "controls aren't great, I couldn't get a hit in." Pressing Punch seemed to do nothing.
+- On a laptop or desktop, a key guide now sits at the bottom of the fight: A D Move, J Punch, K Kick, L Special, S Block, W Jump. Each key lights gold while you press it, so you can see the game heard you. Phones and tablets keep their on-screen buttons and don't show it
+- Mouse works too: left click punches, right click kicks
+- Back up faster after a knockdown: you stay on the floor for less time and stand up quicker. Tapping Punch or Kick while down gets you up sooner still. Before, about one press in six landed while you were on the floor and did nothing
+- The CPU gives you a moment to answer after it lands a blow, instead of chaining straight into the next one. A test player tapping Punch at human speed took about a third less damage
+
 ## 0.18.0 (Dec 14, 2026): Heavy Hands
 Feel pass on hits and timing.
 - Blows come out sooner. Every move used to begin with a slice of idle motion capture before the real wind-up; they now start at the wind-up. Anvil: jab lands in 10 frames (was 15), cross 14 (was 22), kick 18 (was 33), Hammer Fist 22 (was 33), Wrecking Sweep 28 (was 39), Drop Hammer 48 (was 75). Hornet: jab 6, cross 10, uppercut 10

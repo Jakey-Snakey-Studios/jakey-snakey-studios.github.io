@@ -40,6 +40,7 @@ We reuse its design freely; robots, arenas, names, art and music are all our own
 - [x] (0.17.2) P3 Camera: on some heavy hits the camera punches in far enough to cut the attacker's feet off the bottom of the screen
 - [x] (0.17.2) P3 Close range: the two robots overlap a lot when trading punches (Anvil's body covers Hornet); look at the stand-off distance in the next feel pass
 - [x] P2 Feel pass on hits and timing (Jacob, Dec 14: "go for the next pass") — 0.18.0: faster startups, live sparks in the hit freeze, uppercut on the fist, step-in, Anvil armour on big swings, rebalanced 6 to 6
+- [x] P1 Laptop controls (Jacob, Dec 15: "controls aren't great, I couldn't get a hit in"; laptop keyboard, Anvil, pressing Punch did nothing) — 0.18.1: key guide that lights up, mouse punch and kick, faster get-up with mash, CPU pauses after landing a hit
 - [ ] P3 The Pause button can sit over a robot's raised fist on phones; consider a small corner icon
 - [ ] A floor texture that reads under the floodlights (concrete is flat at this angle); scrap piles at the pit edges
 

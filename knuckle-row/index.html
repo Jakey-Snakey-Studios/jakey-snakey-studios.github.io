@@ -42,6 +42,11 @@ body{display:grid;place-items:center;height:100dvh;font-family:var(--bd);font-we
 .pick i{display:block;font-style:normal;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c9d2de;padding:0 8px 10px}
 .pick:active{transform:translateY(2px)}
 #pickAnvil b{color:#f2b631}#pickHornet b{color:#e0353b}
+#keys{position:fixed;z-index:12;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;font:600 13px var(--bd);color:#ece6da;white-space:nowrap}
+#keys span{display:flex;align-items:center;gap:6px;padding:4px 9px 4px 4px;background:#05060acc;border:1px solid #ece6da33;border-radius:3px;transition:background .08s,border-color .08s}
+#keys b{display:grid;place-items:center;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;font:400 14px var(--hd);color:#05060a;background:#ece6da;border-radius:2px}
+#keys span.lit{background:#f2b631cc;border-color:#f2b631;color:#05060a}#keys span.lit b{background:#05060a;color:#f2b631}
+#keys.hide,html.sc #keys{display:none}@media (pointer:coarse){#keys{display:none}}
 #bPause{position:fixed;z-index:15;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:400 14px var(--hd);letter-spacing:.06em;padding:6px 12px;background:#0009;color:#fff;border:1px solid #fff6;border-radius:2px}
 @media (pointer:fine){#touch{display:none}}
 html.sc #bPause,html.sc #touch,html.sc #ver{display:none}
@@ -105,6 +110,7 @@ html.sc-wait #cv,html.sc-wait .layer{opacity:0}
   <div id="btns"><button id="bBlk" aria-label="Block"></button><button id="bSpc" aria-label="Special"></button><button id="bKck" aria-label="Kick"></button><button id="bPun" aria-label="Punch"></button></div>
 </div>
 <button id="bPause" class="hide">Pause</button>
+<div id="keys" class="hide"><span data-k="M"><b>A D</b>Move</span><span data-k="J"><b>J</b>Punch</span><span data-k="K"><b>K</b>Kick</span><span data-k="L"><b>L</b>Special</span><span data-k="S"><b>S</b>Block</span><span data-k="W"><b>W</b>Jump</span></div>
 <div id="ver"></div>
 <div id="deck"><div class="tip">Turn Sideways For The <b>Full Pit</b></div></div>
 
