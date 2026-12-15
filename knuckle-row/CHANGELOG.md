@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.18.2 (Dec 15, 2026): Faster Download
+- Anvil and Hornet now ship compressed (Draco): the two robot models take 3.1 MB instead of 5.8 MB. They look and move the same: both were rendered before and after and compared, with every bone, animation and material unchanged.
+
 ## 0.18.1 (Dec 15, 2026): Hands On The Keys
 Jacob, on a laptop keyboard as Anvil: "controls aren't great, I couldn't get a hit in." Pressing Punch seemed to do nothing.
 - On a laptop or desktop, a key guide now sits at the bottom of the fight: A D Move, J Punch, K Kick, L Special, S Block, W Jump. Each key lights gold while you press it, so you can see the game heard you. Phones and tablets keep their on-screen buttons and don't show it

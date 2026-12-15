@@ -2,6 +2,9 @@
 // The game logic stays 2D; this draws each fighter at its screen spot with the same camera angle the sprites had.
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from '../lib/jsm/loaders/DRACOLoader.js';
+// 0.18.2: the robots ship Draco-compressed (decoder bundled in lib/draco, no CDN)
+const DRACO = new DRACOLoader().setDecoderPath('lib/draco/').setDecoderConfig({ type: 'wasm' });
 import { RoomEnvironment } from '../lib/jsm/environments/RoomEnvironment.js';
 
 const PITCH = THREE.MathUtils.degToRad(13), YAW = THREE.MathUtils.degToRad(70), BLEND = 0.09;
@@ -49,7 +52,7 @@ function resize(w, h, r) {
   placeSun();
 }
 async function load(name, url) {
-  const g = await new GLTFLoader().loadAsync(url);
+  const g = await new GLTFLoader().setDRACOLoader(DRACO).loadAsync(url);
   const clips = {}; for (const c of g.animations) {
     // body moves come from the clip; only the hips may travel (bone lengths stay the wearer's own)
     c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale') && (!t.name.endsWith('.position') || /Hips\.position$/.test(t.name)));
