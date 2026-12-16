@@ -42,29 +42,29 @@
     // a way out from the turn card: straight back to the showcase (studio site only)
     if (onSite && C.slug) { var rb = document.createElement('a'); rb.className = 'rb'; rb.href = '../showcase/#' + C.slug; rb.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back To Showcase</span>'; rb.addEventListener('click', function () { ui() }); rot.firstChild.appendChild(rb) }
     if (SC || C.noTurn) { rot = document.createElement('div'); rot.id = 'jssRotOff' } else document.body.appendChild(rot);
-    var coarse = window.matchMedia && matchMedia('(pointer:coarse)'), lastW = 0, lastH = 0, stableT = 0, settleRaf = 0, fadeT = 0;
+    var coarse = window.matchMedia && matchMedia('(pointer:coarse)'), lastW = 0, lastH = 0, stableT = 0, settleRaf = 0, fadeT = 0, settling = false;
     function size() { var v = window.visualViewport; return [Math.round(v ? v.width : innerWidth), Math.round(v ? v.height : innerHeight)] }
     function wrong() { if (!(coarse && coarse.matches)) return false; var s = size(); return want === 'portrait' ? s[0] > s[1] * .9 : s[1] > s[0] }
     function settle() { // wait for the size to stop changing for 350 ms, then fade the card off
-      cancelAnimationFrame(settleRaf); stableT = performance.now();
+      if (settling) return; settling = true; cancelAnimationFrame(settleRaf); stableT = performance.now(); // already waiting: don't restart the wait
       (function tick() {
-        if (wrong()) return chk();
+        if (wrong()) { settling = false; return chk() }
         var s = size(); if (s[0] !== lastW || s[1] !== lastH) { lastW = s[0]; lastH = s[1]; stableT = performance.now() }
         if (performance.now() - stableT < 350) { settleRaf = requestAnimationFrame(tick); return }
         try { dispatchEvent(new Event('resize')) } catch (e) {} // one last resize at the final size, under the card
-        requestAnimationFrame(function () { rot.classList.add('fade'); clearTimeout(fadeT); fadeT = setTimeout(function () { if (!wrong()) { rot.classList.remove('on', 'fade'); document.documentElement.classList.remove('jss-turning') } }, 420) });
+        requestAnimationFrame(function () { rot.classList.add('fade'); settling = false; clearTimeout(fadeT); fadeT = setTimeout(function () { if (!wrong()) { rot.classList.remove('on', 'fade'); document.documentElement.classList.remove('jss-turning') } }, 420) });
       })();
     }
     function chk() {
       if (!rot.parentNode) return;
-      if (wrong()) { cancelAnimationFrame(settleRaf); clearTimeout(fadeT); rot.classList.remove('fade'); rot.classList.add('on'); document.documentElement.classList.add('jss-turning') }
+      if (wrong()) { cancelAnimationFrame(settleRaf); settling = false; clearTimeout(fadeT); rot.classList.remove('fade'); rot.classList.add('on'); document.documentElement.classList.add('jss-turning') }
       else if (rot.classList.contains('on') && !rot.classList.contains('fade')) settle();
     }
     chk();
     addEventListener('resize', chk);
     if (window.visualViewport) visualViewport.addEventListener('resize', chk);
     try { screen.orientation.addEventListener('change', chk) } catch (e) {}
-    addEventListener('orientationchange', chk);
+    addEventListener('orientationchange', function () { chk(); setTimeout(chk, 300); setTimeout(chk, 900) }); // iOS can report the old size at the turn: look again once it settles
     addEventListener('pointerdown', function () { try { screen.orientation.lock(want).catch(function () {}) } catch (e) {} }, { once: true });
     // ---- 3) Menu sounds ----
     if (C.uiSfx) document.addEventListener('click', function (e) {

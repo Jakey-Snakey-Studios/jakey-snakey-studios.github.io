@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.18.5 (Dec 16, 2026): Home Screen Fix
+- Fills the whole iPhone screen when played from the Home Screen. It had no Home Screen fit at all, so iOS left a black strip along the bottom; it now gets the studio's fit like every other game.
+
 ## 0.18.4 (Dec 16, 2026): Anvil's Kick Lands On The Foot
 Jacob: "Kick for Anvil felt weird."
 - The hit counted too early: Anvil kicks with his back leg, which only reaches full stretch near the end of the swing, but the blow landed while the foot was still coming up. The hit freeze then held Anvil half-kicked while Hornet reeled, so it looked like she was hit by thin air. The blow now lands when the foot is fully out and on Hornet's armour
