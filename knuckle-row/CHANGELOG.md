@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.3 (Dec 16, 2026): Fight Stays On Screen
+Jacob's iPhone screenshot in landscape: the health bars, clock, Pause and both robots had slid halfway down the screen, under the buttons, with the robots cut off at the bottom.
+- The fight is now placed from the real screen size. After turning the phone, iPhone can keep the old upright page height for a moment, and the fight was being centred in that taller page. It now sits where it should whatever the page height says
+- The game measures the screen again a few times after you turn the phone, so a slow rotation can't leave it misplaced
+
 ## 0.18.2 (Dec 15, 2026): Faster Download
 - Anvil and Hornet now ship compressed (Draco): the two robot models take 3.1 MB instead of 5.8 MB. They look and move the same: both were rendered before and after and compared, with every bone, animation and material unchanged.
 

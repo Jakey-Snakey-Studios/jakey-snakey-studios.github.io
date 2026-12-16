@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.18.2';
+const VERSION = '0.18.3';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -802,7 +802,12 @@ function fit() {
   for (const c of [cv, cvTop]) { c.width = Math.round(W * RES); c.height = Math.round(H * RES); }
   for (const c of [cxBot, cxTop]) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; }
   if (window.KR3D) window.KR3D.resize(W, H, RES);
-  cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+  // Placed from the real screen size, never by centring in the page: after a turn iPhone Safari can keep the old
+  // page height for a while, which pushed the whole fight half off the bottom of a landscape screen
+  const cw = Math.floor(W * s), ch = Math.floor(H * s);
+  const top = portrait ? (parseFloat(getComputedStyle(document.body).paddingTop) || 46) : Math.max(0, Math.round((vh - ch) / 2));
+  Object.assign(cv.style, { position: 'fixed', width: cw + 'px', height: ch + 'px', left: Math.max(0, Math.round((vw - cw) / 2)) + 'px', top: top + 'px' });
+  if (scrollX || scrollY) scrollTo(0, 0);
   const r = cv.getBoundingClientRect();
   for (const c of [cvGl, cvTop]) Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   // Pause sits just under the round clock, never on top of it
@@ -811,6 +816,8 @@ function fit() {
   if (deck) deck.style.top = portrait ? Math.round(r.top + H * s + 10) + 'px' : '';
 }
 addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+// a turn can report the old size at first: measure again once the phone has settled
+addEventListener('orientationchange', () => { for (const t of [80, 250, 600, 1200]) setTimeout(fit, t); });
 let last = performance.now(), acc = 0, drawDt = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; drawDt = dt;
