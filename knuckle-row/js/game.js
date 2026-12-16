@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.18.3';
+const VERSION = '0.18.4';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -20,6 +20,8 @@ let cx = cxBot, RES = 1;
 const ROBOTS = {
   anvil:  { name: 'Anvil', tag: 'Heavy Hitter', k: 1.28, sp: 80, acc: 2.4, hp: 240, dmg: 1, rate: 0.82, heavy: 1, pitch: 0.8, col: '#f2b631', jumpV: 430, jumpX: 105,
             moves: { p3: 'hammer', fk: 'sweep', s1: 'drop', s2: 'charge' },
+            // the kick swings the back leg through: the foot is only out at full stretch on frame 12, so the blow lands there
+            imp: { kick: 12 },
             blurb: 'Slow, armoured and built to flatten.' },
   hornet: { name: 'Hornet', tag: 'Blade Striker', k: 1.2, sp: 112, acc: 5.5, hp: 220, dmg: 1.0, rate: 1.3, heavy: 0, pitch: 1.08, col: '#e0353b', jumpV: 520, jumpX: 165, jets: 1,
             moves: { p3: 'slash', fk: 'jetkick', s1: 'stinger', s2: 'dive' },
@@ -257,7 +259,7 @@ const FINISH = { upper: ['head', 'Decapitated'], jetkick: ['head', 'Decapitated'
   sweep: ['arm', 'Disarmed'], kick: ['arm', 'Disarmed'], charge: ['arm', 'Bulldozed'], slash: ['arm', 'Dismembered'], stinger: ['arm', 'Shredded'], jab: ['arm', 'Scrapped'], cross: ['arm', 'Scrapped'] };
 
 // ---------------------------------------------------------------- combat
-function impOf(e, mv) { const c = SPR[e.spr].clips[mv.clip]; return mv.imp != null ? Math.min(mv.imp, c.f.length - 1) : c.impact; }
+function impOf(e, mv) { const c = SPR[e.spr].clips[mv.clip], own = e.D && e.D.imp && e.D.imp[e.mv]; const f = own != null ? own : mv.imp; return f != null ? Math.min(f, c.f.length - 1) : c.impact; }
 // every blow reaches at least to the rival's chest at the stand-off distance (CLOSE), so nobody has to stand inside the other to land one
 function reachOf(a, name) { const mv = MOVES[name], c = SPR[a.spr].clips[mv.clip]; return Math.max(REACH, mv.range || c.reach) * a.k; }
 function strike(a) {

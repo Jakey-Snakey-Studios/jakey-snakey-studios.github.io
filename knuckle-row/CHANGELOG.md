@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.4 (Dec 16, 2026): Anvil's Kick Lands On The Foot
+Jacob: "Kick for Anvil felt weird."
+- The hit counted too early: Anvil kicks with his back leg, which only reaches full stretch near the end of the swing, but the blow landed while the foot was still coming up. The hit freeze then held Anvil half-kicked while Hornet reeled, so it looked like she was hit by thin air. The blow now lands when the foot is fully out and on Hornet's armour
+- Because the move now runs to the end of the kick, the leg comes back down before Anvil returns to his stance, instead of snapping down from mid-air
+- Same damage and knockback. The kick lands about a tenth of a second later, which suits a heavy robot. Hornet's kick was already timed to her foot and is unchanged
+
 ## 0.18.3 (Dec 16, 2026): Fight Stays On Screen
 Jacob's iPhone screenshot in landscape: the health bars, clock, Pause and both robots had slid halfway down the screen, under the buttons, with the robots cut off at the bottom.
 - The fight is now placed from the real screen size. After turning the phone, iPhone can keep the old upright page height for a moment, and the fight was being centred in that taller page. It now sits where it should whatever the page height says
