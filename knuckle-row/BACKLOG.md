@@ -3,7 +3,22 @@
 All 0.9.x art and sound were scrapped on Dec 13, 2026 (Jacob: "sucks big time"). 0.11.0 (same day) is the rebuilt
 Vertical Slice: new 3D-rendered fighters, a new street and new sound, back on the Showcase.
 
-## Direction Change (Dec 13, 2026): Giant Robot Fighter
+## Direction Change (Dec 20, 2026): Giant Monster Wrestling
+Jacob: "knuckle row the textures and characters are broken and we need to rethink it. something king of the monsters style?" Our own game in that genre (no SNK monsters, cities or look). PC first.
+Style frame approved Dec 20 ("Build style frame", then "Yes, build it"): `Game Assets/Meshy/Knuckle Row Monsters/work/style-frame-v2.png`, scene scripts `scene.py` and `stage.py` there.
+
+### Now
+- [x] Style frame v2: Reptile vs Anvil in a dusk city block, building collapsing (Blender, Downtown City Mega Kit)
+- [x] 0.20.0 first playable: free-movement wrestling, grapples, throws into buildings, pins, breakable kit buildings, army, best of three
+- [ ] Jacob's playtest of 0.20.0 on the laptop (feel, camera, moves)
+- [ ] Pick the name (Jacob's call; ideas: Titan Slam, Mega Mash, City Crusher, Kaiju Rumble, Downtown Brawl)
+- [ ] Reptile's own moves: roar, tail swipe, bite, body slam (it borrows Anvil's Mixamo takes today). Needs Mixamo creature and wrestling packs
+- [ ] Real wrestling animation for grapple, throw and pin (today: guard pose and the hammer swing)
+- [ ] Better tank model (the Mammoth Tank reads sci-fi from above); helicopter instead of the VTOL
+- [ ] Lit windows and street lights on the kit buildings so the near blocks glow like the skyline
+- [ ] Third and fourth monsters (rock or lava giant, ape brawler) once the two feel right; Meshy has 6 credits until the monthly top-up
+
+## Retired: Giant Robot Fighter (Dec 13 to Dec 20, 2026)
 Jacob: "We should make a giant robot fighting game instead." This folder becomes the robot fighter. Brannigan moves to his own
 new zombie-blasting game (separate session). Cue: One Must Fall: 2097 (1994, the late-90s PC classic Jacob remembers).
 We reuse its design freely; robots, arenas, names, art and music are all our own.

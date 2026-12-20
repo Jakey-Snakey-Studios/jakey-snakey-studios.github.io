@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.0 (Dec 20, 2026): Kaiju Rebuild (First Playable)
+Jacob: the robot fighter's "textures and characters are broken and we need to rethink it. something king of the monsters style?" Approved style frame, then "Yes, build it."
+- Knuckle Row is now giant monster wrestling in a city block: two 40 m giants, free movement across a dusk intersection, seen from a high camera
+- Two monsters: a new armoured Reptile (made in Meshy for this game, rigged on Anvil's Mixamo skeleton so it shares all 19 recorded moves) and Anvil, now the mech the humans built
+- Fixed the "broken character" bug: 21 of Anvil's vertices were tied to a static exporter bone and stretched into a long spike whenever it moved
+- Wrestling: punch chain (jab, cross, Hammer Fist), uppercut, kick, running Charge, Grab into a Grapple you win by hammering the buttons, then a throw aimed at the nearest building. Knock them down and Pin for a three count; kick out of pins by hammering the buttons (harder the more hurt you are)
+- Specials on the blue bar: Reptile Tail Lash, Anvil Drop Hammer
+- The city breaks: Downtown City Mega Kit buildings come apart chunk by chunk when punched, charged or thrown into, leaving fires burning in the rubble. Tanks and gunships shoot at both monsters and get stomped; cars get kicked around
+- Best of three rounds, 99 second clock, CPU opponent, keyboard, controller and touch
+- Sound: dinosaur roars, building collapse, cannon fire and a new battle track from the studio library
+- PC first: about 400 draw calls and 1.5 million triangles, capped at 60 fps
+
 ## 0.19.0 (Dec 20, 2026): Full Controller Support
 Jacob: "Confirm that all games have controller support and are fully mapped."
 - Start on the controller now resumes the fight too. Before, it could pause but not unpause, so you had to reach for the screen or keyboard

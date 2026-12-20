@@ -54,87 +54,93 @@
 :root{--jss-c:#f2b631;--hd:'Anton',Impact,'Futura-CondensedExtraBold','HelveticaNeue-CondensedBlack','Arial Narrow Bold','Arial Black',sans-serif;--bd:'Archivo Narrow','HelveticaNeue-CondensedBold','Helvetica Neue','Arial Narrow',Arial,sans-serif}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{display:grid;place-items:center;height:100dvh;font-family:var(--bd);font-weight:600;color:#fff}
-#cv{display:block;background:#05060a}
+#gl{position:fixed;left:0;top:0;display:block}
 .scr{position:fixed;inset:0;display:grid;place-items:center;z-index:20;text-align:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .scr.dim{background:radial-gradient(70% 70% at 50% 50%,#05060acc,#000e)}
 .hide{display:none!important}
-.logo{font-family:var(--hd);font-weight:400;font-size:clamp(40px,min(10vw,17vh),118px);line-height:.86;letter-spacing:.01em;color:#ece6da;text-transform:uppercase;margin:0;text-shadow:0 3px 0 #000,0 0 40px #000}
+.logo{font-family:var(--hd);font-weight:400;font-size:clamp(46px,min(10vw,17vh),128px);line-height:.86;letter-spacing:.01em;color:#ece6da;text-transform:uppercase;margin:0;text-shadow:0 3px 0 #000,0 0 40px #000}
 .logo span{display:block;color:#f2b631;text-shadow:0 3px 0 #4a3304,0 0 34px #f2b63155}
-.sub{margin:14px 0 22px;font:700 clamp(12px,1.8vw,16px) var(--bd);color:#c9d2de;letter-spacing:.32em;text-transform:uppercase;text-shadow:0 2px 0 #000}
-.btn{display:inline-block;min-width:220px;margin:5px;padding:12px 24px;font:400 19px var(--hd);letter-spacing:.06em;color:#120a04;background:#f2b631;border:0;border-radius:2px;box-shadow:0 4px 0 #5c4206,0 6px 16px #000a;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sub{margin:14px 0 22px;font:700 clamp(12px,1.8vw,17px) var(--bd);color:#c9d2de;letter-spacing:.32em;text-transform:uppercase;text-shadow:0 2px 0 #000}
+.btn{display:inline-block;min-width:230px;margin:5px;padding:12px 24px;font:400 20px var(--hd);letter-spacing:.06em;color:#120a04;background:#f2b631;border:0;border-radius:2px;box-shadow:0 4px 0 #5c4206,0 6px 16px #000a;cursor:pointer}
 .btn.alt{color:#e6e9ef;background:#1c2028;box-shadow:0 4px 0 #000,0 6px 16px #000a;outline:1px solid #ffffff22}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
-.panel{background:#0b0d12f0;border-left:4px solid #f2b631;box-shadow:0 10px 40px #000;padding:20px 26px;max-width:min(580px,88vw);max-height:84vh;overflow:auto}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.panel{background:#0b0d12f0;border-left:4px solid #f2b631;box-shadow:0 10px 40px #000;padding:20px 26px;max-width:min(620px,88vw);max-height:84vh;overflow:auto}
 .panel h2{font:400 32px var(--hd);margin:0 0 12px;color:#f2b631;letter-spacing:.03em}
-.panel p{font-size:14px;line-height:1.5;color:#d8dde6;margin:6px 0;text-align:left}
+.panel p{font-size:15px;line-height:1.5;color:#d8dde6;margin:6px 0;text-align:left}
 .panel b{color:#f2b631}
 #ver{position:fixed;left:10px;bottom:8px;font-size:11px;color:#ffffff55;z-index:21}
-#touch{position:fixed;inset:0;z-index:10;pointer-events:none}
-#stickZone{position:absolute;left:0;top:0;bottom:0;width:48%;pointer-events:auto}
-#stick{position:absolute;left:calc(70px + env(safe-area-inset-left));bottom:40px;top:auto;opacity:.55;--ss:150px}
-#stick.live{opacity:1;bottom:auto}
-#btns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:10px;align-items:end;pointer-events:auto}
-#bPun{grid-column:2;grid-row:2}#bKck{grid-column:1;grid-row:2}#bSpc{grid-column:2;grid-row:1;justify-self:center}#bBlk{grid-column:1;grid-row:1;justify-self:center}
-.picks{display:flex;gap:18px;justify-content:center;margin:6px 0 12px}
-.pick{width:min(230px,38vw);padding:0;border:0;cursor:pointer;background:linear-gradient(180deg,#151821,#08090c);box-shadow:0 6px 20px #000c;outline:1px solid #ffffff1c;text-align:center;color:#fff;font-family:var(--bd);-webkit-tap-highlight-color:transparent}
-.pick img{display:block;width:100%;height:min(210px,38vh);object-fit:contain;background:radial-gradient(60% 60% at 50% 60%,#2a2f3a,#0b0d12)}
-.pick b{display:block;font:400 26px var(--hd);letter-spacing:.03em;margin-top:6px}
-.pick i{display:block;font-style:normal;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c9d2de;padding:0 8px 10px}
-.pick:active{transform:translateY(2px)}
-#pickAnvil b{color:#f2b631}#pickHornet b{color:#e0353b}
-#keys{position:fixed;z-index:12;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;font:600 13px var(--bd);color:#ece6da;white-space:nowrap}
-#keys span{display:flex;align-items:center;gap:6px;padding:4px 9px 4px 4px;background:#05060acc;border:1px solid #ece6da33;border-radius:3px;transition:background .08s,border-color .08s}
+#loading{background:#05060a;z-index:40}#loading .track{width:min(420px,70vw);height:6px;background:#1c2028;margin:18px auto 0}#loadBar{height:100%;width:0;background:#f2b631;transition:width .2s}
+.picks{display:flex;gap:22px;justify-content:center;margin:10px 0 16px}
+.pick{width:min(260px,38vw);padding:18px 12px;border:0;cursor:pointer;background:linear-gradient(180deg,#151821,#08090c);box-shadow:0 6px 20px #000c;outline:1px solid #ffffff1c;text-align:center;color:#fff;font-family:var(--bd)}
+.pick:hover{outline-color:#f2b631}
+.pick b{display:block;font:400 34px var(--hd);letter-spacing:.03em}
+.pick i{display:block;font-style:normal;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#c9d2de;margin-top:6px;line-height:1.6}
+#bReptile b{color:#7fd16b}#bAnvil b{color:#f2b631}
+#hud{position:fixed;left:0;right:0;top:0;z-index:12;pointer-events:none;display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:start;padding:max(14px,env(safe-area-inset-top)) 26px 0}
+.side{display:flex;flex-direction:column;gap:5px}.side.r{align-items:flex-end}
+.nm{font:400 24px var(--hd);letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 0 #000}
+.bar{width:min(520px,36vw);height:20px;background:#000a;border:2px solid #ece6da;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0;width:100%;background:linear-gradient(180deg,#f7d35a,#d5851c);transition:width .15s}
+.side.r .bar i{left:auto;right:0}
+.pw{width:min(300px,22vw);height:8px;background:#000a;border:1px solid #ece6da66;position:relative}
+.pw i{position:absolute;left:0;top:0;bottom:0;width:0;background:#3fa9ff;transition:width .15s}.side.r .pw i{left:auto;right:0}
+.pw i.full{background:#7fd6ff;box-shadow:0 0 10px #7fd6ff}
+.wins{font-size:16px;color:#f2b631;letter-spacing:.2em}
+#mid{text-align:center}#time{font:400 46px var(--hd);text-shadow:0 3px 0 #000;line-height:1}
+#mid small{display:block;font:700 11px var(--bd);letter-spacing:.3em;color:#c9d2de}
+#banner{position:fixed;left:0;right:0;top:34%;z-index:13;text-align:center;pointer-events:none;font:400 clamp(56px,9vw,120px) var(--hd);color:#ece6da;text-transform:uppercase;letter-spacing:.02em;text-shadow:0 5px 0 #000,0 0 40px #000;opacity:0;transform:scale(1.3);transition:opacity .12s,transform .18s}
+#banner.show{opacity:1;transform:scale(1)}#banner.small{font-size:clamp(34px,5vw,64px);color:#f2b631}
+#keys{position:fixed;z-index:12;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;font:600 13px var(--bd);color:#ece6da;white-space:nowrap}
+#keys span{display:flex;align-items:center;gap:6px;padding:4px 9px 4px 4px;background:#05060acc;border:1px solid #ece6da33;border-radius:3px}
 #keys b{display:grid;place-items:center;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;font:400 14px var(--hd);color:#05060a;background:#ece6da;border-radius:2px}
-#keys span.lit{background:#f2b631cc;border-color:#f2b631;color:#05060a}#keys span.lit b{background:#05060a;color:#f2b631}
-#keys.hide,html.sc #keys{display:none}@media (pointer:coarse){#keys{display:none}}
-#bPause{position:fixed;z-index:15;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:400 14px var(--hd);letter-spacing:.06em;padding:6px 12px;background:#0009;color:#fff;border:1px solid #fff6;border-radius:2px}
-@media (pointer:fine){#touch{display:none}}
-html.sc #bPause,html.sc #touch,html.sc #ver{display:none}
-#deck{display:none}
-html.portrait body{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 46px);box-sizing:border-box}
-html.portrait #deck{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1;flex-direction:column;align-items:center;padding-top:14px;box-sizing:border-box;background:linear-gradient(180deg,#f2b631 0,#f2b631 2px,#0b0d12 2px,#12151c 50%,#0a0b0f 100%)}
-#deck .tip{font:700 12px var(--bd);line-height:1.8;color:#c9d2de;letter-spacing:.2em;text-transform:uppercase;text-align:center;opacity:.85;padding:0 16px}
-#deck .tip b{color:#f2b631}
-html.sc #deck{display:none}
-html.sc-wait #cv,html.sc-wait .layer{opacity:0}
-.layer{position:fixed;pointer-events:none;z-index:2}
+@media (pointer:coarse){#keys{display:none}}
+#touch{position:fixed;inset:0;z-index:11;pointer-events:none}
+#stickZone{position:absolute;left:0;top:0;bottom:0;width:48%;pointer-events:auto}
+#stick{position:absolute;left:60px;bottom:50px;width:150px;height:150px;border-radius:50%;border:2px solid #fff5;background:#0004}
+#stick.live{bottom:auto}
+#btns{position:absolute;right:22px;bottom:22px;display:grid;grid-template-columns:auto auto;gap:12px;pointer-events:auto}
+#btns button{width:84px;height:84px;border-radius:50%;border:2px solid #fff8;background:#000a;color:#fff;font:400 15px var(--hd);letter-spacing:.04em}
 </style>
 </head>
 <body>
-<canvas id="cv" width="640" height="360"></canvas>
-<canvas id="gl" class="layer"></canvas>
-<canvas id="top" class="layer"></canvas>
+<canvas id="gl"></canvas>
 
-<div id="title" class="scr hide" style="background:radial-gradient(60% 60% at 50% 45%,#05060acc,#05060a55 70%,transparent)"><div>
+<div id="loading" class="scr"><div><h1 class="logo">Knuckle<span>Row</span></h1><div class="track"><div id="loadBar"></div></div></div></div>
+
+<div id="title" class="scr hide" style="background:radial-gradient(60% 60% at 50% 45%,#05060aaa,#05060a33 70%,transparent)"><div>
   <h1 class="logo" id="titleLogo">Knuckle<span>Row</span></h1>
-  <div class="sub">Giant Robot Pit Fights</div>
+  <div class="sub">Giant Monsters. One City Block.</div>
   <button class="btn" id="bStart">Start Fight</button><br>
   <button class="btn alt" id="bHelp">How To Play</button>
 </div></div>
 
 <div id="select" class="scr dim hide"><div>
-  <h2 class="logo" style="font-size:clamp(28px,6vw,48px)">Pick Your <span style="display:inline">Robot</span></h2>
+  <h2 class="logo" style="font-size:clamp(30px,6vw,54px)">Pick Your <span style="display:inline">Monster</span></h2>
   <div class="picks">
-    <button class="pick" id="bAnvil"><img src="img/por_anvil.webp" alt=""><b>Anvil</b><i>Heavy Hitter. Slow, armoured, shakes the pit when it lands</i></button>
-    <button class="pick" id="bHornet"><img src="img/por_hornet.webp" alt=""><b>Hornet</b><i>Blade Striker. Light, fast, flies on jets</i></button>
+    <button class="pick" id="bReptile"><b>Reptile</b><i>Armoured Brute<br>Quick On Its Feet<br>Special: Tail Lash</i></button>
+    <button class="pick" id="bAnvil"><b>Anvil</b><i>Human-Built Mech<br>Slow, Heavy Hitter<br>Special: Drop Hammer</i></button>
   </div>
   <button class="btn alt" id="bSelBack">Back</button>
 </div></div>
 
 <div id="help" class="scr dim hide"><div class="panel">
   <h2>How To Play</h2>
-  <p>Two robots, one pit. Win two rounds to win the fight.</p>
-  <p><b>Move</b> with the stick (arrows or A and D). Giants take a moment to get going. Tap a direction twice to dash: Hornet fires its jets, Anvil lunges a heavy step. Push <b>up</b> to jump.</p>
-  <p><b>Punch</b> (J) chains three blows: jab, cross, then Anvil's overhead <b>Hammer Fist</b> or Hornet's <b>Blade Sweep</b>. Punch while pushing toward your rival for an uppercut that throws them in the air.</p>
-  <p><b>Kick</b> (K) is a heavy kick. Kick while pushing toward them for Anvil's <b>Wrecking Sweep</b> or Hornet's jet-powered <b>Jet Kick</b>. Punch or Kick in the air for a flying kick.</p>
-  <p><b>Block</b> (S or Shift, or pull the stick down) takes only a scrape of the damage. It can't stop a quake or the crusher.</p>
-  <p><b>Damage</b> tears armour off as a robot weakens, and it stays torn for the whole match. The blow that wins the match decides the finisher: an uppercut or kick to the head can <b>Decapitate</b>, a sweep or charge can rip an arm off.</p>
-  <p><b>Specials</b> (L) cost half the blue power bar, which fills as you fight, and can't be interrupted. Anvil: <b>Drop Hammer</b> leaps and smashes the floor, throwing anything nearby; push toward your rival for the <b>Bulldozer</b> shoulder charge. Hornet: <b>Stinger Rush</b> dashes in with a flurry of blade strikes; push toward your rival for the <b>Sky Dive</b>, a jet leap that strikes from above.</p>
-  <p><b>The Crusher</b>: when the alarm sounds and the floor flashes red, get out from under the press.</p>
-  <p><b>Finishers</b>: the knockout that wins the fight scraps the loser in slow motion.</p>
-  <p><b>Controller</b> (Xbox or PlayStation): left stick or D-pad to move, up or <b>A</b> (✕) to jump, down, <b>LB</b> or <b>RB</b> (L1 or R1) to block. <b>X</b> (□) punches, <b>B</b> (○) kicks, <b>Y</b> (△) fires a special. <b>Start</b> pauses and resumes. In the menus, move with the stick or D-pad, <b>A</b> picks and <b>B</b> goes back.</p>
+  <p>Two giants, one city block. Knock your rival down and <b>pin them for a three count</b> to take the round. Win two rounds to win the fight.</p>
+  <p><b>Move</b> with WASD or the arrow keys. Hold <b>Shift</b> to run. Running punches or kicks become a shoulder <b>Charge</b>.</p>
+  <p><b>Punch</b> (J) chains a jab, a cross and an overhead <b>Hammer Fist</b> that floors them. Push up while you punch for an <b>Uppercut</b>. <b>Kick</b> (K) is a heavy front kick.</p>
+  <p><b>Grab</b> (L) up close locks you both in a <b>Grapple</b>: hammer J, K or L to win it and throw your rival, into a building if one is near. Grab a rival who is down to <b>Pin</b> them. When you are pinned, hammer the buttons to kick out. The more hurt you are, the harder it gets.</p>
+  <p><b>Special</b> (Space) costs half the blue bar, which fills as you land and take hits. Reptile: <b>Tail Lash</b>. Anvil: <b>Drop Hammer</b>, a floor-shaking smash.</p>
+  <p><b>The City</b>: punch, charge or throw into buildings to bring them down. Tanks and gunships shoot at you both. Stomp them.</p>
+  <p><b>Controller</b>: left stick to move, <b>RB</b> or <b>RT</b> to run, <b>X</b> punch, <b>B</b> kick, <b>A</b> grab, <b>Y</b> special, <b>Start</b> pauses. <b>M</b> mutes.</p>
   <p style="text-align:center"><button class="btn" id="bHelpBack">Got It</button></p>
 </div></div>
+
+<div id="hud" class="hide">
+  <div class="side"><div class="nm" id="nm0"></div><div class="bar"><i id="hp0"></i></div><div class="pw"><i id="pw0"></i></div><div class="wins" id="wins0"></div></div>
+  <div id="mid"><div id="time">99</div><small>Time</small></div>
+  <div class="side r"><div class="nm" id="nm1"></div><div class="bar"><i id="hp1"></i></div><div class="pw"><i id="pw1"></i></div><div class="wins" id="wins1"></div></div>
+</div>
+<div id="banner"></div>
 
 <div id="pause" class="scr dim hide"><div class="panel" style="text-align:center">
   <h2>Paused</h2>
@@ -147,19 +153,16 @@ html.sc-wait #cv,html.sc-wait .layer{opacity:0}
 </div></div>
 
 <div id="touch" class="hide">
-  <div id="stickZone"><div id="stick" class="jssc-st"><div class="jssc-sb"></div><div class="jssc-sk"></div></div></div>
-  <div id="btns"><button id="bBlk" aria-label="Block"></button><button id="bSpc" aria-label="Special"></button><button id="bKck" aria-label="Kick"></button><button id="bPun" aria-label="Punch"></button></div>
+  <div id="stickZone"><div id="stick"></div></div>
+  <div id="btns"><button id="bGrb">Grab</button><button id="bSpc">Special</button><button id="bKck">Kick</button><button id="bPun">Punch</button></div>
 </div>
-<button id="bPause" class="hide">Pause</button>
-<div id="keys" class="hide"><span data-k="M"><b>A D</b>Move</span><span data-k="J"><b>J</b>Punch</span><span data-k="K"><b>K</b>Kick</span><span data-k="L"><b>L</b>Special</span><span data-k="S"><b>S</b>Block</span><span data-k="W"><b>W</b>Jump</span></div>
+<div id="keys" class="hide"><span><b>WASD</b>Move</span><span><b>Shift</b>Run</span><span><b>J</b>Punch</span><span><b>K</b>Kick</span><span><b>L</b>Grab / Pin</span><span><b>Space</b>Special</span></div>
 <div id="ver"></div>
-<div id="deck"><div class="tip">Turn Sideways For The <b>Full Pit</b></div></div>
 
-<script src="js/jss-ctl.js"></script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="js/fighters3d.js"></script>
-<script src="js/game.js"></script>
+<script>window.JSS_PAD = { playing: () => { const k = window.__kaiju; return !!(k && k.fight.on && !k.fight.paused) } };</script>
 <script src="js/jss-pad.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="js/kaiju.js"></script>
 <script>window.JSS_CFG = { slug: 'knuckle-row', title: '#titleLogo', orient: 'landscape', noTurn: true, uiSfx: 1, uiIn: '.scr' };</script>
 <!--SHELL-->
 </body>
