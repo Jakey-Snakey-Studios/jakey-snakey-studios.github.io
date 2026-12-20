@@ -194,17 +194,21 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 }
 
 /* game strip */
-#strip{position:absolute;z-index:5;right:calc(var(--sr) + 18px);top:calc(var(--st) + 58px);display:flex;flex-direction:column;gap:7px;transition:opacity .35s,transform .35s}
-.th{position:relative;width:96px;aspect-ratio:4/3;border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,.16);cursor:pointer;opacity:.55;transition:opacity .2s,border-color .2s,transform .2s;background:#111 center/cover}
+/* the strip fits between the top bar and the controls (JS sets its bottom) and scrolls; the ends fade when more games are hidden there */
+#strip{position:absolute;z-index:5;right:calc(var(--sr) + 6px);top:calc(var(--st) + 52px);bottom:calc(var(--sb) + 90px);display:flex;flex-direction:column;gap:8px;padding:6px 12px 6px 20px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;--ft:0px;--fb:0px;-webkit-mask-image:linear-gradient(transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent);transition:opacity .35s,transform .35s}
+#strip::-webkit-scrollbar{display:none}
+#strip.up{--ft:34px}#strip.dn{--fb:34px}
+.th{position:relative;flex:0 0 auto;width:clamp(96px,min(9vw,17vh),150px);aspect-ratio:4/3;border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,.16);cursor:pointer;opacity:.55;transition:opacity .2s,border-color .2s,transform .2s;background:#111 center/cover}
 .th:hover{opacity:.9}
 .th.on{opacity:1;border-color:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent);transform:translateX(-6px)}
-.th span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:linear-gradient(transparent,rgba(0,0,0,.85));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:clamp(10px,.75vw,13px);line-height:1.15;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(transparent,rgba(0,0,0,.9) 45%);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .idle #ctl,.idle #strip,.idle #top{opacity:0;pointer-events:none}
 .idle #strip{transform:translateX(12px)}
 
 /* loading card between games */
 #card{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#05060a;transition:opacity .6s;overflow:hidden}
 #card.off{opacity:0;pointer-events:none}
+#card:not(.off)~#lower #mq{display:none}
 #card .bg{position:absolute;inset:-30px;background:center/cover;filter:blur(18px) brightness(.38) saturate(1.2);transform:scale(1.05)}
 #card .grid{position:absolute;inset:0;background:linear-gradient(transparent 0 calc(100% - 1px),color-mix(in srgb,var(--c) 22%,transparent) 0) 0 0/100% 46px,linear-gradient(90deg,transparent 0 calc(100% - 1px),color-mix(in srgb,var(--c) 22%,transparent) 0) 0 0/46px 100%;mask-image:radial-gradient(70% 60% at 50% 55%,#000,transparent);-webkit-mask-image:radial-gradient(70% 60% at 50% 55%,#000,transparent)}
 #card .in{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px;text-align:center}
@@ -302,7 +306,7 @@ body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-even
   <div id="stage"></div>
   <div id="tap"></div>
   <div id="fx"></div>
-  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><div class="num" id="cNum"></div><img class="mq" alt=""><img class="shot" alt=""><div class="tg" id="cTag"></div><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Play Demo</button><div class="ns">Not Saved · Connect To Play</div><div class="hint" id="cHint">Best watched sideways</div><div class="swh"><i>‹</i>Swipe For More Games<i>›</i></div><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
+  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><div class="num" id="cNum"></div><img class="mq" alt=""><img class="shot" alt=""><div class="tg" id="cTag"></div><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Watch Demo</button><div class="ns">Not Saved · Connect To Play</div><div class="hint" id="cHint">Best watched sideways</div><div class="swh"><i>‹</i>Swipe For More Games<i>›</i></div><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
   <div id="sweep"></div>
   <div id="rot"><div><div class="ph"></div><h3>Turn Your Phone Sideways</h3><p id="rotP">The demo starts as soon as you do</p><button class="b" id="rotX">Back To Games</button></div></div>
 
@@ -320,7 +324,7 @@ body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-even
   </div>
 
   <div id="cap"><div class="k">Attract Mode</div><div class="t"></div><div class="s"></div></div>
-  <div id="coin">Tap Play To Jump In</div>
+  <div id="coin">Press Play To Jump In</div>
 
   <div id="strip"></div>
 
@@ -379,6 +383,18 @@ GAMES.forEach((g, i) => {
   d.innerHTML = `<span>${g.title}</span><em>Offline</em>`; d.onclick = e => { e.stopPropagation(); if (i !== cur) go(i, i > cur ? 1 : -1); wake() }; $('strip').appendChild(d);
 });
 
+function fitStrip() {
+  const st = $('strip'), c = $('ctl').getBoundingClientRect();
+  if (c.height) st.style.bottom = Math.max(0, innerHeight - c.top + 12) + 'px';
+  fadeStrip();
+}
+function fadeStrip() { const st = $('strip'); st.classList.toggle('up', st.scrollTop > 2); st.classList.toggle('dn', st.scrollTop + st.clientHeight < st.scrollHeight - 2) }
+function centreStrip(smooth) {
+  const st = $('strip'), el = st.children[cur]; if (!el || !st.clientHeight) return;
+  st.scrollTo({ top: el.offsetTop - (st.clientHeight - el.offsetHeight) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
+$('strip').addEventListener('scroll', fadeStrip, { passive: true });
+addEventListener('resize', () => { fitStrip(); centreStrip(false) });
 function go(i, dir) {
   if (dir) sweepIn(dir, GAMES[((i % GAMES.length) + GAMES.length) % GAMES.length]);
   i = (i + GAMES.length) % GAMES.length; cur = i; const g = GAMES[i];
@@ -390,8 +406,9 @@ function go(i, dir) {
   $('mq').src = `../arcade/tex/mq-${g.slug}.webp`; $('mq').alt = g.title; $('tag').textContent = g.tag;
   $('playT').textContent = 'Play ' + g.title;
   document.querySelectorAll('.th').forEach((el, k) => el.classList.toggle('on', k === i));
+  fitStrip(); centreStrip(true);
   history.replaceState(null, '', '#' + g.slug); offMark();
-  // warm the browser cache with this game's page while you read the card, so Play Demo starts sooner
+  // warm the browser cache with this game's page while you read the card, so Watch Demo starts sooner
   try { let pf = document.getElementById('pf'); if (!pf) { pf = document.createElement('link'); pf.id = 'pf'; pf.rel = 'prefetch'; document.head.appendChild(pf) } pf.href = `../${g.slug}/` } catch (e) {}
   // portrait games (Storm Talon) play in a column: fill the sides with the game's own art, dimmed, instead of black bars
   stage.style.background = g.port ? `linear-gradient(#05060ad0,#05060ad0), center/cover url(../arcade/tex/scr-${g.slug}.webp)` : '#000';
@@ -400,7 +417,7 @@ function go(i, dir) {
   hideCap(); capQ = [];
   ready = false; playing = false; t = 0; loadT = 0; $('bar').firstChild.style.width = '0'; card.classList.remove('loading'); wake();
 }
-// the demo only loads when Play Demo is tapped
+// the demo only loads when Watch Demo is tapped
 const portrait = () => innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches && !(GAMES[cur] || {}).port;  /* Storm Talon plays upright, so it never asks to turn */
 let wantPlay = false;
 function playDemo() { const i = cur, g = GAMES[i]; if (playing) return; if (!navigator.onLine && !OFF.saved[g.slug]) { openOff(); return }
@@ -698,7 +715,7 @@ window.JSS_PAD = {
   requestAnimationFrame(loop);
 })();
 
-// open straight on a game's card (the one in the link, or the first); nothing loads until Play Demo is tapped
+// open straight on a game's card (the one in the link, or the first); nothing loads until Watch Demo is tapped
 begin();
 requestAnimationFrame(tick);
 </script>
