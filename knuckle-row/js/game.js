@@ -5,7 +5,7 @@
    Moves: Mixamo motion capture (Brannigan's set plus the Pro Melee Axe, Creature and Sword and Shield packs). Music: "Fight" by JonasBlakewood (Pixabay). */
 (() => {
 'use strict';
-const VERSION = '0.18.5';
+const VERSION = '0.19.0';
 const H = 360; let W = 640;
 const AW = 1000, FEET = 322;                  // arena width (game units) and the floor line the robots stand on
 const SHOWCASE = /showcase/.test(location.hash);
@@ -118,18 +118,54 @@ function litKey(code, on, ms) {
   const k = KEYLIT[code]; if (!k) return; const el = document.querySelector('#keys [data-k="' + k + '"]'); if (!el) return;
   el.classList.toggle('lit', on); if (ms) setTimeout(() => el.classList.remove('lit'), ms);
 }
+// ---- game controller ----
+// Fighting reads the pad in readInput(); Start is read every frame in padTick() (the fight loop stops while paused);
+// the menus use the Studio Pad Kit (js/jss-pad.js). Attract demos (#showcase) never read the pad.
+function getPad() {
+  if (SHOWCASE) return null;
+  if (window.JSSPAD) return JSSPAD.pad();
+  const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of ps) if (g && g.connected) return g; return null;
+}
+let padStartPrev = false, padGlyphs = '';
+function padTick() {
+  const gp = getPad(), st = !!(gp && gp.buttons[9]?.pressed);
+  if (st && !padStartPrev) { if (state === 'play' || state === 'pause') togglePause(); else if (state === 'title') showScreen('select'); }
+  padStartPrev = st;
+  // the key legend shows pad buttons while the pad is in use
+  const want = window.JSSPAD && JSSPAD.active ? (JSSPAD.ps ? 'ps' : 'xb') : 'kb';
+  if (want !== padGlyphs) {
+    padGlyphs = want;
+    const G = { kb: { M: 'A D', J: 'J', K: 'K', L: 'L', S: 'S', W: 'W' }, xb: { M: 'Stick', J: 'X', K: 'B', L: 'Y', S: 'LB', W: 'A' }, ps: { M: 'Stick', J: '\u25a1', K: '\u25cb', L: '\u25b3', S: 'L1', W: '\u2715' } }[want];
+    document.querySelectorAll('#keys [data-k]').forEach(el => { const b = el.querySelector('b'); if (b) b.textContent = G[el.dataset.k]; });
+  }
+}
+// light the legend from the pad too, like the keys
+function padLegend(gp, ax, ay) {
+  const p = i => !!gp.buttons[i]?.pressed, L = { M: Math.abs(ax) > .3 || p(14) || p(15), J: p(2), K: p(1), L: p(3), S: ay > .6 || p(13) || p(4) || p(5), W: ay < -.6 || p(12) || p(0) };
+  for (const k in L) { const el = document.querySelector('#keys [data-k="' + k + '"]'); if (el && el.dataset.pl !== String(L[k])) { el.dataset.pl = L[k]; el.classList.toggle('lit', L[k]); } }
+}
+window.JSS_PAD = {
+  playing: () => state === 'play' && !paused,
+  start: () => {},   // padTick() handles Start
+  back: () => {
+    if (state === 'help' || state === 'select') { showScreen('title'); return true; }
+    if (state === 'pause') { togglePause(); return true; }
+    return state === 'title' || state === 'over';   // nothing to go back to
+  }
+};
 function readInput() {
   let x = 0, up = false;
   if (keys.ArrowLeft || keys.KeyA) x -= 1; if (keys.ArrowRight || keys.KeyD) x += 1;
   let pun = keys.KeyJ || keys.KeyZ || btn.pun, kck = keys.KeyK || keys.KeyX || btn.kck, spc = keys.KeyL || keys.KeyC || btn.spc;
   let blk = keys.ArrowDown || keys.KeyS || keys.ShiftLeft || keys.ShiftRight || btn.blk;
-  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g) : null;
+  const gp = getPad();
   if (gp) {
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
     if (Math.abs(ax) > .3) x = Math.sign(ax); if (ay < -.6) up = true; if (ay > .6) blk = true;
     if (gp.buttons[14]?.pressed) x = -1; if (gp.buttons[15]?.pressed) x = 1; if (gp.buttons[12]?.pressed) up = true; if (gp.buttons[13]?.pressed) blk = true;
     pun = pun || gp.buttons[2]?.pressed; kck = kck || gp.buttons[1]?.pressed; spc = spc || gp.buttons[3]?.pressed; up = up || gp.buttons[0]?.pressed; blk = blk || gp.buttons[4]?.pressed || gp.buttons[5]?.pressed;
-    if (gp.buttons[9]?.pressed && !prev.start) togglePause(); prev.start = gp.buttons[9]?.pressed;
+    // Start is read in padTick(), which runs every frame, so it can resume as well as pause
+    padLegend(gp, ax, ay);
   }
   if (pad.x || pad.y) { x = Math.abs(pad.x) > .35 ? Math.sign(pad.x) : 0; if (pad.y < -.6) up = true; if (pad.y > .6) blk = true; }
   const r = { x, blk, pun: (pun && !prev.pun) || latch.pun, kck: (kck && !prev.kck) || latch.kck, spc: (spc && !prev.spc) || latch.spc, jmp: (up && !prev.up) || latch.jmp, tap: x !== 0 && x !== prev.x };
@@ -792,7 +828,9 @@ function showScreen(n) {
   }
 }
 function startGame(bot) { audioInit(); state = 'play'; newMatch(bot || pick); R[0].ai = false; showScreen('play'); music(true); paused = false; sfx('power', 0.7); }
-function togglePause() { if (state !== 'play' && state !== 'pause') return; paused = !paused; showScreen(paused ? 'pause' : 'play'); music(!paused); }
+function togglePause() { if (state !== 'play' && state !== 'pause') return; paused = !paused; showScreen(paused ? 'pause' : 'play'); music(!paused);
+  if (!paused) prev.pun = prev.kck = prev.spc = prev.up = true;   // a button still held from the menu (A on Resume) doesn't fire on the way back in
+}
 window.closeGame = () => { location.href = '../showcase/'; };
 function fit() {
   const v = window.visualViewport, vw = v ? v.width : innerWidth, vh = v ? v.height : innerHeight;
@@ -823,6 +861,7 @@ addEventListener('orientationchange', () => { for (const t of [80, 250, 600, 120
 let last = performance.now(), acc = 0, drawDt = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; drawDt = dt;
+  padTick();   // before the paused check, so Start can resume
   if (!paused) { acc += dt; while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; } }
   draw(); requestAnimationFrame(loop);
 }

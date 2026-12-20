@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0 (Dec 20, 2026): Full Controller Support
+Jacob: "Confirm that all games have controller support and are fully mapped."
+- Start on the controller now resumes the fight too. Before, it could pause but not unpause, so you had to reach for the screen or keyboard
+- Every menu works on an Xbox or PlayStation controller: the title, robot select, How To Play, Pause and the end of the fight. Move a glowing frame with the stick or D-pad, A picks, B goes back (B also resumes from Pause), Start on the title goes to robot select
+- How To Play lists the controller buttons, and the key guide during a fight switches to pad buttons (Xbox or PlayStation) while you use the controller and lights up as you press them
+- Pressing A on Resume no longer makes your robot jump as the fight comes back
+
 ## 0.18.5 (Dec 16, 2026): Home Screen Fix
 - Fills the whole iPhone screen when played from the Home Screen. It had no Home Screen fit at all, so iOS left a black strip along the bottom; it now gets the studio's fit like every other game.
 

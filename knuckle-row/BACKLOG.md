@@ -43,6 +43,7 @@ We reuse its design freely; robots, arenas, names, art and music are all our own
 - [x] P1 Laptop controls (Jacob, Dec 15: "controls aren't great, I couldn't get a hit in"; laptop keyboard, Anvil, pressing Punch did nothing) — 0.18.1: key guide that lights up, mouse punch and kick, faster get-up with mash, CPU pauses after landing a hit
 - [x] P1 Fight slid half off the bottom of an iPhone in landscape: bars, clock and robots under the buttons (Jacob's screenshot, Dec 15). Fixed in 0.18.3; confirm on his iPhone after turning it
 - [x] P2 Anvil's kick felt weird (Jacob, Dec 16): the hit landed before his foot got there, then froze him half-kicked. Fixed in 0.18.4
+- [x] P1 Full controller support (Jacob, Dec 20: "Confirm that all games have controller support and are fully mapped") — 0.19.0: Start resumes as well as pauses, every menu works on the pad (Studio Pad Kit), pad buttons in How To Play and the key guide. Needs a check with a real Xbox or PlayStation pad
 - [ ] P3 The Pause button can sit over a robot's raised fist on phones; consider a small corner icon
 - [ ] A floor texture that reads under the floodlights (concrete is flat at this angle); scrap piles at the pit edges
 

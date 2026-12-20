@@ -591,10 +591,14 @@ function offRender() {
   document.querySelectorAll('.th').forEach((el, i) => el.classList.toggle('sv', !!OFF.saved[GAMES[i].slug]));
   if (!$('off').classList.contains('on')) return;
   const on = navigator.onLine;
+  // controller: remember which game's row had the pad's highlight, so it stays there when the list redraws
+  const pf = document.querySelector('#offL .padf'), pr = pf && pf.closest('.row') ? pf.closest('.row').dataset.s : '';
   $('offL').innerHTML = GAMES.map(g => { const s = g.slug, sv = OFF.saved[s], busy = OFF.busy[s];
     const z = busy ? 'Saving ' + Math.round((OFF.prog[s] || 0) * 100) + '%' : sv ? 'Saved · ' + mb(OFF.size[s] || 0) : OFF.size[s] ? mb(OFF.size[s]) : on ? '' : 'Needs A Connection';
     const btn = busy ? '' : sv ? `<button class="b sv" data-x="${s}">Remove</button>` : on ? `<button class="b" data-v="${s}">Save</button>` : '';
     return `<div class="row${busy ? ' busy' : ''}" data-s="${s}"><img src="../arcade/tex/scr-${s}.webp" alt=""><div><div class="n">${g.title}</div><div class="z">${z}</div><div class="pg"><i style="width:${Math.round((OFF.prog[s] || 0) * 100)}%"></i></div></div>${btn}</div>` }).join('');
+  if (pr) { const rows = [...document.querySelectorAll('#offL .row')], k = Math.max(0, rows.findIndex(r => r.dataset.s === pr));
+    const nb = rows.slice(k).concat(rows.slice(0, k).reverse()).map(r => r.querySelector('button')).find(Boolean); if (nb) nb.classList.add('sel') }   /* the Pad Kit lands on .sel */
   $('offAll').style.display = on && GAMES.some(g => !OFF.saved[g.slug] && !OFF.busy[g.slug]) ? '' : 'none';
   $('offSt').textContent = !hasCache ? 'This browser can\'t save games.' : on ? 'Saved games play with no internet.' : 'You\'re offline. Saved games still play.';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -629,7 +633,7 @@ $('offUpd').onclick = async e => { e.stopPropagation(); const b = $('offUpd'), m
 // Clear Downloads: tap twice to confirm; removes every saved game file (game progress stays)
 let clrT = 0;
 $('offClr').onclick = async e => { e.stopPropagation(); const b = $('offClr'), m = $('offMsg');
-  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap Again To Confirm'; clearTimeout(clrT); clrT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Clear Downloads' }, 3000); return }
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = window.JSSPAD && JSSPAD.active ? 'Press Again To Confirm' : 'Tap Again To Confirm'; clearTimeout(clrT); clrT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Clear Downloads' }, 3000); return }
   clearTimeout(clrT); b.disabled = true; b.textContent = 'Clearing…';
   try {
     if (hasCache) for (const k of await caches.keys()) if (k.startsWith(GP) || k === 'jss-shared') await caches.delete(k);
@@ -655,9 +659,49 @@ $('rotX').onclick = e => { e.stopPropagation(); go(cur) };
 // turning sideways starts the waiting demo; turning back upright mid-demo asks to turn again
 const onTurn = () => { if (wantPlay && !portrait()) playDemo(); else if (playing && portrait()) { $('rotP').textContent = 'Turn back to keep watching'; $('rot').classList.add('on') } else if (playing) $('rot').classList.remove('on') };
 addEventListener('resize', () => setTimeout(onTurn, 120)); try { screen.orientation.addEventListener('change', () => setTimeout(onTurn, 120)) } catch (e) {}
+// ---- game controller ----
+// The gallery reads the pad itself: left/right (D-pad or left stick) and LB/RB change game, A plays the demo (or the game
+// while its demo runs), Y plays the game, X plays or pauses the demo, Back/View goes full screen, Start opens Offline Mode.
+// Panels (Offline Mode, the turn card, the start screen) use the Studio Pad Kit (../studio/jss-pad.js): B closes them.
+// The demo games in the frame ignore the pad in #showcase mode, so the gallery owns it.
+const galleryUp = () => $('start').classList.contains('off') && !$('off').classList.contains('on') && !$('rot').classList.contains('on');
+window.JSS_PAD = {
+  playing: galleryUp,
+  back: () => { if ($('off').classList.contains('on')) { $('off').classList.remove('on'); return true } if ($('rot').classList.contains('on')) { go(cur); return true } return false },
+  start: () => { if ($('off').classList.contains('on')) $('off').classList.remove('on') },
+};
+(function () {
+  let prev = [], dir = 0, rep = 0, lt = performance.now(), wasUp = false;
+  const gp = () => { const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) if (p && p.connected) return p; return null };
+  const later = f => setTimeout(f, 0);   // act after the Pad Kit's frame, so it doesn't also see this press on a panel we open
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(.1, (now - lt) / 1000); lt = now;
+    const p = gp(); if (!p) { prev = []; wasUp = false; return }
+    const held = p.buttons.map(x => x.pressed), b = i => !!held[i], edge = i => b(i) && !prev[i];
+    const up = galleryUp() && cur >= 0, act = up && wasUp;   // a press that just closed a panel doesn't also count here
+    wasUp = up;
+    if (act) {
+      const ax = p.axes[0] || 0, d = b(14) || ax < -.6 ? -1 : b(15) || ax > .6 ? 1 : 0;
+      if (d) { if (d !== dir) { dir = d; rep = .45; go(cur + d, d) } else if ((rep -= dt) <= 0) { rep = .3; go(cur + d, d) } } else dir = 0;
+      if (edge(4)) go(cur - 1, -1);
+      if (edge(5)) go(cur + 1, 1);
+      if (edge(0)) later(() => { if (!playing) playDemo(); else playNow() });
+      if (edge(3)) later(playNow);
+      if (edge(2)) later(() => { if (!playing) playDemo(); else setPause(!paused) });
+      if (edge(8)) full();
+      if (edge(9)) later(openOff);
+      if (held.some(Boolean) || Math.abs(p.axes[0] || 0) > .5) wake();
+    } else dir = 0;
+    prev = held;
+  }
+  requestAnimationFrame(loop);
+})();
+
 // open straight on a game's card (the one in the link, or the first); nothing loads until Play Demo is tapped
 begin();
 requestAnimationFrame(tick);
 </script>
+<script src="../studio/jss-pad.js"></script>
 </body>
 </html>
