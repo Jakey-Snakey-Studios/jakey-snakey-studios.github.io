@@ -109,7 +109,10 @@
 html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-family:Sora,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #app{position:fixed;inset:0}
 #stage{position:absolute;inset:0;background:#000}
-#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+#stage iframe,#stage video{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+#stage video{object-fit:cover}
+/* the controller (or a light gun) has taken over: no mouse pointer until the mouse moves again */
+html.nocur,html.nocur *{cursor:none!important}
 /* tap layer: catches taps so they never reach the game */
 #tap{position:absolute;inset:0;z-index:2}
 /* film-style vignette and scanlines over the demo */
@@ -170,12 +173,11 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
  .carding #lower{grid-template-columns:1fr}
  .carding #ctl{grid-column:1;display:grid;grid-template-columns:52px 1fr 52px;gap:10px;opacity:1!important;pointer-events:auto!important;transform:none!important}
  .carding #bPrev{grid-column:1;grid-row:1}.carding #bNext{grid-column:3;grid-row:1}
- .carding #bPlay{grid-column:2;grid-row:1;padding:0 10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3);box-shadow:none;font-size:11px}
- .carding #bPlay svg{stroke:#fff;fill:#fff}
+ .carding #bPlay{grid-column:2;grid-row:1;padding:0 10px;font-size:11px}
  .carding #top{opacity:1!important}
  #card .in{gap:16px;width:100%;max-width:440px}
  #card img.mq{width:100%}
- #card .shot{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 0 28px color-mix(in srgb,var(--c) 30%,transparent),0 12px 40px rgba(0,0,0,.6)}
+ #card .shot{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 0 28px color-mix(in srgb,var(--c) 30%,transparent),0 12px 40px rgba(0,0,0,.6)}
  #card .tg{display:block;color:#d5deea;font-size:15px;line-height:1.4;padding:0 6px}
  #card .hint{display:block;color:#7f8ba0;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
  #card .num{display:block;font-size:11px;font-weight:700;letter-spacing:.3em;color:var(--c);text-transform:uppercase}
@@ -208,6 +210,7 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 /* loading card between games */
 #card{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#05060a;transition:opacity .6s;overflow:hidden}
 #card.off{opacity:0;pointer-events:none}
+#card .shot.pt{aspect-ratio:5/8;width:auto;max-width:100%;height:min(46vh,560px)}
 /* a game opened from a full-screen gallery plays in this layer, so full screen holds */
 #gl{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#000}
 #card:not(.off)~#lower #mq{display:none}
@@ -217,6 +220,7 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--ink);font-fami
 #card img{width:min(640px,82vw);aspect-ratio:4/1;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.8))}
 #card .pd{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 30px;font-size:15px;letter-spacing:.16em;text-transform:uppercase;background:var(--c);border-color:var(--c);color:#05060a;box-shadow:0 0 30px color-mix(in srgb,var(--c) 55%,transparent);pointer-events:auto}
 #card .pd svg{width:18px;height:18px}
+#card .pd{display:none}   /* Play lives in the bottom bar; the card is for looking */
 #card:not(.loading) .ld,#card:not(.loading) .lb,#card.loading .pd{display:none}
 
 #card .ld{font-size:11px;font-weight:700;letter-spacing:.36em;text-transform:uppercase;color:var(--dim)}
@@ -308,7 +312,7 @@ body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-even
   <div id="stage"></div>
   <div id="tap"></div>
   <div id="fx"></div>
-  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><div class="num" id="cNum"></div><img class="mq" alt=""><img class="shot" alt=""><div class="tg" id="cTag"></div><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg>Watch Demo</button><div class="ns">Not Saved · Connect To Play</div><div class="hint" id="cHint">Best watched sideways</div><div class="swh"><i>‹</i>Swipe For More Games<i>›</i></div><div class="ld">Loading Gameplay</div><div class="lb"><i></i></div></div></div>
+  <div id="card"><div class="bg"></div><div class="grid"></div><div class="in"><div class="num" id="cNum"></div><img class="mq" alt=""><video class="shot" muted playsinline loop preload="none"></video><div class="tg" id="cTag"></div><button class="b pd" id="bDemo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#05060a"/></svg><span id="cPlay">Play</span></button><div class="ns">Not Saved · Connect To Play</div><div class="hint" id="cHint">Turn Sideways For Full Screen</div><div class="swh"><i>‹</i>Swipe For More Games<i>›</i></div><div class="ld">Loading Preview</div><div class="lb"><i></i></div></div></div>
   <div id="sweep"></div>
   <div id="rot"><div><div class="ph"></div><h3>Turn Your Phone Sideways</h3><p id="rotP">The demo starts as soon as you do</p><button class="b" id="rotX">Back To Games</button></div></div>
 
@@ -322,7 +326,7 @@ body.offline #card.nosave .pd,body.offline .nosv #bPlay{opacity:.35;pointer-even
 
   <div id="top">
     <div class="brand"><b>Jakey Snakey</b><span>Game Showcase</span></div>
-    <div class="rt"><div class="live"><i></i>Live Gameplay</div><button class="b" id="bOff" aria-label="Offline Mode"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Offline<span class="lt"> Mode</span> <b id="offN"></b></button><a class="b" id="bLab" href="/lab/" aria-label="Device Lab" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg><span class="lt">Device </span>Lab</a><a class="b" id="bTest" href="/test/" aria-label="Test Area" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 14h9"/></svg>Test<span class="lt"> Area</span></a></div>
+    <div class="rt"><div class="live"><i></i>Gameplay Preview</div><button class="b" id="bOff" aria-label="Offline Mode"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Offline<span class="lt"> Mode</span> <b id="offN"></b></button><a class="b" id="bLab" href="/lab/" aria-label="Device Lab" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg><span class="lt">Device </span>Lab</a><a class="b" id="bTest" href="/test/" aria-label="Test Area" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 14h9"/></svg>Test<span class="lt"> Area</span></a></div>
   </div>
 
   <div id="cap"><div class="k">Attract Mode</div><div class="t"></div><div class="s"></div></div>
@@ -371,9 +375,9 @@ const GAMES = [
   {slug:'mech-storm', run:60, title:'Mech Storm', tag:'Giant mech city defence. Missiles, lasers, artillery. Save the wards, mind the collateral.', c:'#ff8a1f', c2:'#4fd8ff'},
   {slug:'dead-aim', run:60, title:'Dead Aim', tag:'On-rails lightgun zombie shooter. One night on Hollis & 9th. Empty the clip.', c:'#e3352b', c2:'#efe6d2'},
 ];
-const RUN = 45;          // default seconds of gameplay per game (each game can set its own run)
+const RUN = 12;          // seconds on a game with no clip; a game with a clip stays up for one pass of it
 const MIN_LOAD = 2.5;    // keep the title card up at least this long
-const MAX_LOAD = 30;     // start the clock anyway after this long
+const MAX_LOAD = 8;     // start the clock anyway after this long
 
 const $ = id => document.getElementById(id);
 const app = $('app'), stage = $('stage'), card = $('card');
@@ -403,44 +407,40 @@ function go(i, dir) {
   document.documentElement.style.setProperty('--c', g.c); document.documentElement.style.setProperty('--c2', g.c2);
   // title card while the next game boots
   card.querySelector('.bg').style.backgroundImage = `url(../arcade/tex/scr-${g.slug}.webp)`;
-  card.querySelector('img.mq').src = `../arcade/tex/mq-${g.slug}.webp`; card.querySelector('img.shot').src = `../arcade/tex/scr-${g.slug}.webp`; $('cNum').textContent = `Game ${i + 1} Of ${GAMES.length}`; $('cTag').textContent = g.tag; $('cHint').textContent = g.port ? 'Plays upright' : 'Best watched sideways'; card.classList.remove('off'); app.classList.add('carding'); $('rot').classList.remove('on'); wantPlay = false;
+  card.querySelector('img.mq').src = `../arcade/tex/mq-${g.slug}.webp`; { const sv = card.querySelector('.shot'), clip = `clips/${g.slug}.mp4`; sv.poster = `../arcade/tex/scr-${g.slug}.webp`; sv.classList.toggle('pt', !!g.port);
+    if (portrait() || g.port && innerHeight > innerWidth) { if (!sv.src.endsWith(clip)) sv.src = clip; sv.play().catch(() => {}) } else if (sv.getAttribute('src')) { sv.pause(); sv.removeAttribute('src'); sv.load() } }
+  $('cPlay').textContent = 'Play ' + g.title; $('cNum').textContent = `Game ${i + 1} Of ${GAMES.length}`; $('cTag').textContent = g.tag; $('cHint').textContent = g.port ? 'Plays Upright' : 'Turn Sideways For Full Screen'; card.classList.remove('off'); app.classList.add('carding'); $('rot').classList.remove('on'); wantPlay = false;
   $('num').textContent = `Game ${i + 1} Of ${GAMES.length}`;
   $('mq').src = `../arcade/tex/mq-${g.slug}.webp`; $('mq').alt = g.title; $('tag').textContent = g.tag;
   $('playT').textContent = 'Play ' + g.title;
   document.querySelectorAll('.th').forEach((el, k) => el.classList.toggle('on', k === i));
   fitStrip(); centreStrip(true);
   history.replaceState(null, '', '#' + g.slug); offMark();
-  // warm the browser cache with this game's page while you read the card, so Watch Demo starts sooner
+  // warm the browser cache with this game's page while you read the card, so Play starts sooner
   try { let pf = document.getElementById('pf'); if (!pf) { pf = document.createElement('link'); pf.id = 'pf'; pf.rel = 'prefetch'; document.head.appendChild(pf) } pf.href = `../${g.slug}/` } catch (e) {}
   // portrait games (Storm Talon) play in a column: fill the sides with the game's own art, dimmed, instead of black bars
   stage.style.background = g.port ? `linear-gradient(#05060ad0,#05060ad0), center/cover url(../arcade/tex/scr-${g.slug}.webp)` : '#000';
   // one game at a time: drop the old one completely so its 3D memory is freed
-  if (frame) { try { frame.src = 'about:blank' } catch (e) {} frame.remove(); frame = null }
+  dropFrame();
   hideCap(); capQ = [];
   ready = false; playing = false; t = 0; loadT = 0; $('bar').firstChild.style.width = '0'; card.classList.remove('loading'); wake();
+  playDemo();   /* the preview clip starts by itself, like an arcade attract mode */
 }
-// the demo only loads when Watch Demo is tapped
+function dropFrame() { if (!frame) return; try { frame.pause(); frame.removeAttribute('src'); frame.load() } catch (e) {} frame.remove(); frame = null }
+// each game's preview is a short recorded clip of its own demo (showcase/clips/<slug>.mp4), not the live game
 const portrait = () => innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches && !(GAMES[cur] || {}).port;  /* Storm Talon plays upright, so it never asks to turn */
 let wantPlay = false;
-function playDemo() { const i = cur, g = GAMES[i]; if (playing) return; if (!navigator.onLine && !OFF.saved[g.slug]) { openOff(); return }
-  if (portrait()) { wantPlay = true; $('rotP').textContent = 'The ' + g.title + ' demo starts as soon as you do'; $('rot').classList.add('on'); try { screen.orientation.lock('landscape').catch(() => {}) } catch (e) {} return }
-  wantPlay = false; $('rot').classList.remove('on'); app.classList.remove('carding'); playing = true; card.classList.add('loading'); loadT = 0;
-  setTimeout(() => {
-    if (cur !== i || !playing) return;
-    frame = document.createElement('iframe');
-    frame.setAttribute('allow', 'autoplay; fullscreen; gamepad');
-    frame.setAttribute('tabindex', '-1');
-    frame.src = `../${g.slug}/#showcase`;
-    if (g.port && innerWidth > innerHeight) Object.assign(frame.style, {width: Math.round(innerHeight * .62) + 'px', left: '50%', right: 'auto', transform: 'translateX(-50%)', boxShadow: '0 0 60px #000'});   // an upright game plays in its own column over its dimmed art
-    frame.onload = () => { if (cur === i) frame.dataset.loaded = '1' };
-    stage.appendChild(frame);
-  }, 250);
+function playDemo() { const i = cur, g = GAMES[i]; if (playing || portrait() || gl) return;
+  app.classList.remove('carding'); $('rot').classList.remove('on'); playing = true; card.classList.add('loading'); loadT = 0;
+  const v = frame = document.createElement('video');
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('tabindex', '-1');
+  v.poster = `../arcade/tex/scr-${g.slug}.webp`;
+  if (g.port && innerWidth > innerHeight) Object.assign(v.style, {width: Math.round(innerHeight * .62) + 'px', left: '50%', right: 'auto', transform: 'translateX(-50%)', boxShadow: '0 0 60px #000'});   // an upright game plays in its own column over its dimmed art
+  v.oncanplay = () => { if (frame === v) v.dataset.loaded = '1' };
+  v.onerror = () => { if (frame === v) v.dataset.err = '1' };   /* no clip (offline, or a new game): the title card stays up */
+  v.src = `clips/${g.slug}.mp4`; stage.appendChild(v);
 }
-
-function isLive() {
-  if (!frame || !frame.dataset.loaded) return false;
-  try { const cl = frame.contentDocument.documentElement.classList; return cl.contains('showcase') && !cl.contains('sc-wait') } catch (e) { return true }   /* sc-wait: the game is still setting up its demo */
-}
+function isLive() { return !!(frame && (frame.dataset.loaded || frame.dataset.err))}
 
 function tick(now) {
   requestAnimationFrame(tick);
@@ -450,10 +450,10 @@ function tick(now) {
   if (!playing) return;
   if (!ready) {
     loadT += dt;
-    if ((loadT > MIN_LOAD && isLive()) || loadT > MAX_LOAD) { ready = true; setTimeout(() => card.classList.add('off'), 900) }
+    if ((loadT > MIN_LOAD && isLive()) || loadT > MAX_LOAD) { ready = true; if (frame && frame.dataset.loaded && !frame.dataset.err) { try { frame.currentTime = 0 } catch (e) {} if (!paused) frame.play().catch(() => {}); setTimeout(() => card.classList.add('off'), 150) } }
     return;
   }
-  const run = GAMES[cur].run || RUN;
+  const run = frame && frame.duration > 2 && !frame.dataset.err ? frame.duration : RUN;
   if (!paused) { t += dt; if (t >= run) { go(cur + 1); return } }
   $('bar').firstChild.style.width = (t / run * 100) + '%';
   idleT += dt; if (idleT > 4 && !paused) app.classList.add('idle');
@@ -465,14 +465,14 @@ addEventListener('message', e => { const d = e.data && e.data.jssCap; if (!d || 
 function hideCap() { $('cap').classList.remove('on'); capOn = false }
 function capTick(dt) { capT -= dt; if (capOn && capT <= 0) { hideCap(); capT = .35 } if (!capOn && capT <= 0 && capQ.length && ready) { const c = capQ.shift(), el = $('cap'); el.querySelector('.t').textContent = c.t; el.querySelector('.s').textContent = c.s || ''; void el.offsetWidth; el.classList.add('on'); capOn = true; capT = 2.9 } }
 function wake() { idleT = 0; app.classList.remove('idle') }
-function setPause(p) { paused = p; $('pIc').setAttribute('d', p ? 'M8 5l11 7-11 7z' : 'M9 5v14M15 5v14'); $('bPause').setAttribute('aria-label', p ? 'Resume' : 'Pause'); wake() }
+function setPause(p) { paused = p; if (frame && frame.tagName === 'VIDEO' && ready) { if (p) frame.pause(); else frame.play().catch(() => {}) } $('pIc').setAttribute('d', p ? 'M8 5l11 7-11 7z' : 'M9 5v14M15 5v14'); $('bPause').setAttribute('aria-label', p ? 'Resume' : 'Pause'); wake() }
 function playNow() { const g = GAMES[cur]; if (g && !navigator.onLine && !OFF.saved[g.slug]) { openOff(); return } if (g) { if (isFull()) openGame(g); else location.href = `../${g.slug}/` } }
 // A browser always leaves full screen when the page changes, so when the gallery is full screen, Play opens the game
 // inside it instead. The game's own back link, or the browser's Back, closes it and returns to that game's card.
 let gl = null;
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function openGame(g) {
-  if (frame) { try { frame.src = 'about:blank' } catch (e) {} frame.remove(); frame = null }   /* free the demo's 3D memory first */
+  dropFrame();
   hideCap(); capQ = []; playing = false;
   gl = document.createElement('iframe'); gl.id = 'gl'; gl.title = g.title;
   gl.setAttribute('allow', 'autoplay; fullscreen; gamepad; pointer-lock'); gl.allowFullscreen = true;
@@ -497,10 +497,11 @@ $('bPause').onclick = e => { e.stopPropagation(); setPause(!paused) };
 $('bFull').onclick = e => { e.stopPropagation(); full() };
 $('bPlay').onclick = e => { e.stopPropagation(); playNow() };
 $('tap').onclick = () => { if (swiped) { swiped = false; return } if (app.classList.contains('idle')) wake(); else app.classList.add('idle') };
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake() });
+let mx = -1, my = -1;
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (Math.abs(e.screenX - mx) + Math.abs(e.screenY - my) > 6 || mx < 0) { if (mx >= 0) document.documentElement.classList.remove('nocur'); mx = e.screenX; my = e.screenY } wake() });
 addEventListener('keydown', e => {
   if (gl) return;
-  if (!playing && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); playDemo(); return }
+  if (e.key === 'Enter') { e.preventDefault(); playNow(); return }
   if (e.key === 'ArrowRight') go(cur + 1, 1); else if (e.key === 'ArrowLeft') go(cur - 1, -1);
   else if (e.key === ' ') { e.preventDefault(); setPause(!paused) } else if (e.key === 'f' || e.key === 'F') full();
   else if (e.key === 'Enter') playNow(); else return; wake();
@@ -695,14 +696,14 @@ function begin() {
   go(want >= 0 ? want : 0); wake();
 }
 $('go').onclick = begin;
-$('bDemo').onclick = e => { e.stopPropagation(); playDemo() };
+$('bDemo').onclick = e => { e.stopPropagation(); playNow() };
 $('rotX').onclick = e => { e.stopPropagation(); go(cur) };
-// turning sideways starts the waiting demo; turning back upright mid-demo asks to turn again
-const onTurn = () => { if (wantPlay && !portrait()) playDemo(); else if (playing && portrait()) { $('rotP').textContent = 'Turn back to keep watching'; $('rot').classList.add('on') } else if (playing) $('rot').classList.remove('on') };
+// turning sideways starts the full-screen preview; turning back upright returns to the card
+const onTurn = () => { if (gl || cur < 0) return; if (!portrait() && !playing) go(cur); else if (portrait() && playing) go(cur) };
 addEventListener('resize', () => setTimeout(onTurn, 120)); try { screen.orientation.addEventListener('change', () => setTimeout(onTurn, 120)) } catch (e) {}
 // ---- game controller ----
-// The gallery reads the pad itself: left/right (D-pad or left stick) and LB/RB change game, A plays the demo (or the game
-// while its demo runs), Y plays the game, X plays or pauses the demo, Back/View goes full screen, Start opens Offline Mode.
+// The gallery reads the pad itself: left/right (D-pad or left stick) and LB/RB change game, A or Y plays the game,
+// X pauses the preview, Back/View goes full screen, Start opens Offline Mode.
 // Panels (Offline Mode, the turn card, the start screen) use the Studio Pad Kit (../studio/jss-pad.js): B closes them.
 // The demo games in the frame ignore the pad in #showcase mode, so the gallery owns it.
 const galleryUp = () => $('start').classList.contains('off') && !$('off').classList.contains('on') && !$('rot').classList.contains('on');
@@ -720,6 +721,7 @@ window.JSS_PAD = {
     const dt = Math.min(.1, (now - lt) / 1000); lt = now;
     const p = gp(); if (!p) { prev = []; wasUp = false; return }
     const held = p.buttons.map(x => x.pressed), b = i => !!held[i], edge = i => b(i) && !prev[i];
+    if (held.some(Boolean) || p.axes.some(v => Math.abs(v) > .5)) document.documentElement.classList.add('nocur');
     const up = !gl && galleryUp() && cur >= 0, act = up && wasUp;   // a press that just closed a panel doesn't also count here
     wasUp = up;
     if (act) {
@@ -727,9 +729,9 @@ window.JSS_PAD = {
       if (d) { if (d !== dir) { dir = d; rep = .45; go(cur + d, d) } else if ((rep -= dt) <= 0) { rep = .3; go(cur + d, d) } } else dir = 0;
       if (edge(4)) go(cur - 1, -1);
       if (edge(5)) go(cur + 1, 1);
-      if (edge(0)) later(() => { if (!playing) playDemo(); else playNow() });
+      if (edge(0)) later(playNow);
       if (edge(3)) later(playNow);
-      if (edge(2)) later(() => { if (!playing) playDemo(); else setPause(!paused) });
+      if (edge(2)) later(() => setPause(!paused));
       if (edge(8)) full();
       if (edge(9)) later(openOff);
       if (held.some(Boolean) || Math.abs(p.axes[0] || 0) > .5) wake();
@@ -739,7 +741,7 @@ window.JSS_PAD = {
   requestAnimationFrame(loop);
 })();
 
-// open straight on a game's card (the one in the link, or the first); nothing loads until Watch Demo is tapped
+// open straight on a game's card (the one in the link, or the first); its preview starts by itself
 begin();
 requestAnimationFrame(tick);
 </script>
