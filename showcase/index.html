@@ -375,6 +375,7 @@ const GAMES = [
   {slug:'mech-storm', run:60, title:'Mech Storm', tag:'Giant mech city defence. Missiles, lasers, artillery. Save the wards, mind the collateral.', c:'#ff8a1f', c2:'#4fd8ff'},
   {slug:'dead-aim', run:60, title:'Nobody Leaves Hollis Street', short:'Hollis Street', tag:'On-rails lightgun zombie shooter. One night on Hollis & 9th. Empty the clip.', c:'#e3352b', c2:'#efe6d2'},
   {slug:'erebus', run:60, title:'Erebus', tag:'On-rails lightgun shooter in a hellish moon base. Ride in, gun down demons, shoot the boss\'s weak points.', c:'#ff5a1f', c2:'#f3d9a0'},
+  {slug:'bunker-zero', run:60, title:'Bunker Zero', tag:'Light-gun turret defence. One laser, one trigger, and a machine army coming up the beach.', c:'#3fe8ff', c2:'#ff3046'},
 ];
 const RUN = 12;          // seconds on a game with no clip; a game with a clip stays up for one pass of it
 const MIN_LOAD = 2.5;    // keep the title card up at least this long
@@ -557,7 +558,9 @@ const OFF = {
   org: 'Jakey-Snakey-Studios',
   skip: /^(app|src|tools)\/|(^|\/)\.|\.md$|codemagic\.yaml$|\.(py|sh|blend|psd|zip)$|(^|\/)package(-lock)?\.json$/,
   // files a game borrows from another game's folder
-  deps: { 'scrap-dome': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'], 'major-invasion': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'] },
+  deps: { 'scrap-dome': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'], 'major-invasion': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'],
+    /* these run straight from src/, which skip leaves out as build source */
+    'dead-aim': ['dead-aim/src/'], 'steel-badge': ['steel-badge/src/'], 'erebus': ['erebus/src/'], 'mech-storm': ['mech-storm/src/'], 'bunker-zero': ['bunker-zero/src/'] },
   saved: {}, size: {}, busy: {}, trees: {}, prog: {}
 };
 const GP = 'jss-g-', mfKey = s => `/__jss/${s}.json`, hasCache = 'caches' in window && 'serviceWorker' in navigator;
