@@ -1,0 +1,1 @@
+(()=>{const G=MS.G,P=MS.P;setTimeout(()=>{G.wave=8;MS.startWave();},1500);setInterval(()=>{const live=MS.U.list.filter(e=>e.alive);if(live.length<7&&G.state==='play'){const k=['raider','tank','striker','heavy','raider','gunship'][Math.random()*6|0],a=Math.random()*6.283,d=34;MS.spawnEnemy(k,P.x+Math.cos(a)*d,P.z+Math.sin(a)*d,{ward:0,hunt:true,hpK:.8})}},1400)})()

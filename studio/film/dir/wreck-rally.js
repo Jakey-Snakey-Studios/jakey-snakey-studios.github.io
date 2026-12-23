@@ -1,0 +1,1 @@
+(()=>{const go=(o)=>__wr.startRace(Object.assign({demo:1,tier:2,rivals:[1,2,3,4,5,6,7]},o));setTimeout(()=>go({track:5,guns:1}),1200);setTimeout(()=>go({track:0}),14000);setTimeout(()=>go({track:4}),26000)})()

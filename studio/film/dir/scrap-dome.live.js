@@ -1,0 +1,1 @@
+(()=>{let k=0;const A=[3,0,4];const go=i=>__sd.match({demo:1,arena:A[i],mode:'brawl',n:7,tier:3});window.__shot=go;const t=setInterval(()=>{const G=__sd.g();if(!G)return;if(!k){if(G.mode==='city'){k=1;setTimeout(()=>go(0),300)}}else if(G.mode==='brawl'&&G.cars.length>=6&&G.t>.2){clearInterval(t);const pre=[1,2].map(i=>i);window.__ready=1}},100)})()

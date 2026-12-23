@@ -6,12 +6,12 @@
    Staying current: opening a saved game while online first fetches its page. If the page is unchanged
    (same ETag), the whole game runs from the cache. If it changed, that visit runs from the network and
    refreshes the cache as it goes, and the Showcase's next sync tops up anything else that changed. */
-const SHELL = 'jss-shell-15', GP = 'jss-g-';
-const SLUGS = ['scrap-dome', 'void-ace', 'storm-talon', 'major-invasion', 'crumple-zone', 'wreck-rally', 'knuckle-row', 'dead-mans-hand', 'steel-badge', 'mech-storm', 'dead-aim', 'erebus', 'bunker-zero'];
+const SHELL = 'jss-shell-16', GP = 'jss-g-';
+const SLUGS = ['scrap-dome', 'void-ace', 'storm-talon', 'crumple-zone', 'wreck-rally', 'dead-mans-hand', 'steel-badge', 'mech-storm', 'dead-aim', 'erebus', 'bunker-zero', 'gun-range'];
 const SHELL_LIST = ['/', '/index.html', '/showcase/', '/showcase/index.html', '/manifest.json', '/studio/jss-pad.js',
   '/arcade/icon-180.png', '/arcade/icon-192.png', '/arcade/icon-512.png',
   '/arcade/fonts/monoton-latin-400-normal.woff2', '/arcade/fonts/sora-latin-400-normal.woff2', '/arcade/fonts/sora-latin-700-normal.woff2',
-  ...SLUGS.flatMap(s => [`/arcade/tex/mq-${s}.webp`, `/arcade/tex/scr-${s}.webp`])];
+  ...SLUGS.flatMap(s => [`/arcade/tex/logo-${s}.webp`, `/arcade/tex/scr-${s}.webp`])];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
