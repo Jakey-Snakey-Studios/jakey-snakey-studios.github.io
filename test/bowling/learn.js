@@ -11,7 +11,7 @@ export function createLearn({ scene, S, P, A, world, hand, big }) {
     { k: 'stand', t: 'Stand Back', d: () => 'Stand about 2 metres from the camera. It needs to see your shoulders, hips and bowling hand.', todo: 'Stand still until the ring turns green' },
     { k: 'line', t: 'Line Up', d: () => 'Step left or right to choose where the ball starts.', todo: 'Step to the left, then to the right' },
     { k: 'hold', t: 'Pick Up the Ball', d: () => 'Hold your bowling hand at your chest for a moment. The ball jumps into it.', todo: 'Hold your hand at your chest' },
-    { k: 'swing', t: 'Swing', d: () => 'Drop your hand down and back, then swing it up in front of you. The ball lets go by itself.', todo: 'Throw two straight balls. The game learns your arm from these' },
+    { k: 'swing', t: 'Swing', d: () => 'Drop your hand down and back, then swing it up in front of you. The game lets go of the ball for you.', todo: 'Throw two straight balls. The game learns your arm from these' },
     { k: 'aim', t: 'Aim', d: () => `Swing across your body to send the ball ${across()}. Swing outward to send it ${away()}.`, todo: 'Throw one to each side' },
     { k: 'curl', t: 'Hook', d: () => `As the ball leaves, keep going and curl your arm across your body. The ball bends ${across()}.`, todo: 'Throw one with a curl' },
   ];

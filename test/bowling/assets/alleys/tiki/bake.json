@@ -1,1 +1,1 @@
-{"lane": 2.2676, "approach": 0.3201, "rails": 0.8149, "mask": 2.1328, "ground": 0.2378, "props0": 5.0, "props1": 0.3245, "far": 0.15, "cut": ["props1"]}
+{"approach": 0.3137, "far": 4.4531, "ground": 0.2913, "lane": 1.7041, "mask": 0.5669, "mv_sway_canoe": 5.0, "props0": 3.0664, "props1": 2.9316, "props2": 3.3242, "rails": 0.9614, "room": 1.4961, "cut": ["far", "props1", "props2"]}

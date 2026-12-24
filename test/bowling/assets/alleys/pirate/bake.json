@@ -1,1 +1,1 @@
-{"lane": 2.3965, "approach": 0.3848, "rails": 0.7085, "mask": 0.8228, "ground": 0.2944, "props0": 0.9556, "props1": 0.4695, "far": 0.2522, "mv_ship": 0.6963, "cut": ["props0", "props1", "far", "mv_ship"]}
+{"approach": 0.3931, "far": 0.2773, "ground": 0.3079, "lane": 1.9531, "mask": 0.1886, "mv_ship": 0.5679, "mv_spinz_wheel": 1.0039, "mv_sway_flag": 1.1299, "mv_sway_lamp": 0.6887, "props0": 5.0, "props1": 0.938, "props2": 0.6984, "rails": 1.5889, "room": 3.2109, "cut": ["far", "mv_ship", "props0", "props1"]}

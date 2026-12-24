@@ -25,8 +25,8 @@ function size() { R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.setSize(in
 addEventListener('resize', size); size();
 const loadBar = k => { document.querySelector('#load i').style.width = `${Math.round(k * 100)}%`; };
 await new Promise((ok, no) => { const s = document.createElement('script'); s.src = './lib/ammo.wasm.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); await P.load(() => window.Ammo());
-const S = await createStage(scene, R, HZ, loadBar), fx = createFx(scene, S, R);
-await Promise.all([document.fonts.load('40px Chango'), document.fonts.load('600 20px Fredoka'), S.load(save.alley, k => loadBar(.2 + k * .75)), fx.cast(save.alley)]);
+const part = [0, 0], S = await createStage(scene, R, HZ, loadBar), fx = createFx(scene, S, R);
+await Promise.all([document.fonts.load('40px Chango'), document.fonts.load('600 20px Fredoka'), S.load(save.alley, k => { part[0] = k; loadBar(.2 + part[0] * .65 + part[1] * .15); }), fx.cast(save.alley, k => { part[1] = k; loadBar(.2 + part[0] * .65 + part[1] * .15); })]);
 
 /* aim guide: arrows that run up the lane */
 const chev = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 15; g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(12, 92); g.lineTo(32, 40); g.lineTo(52, 92); g.stroke(); const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
@@ -256,7 +256,7 @@ $('hL').onclick = () => { save.hand = G.hand = 'left'; panel(); }; $('hR').oncli
 $('help').onclick = () => { save.help = !save.help; panel(); }; $('rep').onclick = () => { save.replay = !save.replay; panel(); }; $('dbg').onclick = () => { save.debug = !save.debug; panel(); };
 $('vM').oninput = e => { save.music = A.vol.music = +e.target.value; A.setVol(); keep(); }; $('vS').oninput = e => { save.sfx = A.vol.sfx = +e.target.value; A.setVol(); keep(); }; $('vS').onchange = () => A.play('pin2', .8);
 function relearn() { if (G.mode !== 'cam') return; const p = me(); p.warm = []; p.bias = p.hookBias = 0; if (G.phase === 'ready') ready(); big('Learning', 'sm'); }
-$('learn').onclick = () => { resume(); relearn(); };
+$('again').onclick = () => { resume(); relearn(); };
 $('pGo').onclick = resume; $('pRe').onclick = () => { resume(); newGame(); }; $('pQuit').onclick = toMenu; $('bSet').onclick = pause; $('oGo').onclick = () => newGame(true); $('pkGo').onclick = picked; $('pkQ').onclick = toMenu;
 $('pkS').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; if (k !== 'auto' && !open(BALLS[k])) return A.play('gutter', .3, 1.6); A.play('click', .8); save.balls[G.pick] = k; keep(); balls(); dress(); $('pkS').querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); }; $('oMenu').onclick = toMenu; $('over').oncancel = e => e.preventDefault();
 $('bCred').onclick = async () => { if (!$('cT').innerHTML) { const md = await fetch('./CREDITS.md').then(r => r.text()); $('cT').innerHTML = md.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])).split('\n').map(l => l.startsWith('# ') ? '' : l.startsWith('## ') ? `<h3>${l.slice(3)}</h3>` : l.startsWith('- ') ? `<li>${l.slice(2).replace(/^(.*?): (https:\S+)$/, '<a href="$2" target="_blank" rel="noopener">$1</a>')}</li>` : l ? `<p>${l}</p>` : '').join(''); } $('cred').showModal(); }; $('cNo').onclick = () => $('cred').close();
@@ -310,6 +310,6 @@ function draw(dt) {
   const camOff = rolling || ph === 'replay' || ph === 'pick'; $('cam').classList.toggle('off', camOff); $('msg').classList.toggle('off', rolling); $('hud').classList.toggle('off', G.mode === 'menu' || ph === 'replay' || ph === 'pick' || ph === 'learn' || shot === 'party'); rack();
   if (!G.paused) fx.update(dt, T); S.tick(dt); S.render(cam); if (G.mode === 'cam' && mini && !camOff && ph !== 'wait' && ph !== 'over') mini.render($('view'), dt, swing.state);
 }
-S.use(save.alley); looks(); fx.ready(); strip(); panel(); $('menu').hidden = false; $('load').classList.add('off'); requestAnimationFrame(frame);
+S.use(save.alley); looks(); fx.ready(); strip(); panel(); $('menu').hidden = false; loadBar(1); $('load').classList.add('off'); requestAnimationFrame(frame);
 if (/^(localhost|127\.)/.test(location.hostname)) setInterval(() => fetch('/ping').catch(() => {}), 20000);
 if (TEST) window.T = { S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };

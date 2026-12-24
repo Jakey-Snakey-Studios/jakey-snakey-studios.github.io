@@ -1,6 +1,6 @@
 /* What makes each alley different: light on moving things, pins, default ball, sounds, and what floats in the air. */
 export const ALLEYS = {
-  retro:   { name: 'Retro', dir: './assets/lane/', music: 'retro', room: 'room', ball: 'ocean', pins: 'classic', key: [0xffe2b8, 1.1], hemi: [0xbfe6e6, 0xc98a4a, .55], lamp: [0xfff2dc, 9], bulb: [3, 1.9, .85], exp: 1.27, sky: 0x07080e, air: null, card: '#0b7f7a' },
+  retro:   { name: 'Retro', music: 'retro', room: 'room', ball: 'ocean', pins: 'classic', key: [0xffe2b8, 1.1], hemi: [0xbfe6e6, 0xc98a4a, .55], lamp: [0xfff2dc, 9], bulb: [3, 1.9, .85], exp: 1.27, sky: 0x07080e, air: null, card: '#0b7f7a' },
   classic: { name: 'Classic', music: 'classic', room: 'room', ball: 'league', pins: 'classic', key: [0xffd9a8, 1.1], hemi: [0xffe2bd, 0x7a3a20, .6], lamp: [0xfff0d8, 9], bulb: [3, 1.9, .8], exp: 1.27, air: null, card: '#7a1220' },
   diner:   { name: 'Diner', music: 'diner', room: 'room', ball: 'cherry', pins: 'cherry', key: [0xfff0dc, 1.1], hemi: [0xc8f0e4, 0x6a6a6a, .65], lamp: [0xffffff, 9], bulb: [3, 2.2, 1.4], exp: 1.27, air: null, card: '#c4161c' },
   loft:    { name: 'Loft', music: 'loft', room: 'room', ball: 'steel', pins: 'copper', key: [0xffd2a0, 1.1], hemi: [0xb8c8e8, 0x7a4a2a, .55], lamp: [0xfff0d8, 9], bulb: [3, 1.6, .55], exp: 1.27, air: 'motes', card: '#8a3f22' },

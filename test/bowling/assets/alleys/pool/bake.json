@@ -1,1 +1,1 @@
-{"lane": 4.0234, "approach": 0.3875, "rails": 1.5391, "mask": 3.1211, "ground": 0.4172, "props0": 5.0, "props1": 3.4746, "room": 1.7461, "cut": ["props1"]}
+{"approach": 0.8838, "far": 0.8174, "glow": 5.0, "ground": 0.5913, "lane": 3.2168, "mask": 0.9204, "mv_bob_0": 2.0, "mv_bob_1": 1.6667, "mv_bob_2": 1.9678, "mv_bob_3": 1.2607, "mv_bob_4": 1.8701, "mv_water": 0.9206, "props0": 5.0, "props1": 1.3164, "props2": 1.8906, "rails": 1.9688, "room": 3.043, "cut": ["far", "mv_bob_4", "props1", "props2"]}
