@@ -6,13 +6,16 @@ import { createFx } from './fx.js';
 import { ALLEYS, BALLS, PINS, BONUS } from './alleys.js';
 import { frames, gameOver, freshRack, marks, soFar, streak } from './scoring.js';
 import { SwingTracker, laneAngle, ballSpeed } from './swing.js';
+import { LEVELS, wobble, plan } from './cpu.js';
+import { createLearn, createMini } from './learn.js';
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search), HZ = P.HEAD_Z, TEST = qs.has('test');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), text = (id, t) => { if ($(id).textContent !== String(t)) $(id).textContent = t; };
 
 /* ---------- saved choices, bests and unlocks ---------- */
-const save = Object.assign({ alley: 'retro', ball: 'auto', pins: 'auto', game: 'classic', players: 1, hand: 'right', help: true, replay: true, debug: false, music: .5, sfx: .9, strikes: 0, best: {} }, JSON.parse(localStorage.getItem('jss-bowling') || '{}'));
+const save = Object.assign({ alley: 'retro', pins: 'auto', game: 'classic', players: 1, cpu: 'off', balls: ['auto', 'auto', 'auto', 'auto'], form: null, learned: false, hand: 'right', help: true, replay: true, debug: false, music: .5, sfx: .9, strikes: 0, best: {} }, JSON.parse(localStorage.getItem('jss-bowling') || '{}'));
 const keep = () => { if (!TEST) localStorage.setItem('jss-bowling', JSON.stringify(save)); };
-if (TEST) Object.assign(save, { best: {}, strikes: 0 }); A.vol.music = save.music; A.vol.sfx = save.sfx;
+if (TEST) Object.assign(save, { best: {}, strikes: 0, form: null }); A.vol.music = save.music; A.vol.sfx = save.sfx;
+if (save.ball) { save.balls[0] = save.ball; delete save.ball; } if (!ALLEYS[save.alley]) save.alley = 'retro';
 const open = d => !d.need || save.strikes >= d.need;
 const MODES = { classic: { name: 'Classic', N: 10, about: 'Ten frames, real rules' }, quick: { name: 'Quick', N: 3, about: 'Three frames, over fast' }, arcade: { name: 'Arcade', N: 10, about: 'Ten frames plus three 100-pin bonus rounds. Strikes earn extra balls' }, hundred: { name: '100 Pins', N: 0, about: 'Three giant balls at 100 pins' } };
 
@@ -34,51 +37,66 @@ function setAim(x, deg, len) { const a = deg * Math.PI / 180; aim.scale.set(wide
 /* ---------- game ---------- */
 const lane = P.makeWorld(); let big100 = null, world = lane; const swing = new SwingTracker(), wide = () => world.wide;
 const G = { mode: 'menu', phase: 'menu', x: 0, tx: 0, hand: save.hand, help: save.help, before: 10, wait: 0, lastAngle: 0, players: [], turn: 0, tab: 'alley', paused: false };
+const nameOf = i => G.players[i]?.name || `Player ${i + 1}`;
 const me = () => G.players[G.turn], N = () => MODES[save.game].N, total = p => (N() ? soFar(p.rolls, N()) : 0) + p.bonus;
 const say = t => text('msg', t);
 let bigT = 0; function big(t, cls = '') { const b = $('big'); b.className = ''; void b.offsetWidth; b.textContent = t; b.className = 'on ' + cls; clearTimeout(bigT); bigT = setTimeout(() => { b.className = ''; }, 1950); }
 function board() {
   const p = me(); if (!p) return; const n = N(), fs = n ? frames(p.rolls, n) : [], cur = fs.findIndex(f => !f.done);
   $('score').innerHTML = (n ? fs.map((f, i) => `<div class="${i === cur && !G.bonus ? 'on' : ''} ${i === n - 1 ? 'last' : ''}"><em>${i + 1}</em><i>${marks(f).join('') || '&nbsp;'}</i><b>${f.total ?? ''}</b></div>`).join('') : p.balls.concat(Array(3).fill('')).slice(0, 3).map((v, i) => `<div class="${i === p.balls.length ? 'on' : ''}"><em>Ball ${i + 1}</em><i>&nbsp;</i><b>${v}</b></div>`).join('')) + (save.game === 'arcade' ? `<div class="bon"><em>Bonus</em><b>${p.bonus}</b></div>` : '') + `<div class="tot"><em>Total</em><b>${total(p)}</b></div>`;
-  $('who').innerHTML = G.players.length > 1 ? G.players.map((q, i) => `<p class="${i === G.turn ? 'on' : ''}"><span>Player ${i + 1}</span><b>${total(q)}</b></p>`).join('') : '';
+  $('who').innerHTML = G.players.length > 1 ? G.players.map((q, i) => `<p class="${i === G.turn ? 'on' : ''}"><span>${q.name}</span><b>${total(q)}</b></p>`).join('') : '';
 }
 let rackS = ''; function rack() { const k = world.pins.map(p => +P.looksUp(p)).join(''); if (k === rackS) return; rackS = k; const w = wide(), rows = w ? Array.from({ length: 10 }, (_, r) => Array.from({ length: 10 }, (_, i) => (9 - r) * 10 + i)) : [[6, 7, 8, 9], [3, 4, 5], [1, 2], [0]]; $('rack').className = w ? 'wide' : ''; $('rack').innerHTML = rows.map(r => `<div>${r.map(i => `<i class="${k[i] === '1' ? 'up' : ''}"></i>`).join('')}</div>`).join(''); }
-const warming = () => G.mode === 'cam' && me().warm.length < 2;
+const warming = () => G.mode === 'cam' && !me().cpu && me().warm.length < 2;
 function prompt() {
-  if (G.phase !== 'ready') return; const full = wide() ? 100 : 10, who = G.players.length > 1 ? `Player ${G.turn + 1}: ` : '';
+  if (G.phase !== 'ready') return; const full = wide() ? 100 : 10, who = G.players.length > 1 ? `${me().name}: ` : ''; if (me().cpu) return say(`${me().name} is lining up`);
   const left = who + (G.before < full ? `${G.before} pin${G.before > 1 ? 's' : ''} left. ` : '');
   if (G.mode === 'mouse') return say(left + 'Move to line up. Hold the button, flick up, and let go.');
   const w = warming() ? `Throw ${me().warm.length + 1} of 2 to learn your swing: go straight. ` : '';
   say((w ? who + w : left) + (swing.state === 'swing' ? 'Swing it forward!' : swing.state === 'ready' ? 'Got the ball. Drop back and swing!' : 'Hold your hand at your chest.'));
 }
-function ready() { G.phase = 'ready'; P.removeBall(world); G.before = P.standing(world); swing.reset(); swing.bias = me().bias; swing.hookBias = me().hookBias; dress(); board(); prompt(); }
+function ready() { G.phase = 'ready'; P.removeBall(world); G.before = P.standing(world); swing.reset(); swing.bias = me().bias; swing.hookBias = me().hookBias; G.cpuT = 0; G.cpuPlan = null; dress(); board(); prompt(); }
 /* looks: chosen ball and pins, or the ones that suit the alley */
 const ballsOpen = () => Object.keys(BALLS).filter(k => open(BALLS[k]));
-function ballFor(i) { const k = save.ball === 'auto' ? ALLEYS[save.alley].ball : save.ball; if (!i) return k; const o = ballsOpen().filter(q => q !== k); return o[(i * 3 - 2) % o.length]; }
-function dress() { const k = ballFor(G.mode === 'menu' ? 0 : G.turn); if (S.ballId !== k) S.ballStyle(k); S.ball.scale.setScalar(world.R / P.BALL_R); aimM.uniforms.c.value.set(BALLS[k].trail).lerp(new THREE.Color(1, 1, 1), .55); }
+const own = k => k === 'auto' || !BALLS[k] || !open(BALLS[k]) ? ALLEYS[save.alley].ball : k;
+function ballFor(i) { const p = G.players[i]; return p?.cpu ? p.ball : own(save.balls[i] || 'auto'); }
+function dress() { const k = G.phase === 'pick' ? ballFor(G.pick) : ballFor(G.mode === 'menu' ? 0 : G.turn); if (S.ballId !== k) S.ballStyle(k); S.ball.scale.setScalar(world.R / P.BALL_R); aimM.uniforms.c.value.set(BALLS[k].trail).lerp(new THREE.Color(1, 1, 1), .55); }
 const pinLook = () => S.pinStyle(save.pins === 'auto' ? ALLEYS[save.alley].pins : save.pins);
-function newGame() {
-  G.players = Array.from({ length: save.players }, (_, i) => ({ rolls: [], balls: [], bonus: 0, done: 0, strikes: 0, spares: 0, since: 0, warm: G.players[i]?.warm.slice() || [], bias: G.players[i]?.bias || 0, hookBias: G.players[i]?.hookBias || 0 }));
-  G.turn = 0; G.bonus = null; G.warmThrow = false; G.got = []; fx.stop(); $('over').close(); $('hud').classList.remove('off');
-  if (save.game === 'hundred') { G.bonus = { left: 3, start: true }; return toWide(); }
-  if (world !== lane) return toLane(() => { P.resetPins(lane); ready(); }); P.resetPins(world); ready(); if (save.players > 1) big('Player 1', 'sm');
+function newGame(pick = false) {
+  const old = G.players, n = save.players, cpu = LEVELS[save.cpu], fresh = i => ({ rolls: [], balls: [], bonus: 0, done: 0, strikes: 0, spares: 0, since: 0, name: `Player ${i + 1}`, warm: old[i]?.warm?.slice() || [], bias: old[i]?.bias || 0, hookBias: old[i]?.hookBias || 0 });
+  G.players = Array.from({ length: n }, (_, i) => fresh(i)); if (G.taught && !G.players[0].warm.length) Object.assign(G.players[0], G.taught, { warm: G.taught.warm.slice() });
+  if (cpu) { const mine = G.players.map((_, i) => ballFor(i)), L = Object.keys(BALLS).filter(k => !mine.includes(k)); G.players.push({ ...fresh(n), warm: [], name: `CPU ${cpu.name}`, cpu: save.cpu, ball: old[n]?.cpu && !pick && old[n].ball || L[Math.floor(Math.random() * L.length)] }); }
+  G.turn = 0; G.bonus = null; G.warmThrow = false; G.got = []; fx.stop(); $('over').close(); const go = () => { P.removeBall(lane); P.resetPins(lane); if (pick) pickBall(0); else play1(); };
+  if (world !== lane) return toLane(go); go();
 }
+function play1() { $('pick').hidden = true; $('hud').classList.remove('off'); if (save.game === 'hundred') { G.bonus = { left: 3, start: true }; return toWide(); } P.resetPins(world); ready(); if (G.players.length > 1) big(me().name, 'sm'); }
+/* before a game every player picks a ball. The first choice always matches the alley. */
+function pickBall(i) { G.phase = 'pick'; G.pick = i; G.x = G.tx = 0; $('hud').classList.add('off'); say(''); text('pkT', save.players > 1 ? `Player ${i + 1}, Pick Your Ball` : 'Pick Your Ball'); text('pkGo', i < save.players - 1 ? 'Next Player' : 'Start'); $('pick').hidden = false; balls(); $('pkS').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); $('pkGo').focus({ preventScroll: true }); dress(); }
+function balls() { const now = save.balls[G.pick] || 'auto', x = $('pkS').scrollLeft; $('pkS').innerHTML = card('auto', now === 'auto', img('ball_' + ALLEYS[save.alley].ball) + '<span>Match Alley</span>', 'ball') + Object.entries(BALLS).sort((a, b) => !open(a[1]) - !open(b[1]) || (a[1].need || 0) - (b[1].need || 0)).map(([k, b]) => card(k, k === now, img('ball_' + k) + `<span>${open(b) ? b.name : `${b.need - save.strikes} more strikes`}</span>`, 'ball' + (open(b) ? '' : ' lock'))).join(''); $('pkS').scrollLeft = x; }
+function picked() { if (G.phase !== 'pick') return; A.play('confirm', .7); if (G.pick < save.players - 1) return pickBall(G.pick + 1); play1(); }
 /* scene changes behind a red wipe */
 let wiping = false; async function wipe(label, work) { wiping = true; G.phase = 'wait'; say(''); text2(label); $('wipe').classList.add('on'); await new Promise(r => setTimeout(r, 420)); await work(); await new Promise(r => setTimeout(r, label ? 650 : 120)); $('wipe').classList.remove('on'); wiping = false; }
 const text2 = t => { $('wipe').firstElementChild.textContent = t; };
 let bonusLoad = null; const getBonus = () => bonusLoad || (bonusLoad = S.load('bonus').then(() => { big100 ||= P.makeWorld(Math.random, true); }));
 function toWide() { A.play('power', .7); wipe(save.game === 'hundred' ? '100 Pins' : 'Bonus Round', async () => { await getBonus(); world = big100; P.removeBall(world); P.resetPins(world); S.use('bonus'); S.pinStyle(save.pins === 'auto' ? 'classic' : save.pins); G.x = G.tx = 0; S.drawPins(world.pins); fx.ready(); A.music('bonus'); }).then(() => { ready(); big(`${G.bonus.left} Ball${G.bonus.left > 1 ? 's' : ''}`, 'gold sm'); }); }
 function toLane(then) { wipe('', async () => { P.removeBall(big100); world = lane; S.use(save.alley); pinLook(); G.x = G.tx = 0; A.music(ALLEYS[save.alley].music); }).then(then); }
-function launch({ swingDeg, peak, hook = 0 }) {
-  if (G.phase !== 'ready' || G.paused) return; const w = wide(); G.lastAngle = laneAngle(swingDeg, G.help) * (w ? 2 : 1); G.x = G.tx; REC.length = 0; G.hitSeen = false;
-  P.throwBall(world, { x: G.x, angle: G.lastAngle, speed: ballSpeed(peak), hook }); G.phase = 'roll'; say(''); A.play('drop', .8, w ? .7 : 1);
+function launch({ swingDeg = 0, peak = 3, hook = 0, raw = null }) {
+  if (G.phase !== 'ready' || G.paused) return; const w = wide(); G.lastAngle = raw ? raw.angle : G.mode === 'mouse' ? mouseAngle(swingDeg) * (w ? 1.6 : 1) : laneAngle(swingDeg, G.help) * (w ? 2 : 1); G.x = G.tx; REC.length = 0; G.hitSeen = false;
+  P.throwBall(world, { x: G.x, angle: G.lastAngle, speed: raw ? raw.speed : ballSpeed(peak), hook: raw ? raw.hook : hook }); G.phase = 'roll'; say(''); A.play('drop', .8, w ? .7 : 1);
   text('rA', Math.abs(swingDeg) < .5 ? 'Straight' : `${Math.abs(swingDeg).toFixed(0)}° ${swingDeg < 0 ? 'left' : 'right'}`); text('rS', `${peak.toFixed(1)} m/s`); text('rH', 'None');
+}
+/* a mouse is steadier than an arm, so a flick has to be straight: five degrees off is about seven centimetres at the pins */
+const mouseAngle = d => Math.sign(d) * Math.min(1, Math.abs(d) / 35) * (G.help ? 2.6 : 4.2);
+/* the CPU's turn: it lines up, settles, and throws */
+function cpuTurn(dt) {
+  const p = me(); G.cpuT += dt; if (!G.cpuPlan) { const h = G.players.filter(q => !q.cpu), y = h.reduce((a, q) => total(q) > total(a) ? q : a, h[0]), n = y.done, up = world.pins.filter(q => !q.down && !q.gone).map(q => ({ x: q.x, z: q.z })); G.cpuPlan = plan(up, wobble(p.cpu, { form: save.form, pace: n && N() ? total(y) / n : null, frames: n, lead: N() ? total(p) - total(y) : 0 }), p.cpu, Math.random, { half: world.half, head: HZ, wide: wide() }); G.cpuFrom = G.tx; }
+  const g = G.cpuPlan, k = ease(G.cpuT, .35, 1.25); G.tx = G.cpuFrom + (g.x - G.cpuFrom) * k + .05 * Math.sin(G.cpuT * 5) * (1 - k); if (G.cpuT > 1.75) { G.tx = g.x; launch({ raw: g }); }
 }
 function finish() {
   const p = me(), n = G.before - P.judge(world); G.warmThrow = false; G.phase = 'show'; G.wait = 1.15;
   if (wide()) { p.bonus += n; p.balls.push(n); G.bonus.left--; const clear = n === G.before; board(); if (n >= 50 || clear) { fx.strike(); big(clear ? 'All Clear!' : `${n} Pins!`, 'gold'); if (clear) p.bonus += 50; } else { big(n ? `${n} Pins` : 'Miss', 'sm'); A.play('crowd', .5); if (n > 25) fx.confetti(160); } G.next = clear ? 'fresh' : 'sweep'; return; }
   const full = G.before === 10; p.rolls.push(n); board(); const row = streak(p.rolls, N()); G.next = gameOver(p.rolls, N()) || freshRack(p.rolls, N()) ? 'fresh' : 'sweep';
-  if (n === G.before && full) { p.strikes++; p.since++; const was = ballsOpen().length; save.strikes++; keep(); if (ballsOpen().length > was) G.got.push(ballsOpen().find(k => BALLS[k].need === save.strikes)); big(row === 2 ? 'Double!' : row === 3 ? 'Turkey!' : row > 3 ? `${row} in a Row!` : 'Strike!', row > 2 ? 'gold' : ''); if (save.replay && REC.length > 20) { G.phase = 'replay'; G.rt = 0; } else { G.wait = 0; fx.strike(); } }
+  if (n === G.before && full) { p.strikes++; p.since++; const was = ballsOpen().length; if (!p.cpu) { save.strikes++; keep(); } if (ballsOpen().length > was) G.got.push(ballsOpen().find(k => BALLS[k].need === save.strikes)); big(row === 2 ? 'Double!' : row === 3 ? 'Turkey!' : row > 3 ? `${row} in a Row!` : 'Strike!', row > 2 ? 'gold' : ''); if (save.replay && REC.length > 20) { G.phase = 'replay'; G.rt = 0; } else { G.wait = 0; fx.strike(); } }
   else if (n === G.before) { p.spares++; big('Spare!'); fx.spare(); A.play('crowd', .7); }
   else big(n ? String(n) : world.ball.lost ? 'Gutter' : 'Miss', n ? '' : 'sm');
 }
@@ -99,20 +117,20 @@ function after() {
   const p = me(), L = G.players.length;
   if (G.bonus) {
     if (G.bonus.left > 0) return ready();
-    if (G.turn < L - 1) { G.turn++; G.bonus.left = save.game === 'hundred' ? 3 : 1 + Math.min(2, me().since); P.resetPins(world); ready(); return big(`Player ${G.turn + 1}`, 'sm'); }
+    if (G.turn < L - 1) { G.turn++; G.bonus.left = save.game === 'hundred' ? 3 : 1 + Math.min(2, me().since); P.resetPins(world); ready(); return big(me().name, 'sm'); }
     if (save.game === 'hundred') return results();
     G.bonus = null; G.turn = 0; for (const q of G.players) q.since = 0; return toLane(() => { P.resetPins(lane); ready(); });
   }
   const done = frames(p.rolls, N()).filter(f => f.done).length; if (done === p.done) return ready(); p.done = done;
-  if (G.turn < L - 1) { G.turn++; ready(); return big(`Player ${G.turn + 1}`, 'sm'); }
+  if (G.turn < L - 1) { G.turn++; ready(); return big(me().name, 'sm'); }
   if (save.game === 'arcade' && (done === 3 || done === 6 || done === 9)) { G.turn = 0; G.bonus = { left: 1 + Math.min(2, me().since) }; for (const q of G.players) q.balls = []; return toWide(); }
-  if (done === N()) return results(); G.turn = 0; ready(); if (L > 1) big('Player 1', 'sm');
+  if (done === N()) return results(); G.turn = 0; ready(); if (L > 1) big(me().name, 'sm');
 }
 function results() {
-  G.phase = 'over'; say(''); const L = G.players.map((p, i) => ({ p, i, t: total(p) })).sort((a, b) => b.t - a.t), top = L[0].t, was = save.best[save.game] || 0, best = top > was; if (best) save.best[save.game] = top; keep();
-  text('oT', L.length > 1 ? (L[1].t === top ? 'It\'s a Tie!' : `Player ${L[0].i + 1} Wins!`) : best && was ? 'New Best!' : 'Final Score');
-  $('oL').innerHTML = L.map((q, i) => `<p><b>${i + 1}</b><span>Player ${q.i + 1}</span><small>${N() ? `${q.p.strikes} strike${q.p.strikes === 1 ? '' : 's'}, ${q.p.spares} spare${q.p.spares === 1 ? '' : 's'}${save.game === 'arcade' ? `, ${q.p.bonus} bonus` : ''}` : q.p.balls.join(' + ')}</small><b>${q.t}</b></p>`).join('') + (best ? '' : `<p style="background:none">&nbsp;<span>Best: ${save.best[save.game]}</span></p>`);
-  $('oU').innerHTML = G.got.length ? `<b>New balls:</b>` + G.got.map(k => `<div><img src="assets/ui/ball_${k}.webp" alt=""><br>${BALLS[k].name}</div>`).join('') : ''; $('over').showModal(); fx.confetti(300); A.play('cheer', .9);
+  G.phase = 'over'; say(''); const L = G.players.map((p, i) => ({ p, i, t: total(p) })).sort((a, b) => b.t - a.t), top = L[0].t, H = L.filter(q => !q.p.cpu), mine = H[0].t, was = save.best[save.game] || 0, best = mine > was; if (best) save.best[save.game] = mine; if (N()) { const f = Math.min(280, H.reduce((a, q) => a + soFar(q.p.rolls, N()), 0) / H.length * 10 / N()); save.form = save.form === null ? Math.round(f) : Math.round(save.form * .65 + f * .35); } keep();
+  text('oT', L.length > 1 ? (L[1].t === top ? 'It\'s a Tie!' : `${L[0].p.cpu ? 'CPU' : H.length === 1 ? 'You' : L[0].p.name} ${!L[0].p.cpu && H.length === 1 ? 'Win' : 'Wins'}!`) : best && was ? 'New Best!' : 'Final Score');
+  $('oL').innerHTML = L.map((q, i) => `<p><b>${i + 1}</b><span>${q.p.name}</span><small>${N() ? `${q.p.strikes} strike${q.p.strikes === 1 ? '' : 's'}, ${q.p.spares} spare${q.p.spares === 1 ? '' : 's'}${save.game === 'arcade' ? `, ${q.p.bonus} bonus` : ''}` : q.p.balls.join(' + ')}</small><b>${q.t}</b></p>`).join('') + (best ? '' : `<p style="background:none">&nbsp;<span>Best: ${save.best[save.game]}</span></p>`);
+  $('oU').innerHTML = G.got.length ? `<b>New balls:</b>` + G.got.map(k => `<div><img src="assets/ui/ball_${k}.webp" alt=""><br>${BALLS[k].name}</div>`).join('') : ''; $('over').showModal(); if (L[0].p.cpu) A.play('crowd', .6); else { fx.confetti(300); A.play('cheer', .9); }
 }
 
 /* ---------- strike replay ---------- */
@@ -124,18 +142,16 @@ function endReplay() { if (G.phase !== 'replay') return; fx.strike(); next(); }
 /* ---------- body tracking ---------- */
 const track = { n: 0, hz: 0, ms: 0, ok: false, seen: 0 };
 const video = document.createElement('video'); video.muted = true; video.playsInline = true;
-let landmarker = null; const vg = $('v').getContext('2d');
-const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
-let trail = [];
+let landmarker = null, mini = null;
 function camSay(t) { if ($('camMsg').textContent !== t) $('camMsg').textContent = t; }
 /* lm: picture landmarks 0..1, wl: body landmarks in metres. The picture is not mirrored, so player's right = smaller x. */
 function onPose(lm, wl, t) {
   const right = G.hand === 'right', W = right ? 16 : 15;
-  if (!lm) return;
+  if (!lm || G.mode !== 'cam') return;
   const vis = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > -.02 && lm[i].x < 1.02 && lm[i].y < 1.02;
   const body = vis(11) && vis(12), hips = vis(23) && vis(24);
   track.ok = !!body; tape(lm, wl, t);
-  if (G.paused) return;
+  if (G.paused || G.phase === 'pick') return; if (me()?.cpu) return camSay(`${me().name} is bowling`);
   if (!body) { camSay('Get both shoulders in view'); prompt(); return; }
   const cx = (lm[11].x + lm[12].x) / 2;
   if (G.phase === 'ready' && swing.state !== 'swing') G.tx = clamp((.5 - cx) * 2.1, -.42, .42) * (wide() ? 2.6 : 1);
@@ -144,7 +160,6 @@ function onPose(lm, wl, t) {
   camSay(handOk ? (hips ? 'Tracking you' : 'Tracking you. Step back for a better swing') : `Can't see your ${G.hand} hand`);
   if (!handOk) return;
   const hy = (wl[23].y + wl[24].y) / 2, sy = (wl[11].y + wl[12].y) / 2, torso = Math.max(.25, hy - sy);
-  trail.push([1 - lm[W].x, lm[W].y]); if (trail.length > 14) trail.shift();
   if (G.phase !== 'ready' && swing.state !== 'follow') return;
   const e = swing.push({ t, x: -wl[W].x, up: hy - wl[W].y, torso });
   if (!e) return;
@@ -176,48 +191,43 @@ function saveTape() {
   const u = URL.createObjectURL(new Blob([JSON.stringify(TP)], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = `bowling-swings-${Date.now()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); big('Saved');
 }
 $('save').onclick = saveTape;
-function drawCam(lm) {
-  const w = $('v').width, h = $('v').height;
-  vg.save(); vg.translate(w, 0); vg.scale(-1, 1); vg.drawImage(video, 0, 0, w, h); vg.restore();
-  if (!lm) return;
-  const p = i => [(1 - lm[i].x) * w, lm[i].y * h];
-  vg.lineWidth = 4; vg.lineCap = 'round'; vg.strokeStyle = '#19b5ae';
-  for (const [a, b] of BONES) { vg.beginPath(); vg.moveTo(...p(a)); vg.lineTo(...p(b)); vg.stroke(); }
-  vg.strokeStyle = '#ffcf1a'; vg.beginPath(); trail.forEach(([x, y], i) => i ? vg.lineTo(x * w, y * h) : vg.moveTo(x * w, y * h)); vg.stroke();
-  vg.fillStyle = '#e8291c'; vg.beginPath(); vg.arc(...p(G.hand === 'right' ? 16 : 15), 9, 0, 7); vg.fill();
-}
 let lastV = -1;
 function pump(now, meta) {
   if (video.readyState >= 2 && video.currentTime !== lastV) {
     lastV = video.currentTime; const t = performance.now();
     const r = landmarker.detectForVideo(video, t); track.ms += (performance.now() - t - track.ms) * .1; track.n++;
-    const lm = r.landmarks[0]; drawCam(lm);
+    const lm = r.landmarks[0]; if (learn.on) learn.onPose(lm, r.worldLandmarks[0], meta?.mediaTime ?? t / 1000); else if (lm && G.mode === 'cam') mini.pose(lm, r.worldLandmarks[0], G.hand === 'right' ? 'r' : 'l');
     track.lag = meta?.captureTime ? t - meta.captureTime : 0;
     /* time each picture by when the camera took it */
-    if (lm && meta) onPose(lm, r.worldLandmarks[0], meta.mediaTime); else { track.ok = false; trail = []; camSay('I can\'t see you yet'); }
+    if (lm && meta) onPose(lm, r.worldLandmarks[0], meta.mediaTime); else { track.ok = false; camSay('I can\'t see you yet'); }
   }
   video.requestVideoFrameCallback(pump);
 }
-async function startCam() {
-  if (landmarker) { $('cam').style.display = 'block'; return begin('cam'); }
-  $('err').textContent = ''; $('goCam').disabled = true; $('goCam').textContent = 'Starting Camera…';
+/* turns the camera and tracker on. say(text) reports progress; true when it works */
+async function camera(tell) {
+  if (landmarker) return true; $('err').textContent = ''; tell('Starting Camera…');
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, facingMode: 'user' } });
     video.srcObject = st; await video.play(); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
-    $('v').height = Math.round(320 * video.videoHeight / video.videoWidth);
-    $('goCam').textContent = 'Loading Tracker…';
+    tell('Loading Tracker…'); mini ||= await createMini(R);
     const { FilesetResolver, PoseLandmarker } = await import('./lib/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks('./lib/wasm');
     const make = delegate => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: './lib/pose_landmarker_lite.task', delegate }, runningMode: 'VIDEO', numPoses: 1 });
     try { landmarker = await make('GPU'); track.on = 'GPU'; } catch { landmarker = await make('CPU'); track.on = 'CPU'; }
-    $('cam').style.display = 'block'; begin('cam'); pump();
+    pump(); return true;
   } catch (e) {
     console.error(e); video.srcObject?.getTracks().forEach(t => t.stop());
-    $('err').textContent = e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it from the icon in the address bar, then try again.' : e.name === 'NotFoundError' ? 'No camera found.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it, then try again.' : `The tracker didn't start: ${e.message || e}`;
+    camErr = e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it from the icon in the address bar, then try again.' : e.name === 'NotFoundError' ? 'No camera found.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it, then try again.' : `The tracker didn't start: ${e.message || e}`;
   }
-  $('goCam').disabled = false; $('goCam').textContent = 'Play with Webcam';
+  return false;
 }
-function begin(mode) { if (wiping) return; A.play('confirm', .7); G.mode = mode; G.players = []; $('menu').hidden = true; $('cam').style.display = mode === 'cam' ? 'block' : 'none'; debug(); A.music(ALLEYS[save.alley].music); A.ambience(ALLEYS[save.alley].room); if (save.game === 'arcade') getBonus(); S.takeRoom?.(); pinLook(); newGame(); }
+let camErr = ''; async function startCam() { const b = $('goCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Play with Webcam'; if (ok) begin('cam'); else $('err').textContent = camErr; }
+/* ---------- how to play ---------- */
+const learn = createLearn({ scene, S, P, A, world: lane, hand: () => G.hand });
+async function openLearn(then) { if (wiping || learn.on) return; let back = then; wipe('', async () => { await learn.load(); $('menu').hidden = true; P.removeBall(lane); P.resetPins(lane); G.mode = 'learn'; fx.ready(); A.music(ALLEYS[save.alley].music); }).then(() => { G.phase = 'learn'; text('lErr', ''); learn.start(r => { learn.stop(); if (r.learned) G.taught = r.learned; if (!r.quit) { save.learned = true; keep(); } if (r.cam && !r.quit) return begin('cam', true); if (back && !r.quit) return startCam(); toMenu(); }); if (landmarker) learn.camOn(); }); }
+$('lCam').onclick = async () => { const b = $('lCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Turn On Webcam'; if (!learn.on) return; if (ok) learn.camOn(); else text('lErr', camErr); };
+$('lQuit').onclick = () => learn.close(); $('bHow').onclick = () => openLearn();
+function begin(mode) { if (wiping) return; A.play('confirm', .7); G.mode = mode; G.phase = 'wait'; G.players = []; $('menu').hidden = true; $('cam').style.display = mode === 'cam' ? 'block' : 'none'; debug(); A.music(ALLEYS[save.alley].music); A.ambience(ALLEYS[save.alley].room); if (save.game === 'arcade') getBonus(); pinLook(); newGame(true); }
 
 /* ---------- menu ---------- */
 let want = save.alley, busy = false;
@@ -228,18 +238,18 @@ const TABS = {
   alley: { name: 'Alley', now: () => ALLEYS[save.alley].name, html: () => Object.entries(ALLEYS).map(([k, a]) => card(k, k === save.alley, img('alley_' + k) + `<span>${a.name}</span>`)).join(''), pick: pickAlley },
   game: { name: 'Game', now: () => MODES[save.game].name, html: () => Object.entries(MODES).map(([k, m]) => card(k, k === save.game, `<b>${m.name}</b><span>${m.about}</span>`, 'txt')).join(''), pick: k => { save.game = k; } },
   players: { name: 'Players', now: () => save.players, html: () => [1, 2, 3, 4].map(n => card(n, n === save.players, `${n}<span>${n > 1 ? 'Players' : 'Player'}</span>`, 'num')).join(''), pick: k => { save.players = +k; } },
-  ball: { name: 'Ball', now: () => save.ball === 'auto' ? 'Match Alley' : BALLS[save.ball].name, html: () => card('auto', save.ball === 'auto', img('ball_' + ALLEYS[save.alley].ball) + '<span>Match Alley</span>', 'ball') + Object.entries(BALLS).map(([k, b]) => card(k, k === save.ball, img('ball_' + k) + `<span>${open(b) ? b.name : `${b.need - save.strikes} more strikes`}</span>`, 'ball' + (open(b) ? '' : ' lock'))).join(''), pick: k => { if (k !== 'auto' && !open(BALLS[k])) return A.play('gutter', .3, 1.6); save.ball = k; looks(); } },
+  cpu: { name: 'CPU Player', now: () => LEVELS[save.cpu]?.name || 'Off', html: () => card('off', save.cpu === 'off', '<b>Off</b><span>Just the players here</span>', 'txt') + Object.entries(LEVELS).map(([k, l]) => card(k, k === save.cpu, `<b>${l.name}</b><span>${l.about}</span>`, 'txt')).join(''), pick: k => { save.cpu = k; } },
   pins: { name: 'Pins', now: () => save.pins === 'auto' ? 'Match Alley' : PINS[save.pins].name, html: () => card('auto', save.pins === 'auto', img('pin_' + ALLEYS[save.alley].pins) + '<span>Match Alley</span>', 'ball') + Object.entries(PINS).map(([k, b]) => card(k, k === save.pins, img('pin_' + k) + `<span>${open(b) ? b.name : `${b.need - save.strikes} more strikes`}</span>`, 'ball' + (open(b) ? '' : ' lock'))).join(''), pick: k => { if (k !== 'auto' && !open(PINS[k])) return A.play('gutter', .3, 1.6); save.pins = k; looks(); } },
 };
 function strip() { const x = $('strip').scrollLeft; $('tabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === G.tab}">${t.name}<small>${t.now()}</small></button>`).join(''); $('strip').innerHTML = TABS[G.tab].html(); $('strip').scrollLeft = x; const b = save.best[save.game]; text('best', [b ? `${MODES[save.game].name} best: ${b}` : '', save.strikes ? `${save.strikes} strike${save.strikes > 1 ? 's' : ''} all time` : ''].filter(Boolean).join('   ')); }
 $('tabs').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; G.tab = k; $('strip').scrollLeft = 0; strip(); A.play('hover', .8); };
 $('strip').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; A.play('click', .8); TABS[G.tab].pick(k); keep(); strip(); $('strip').querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); };
-function toMenu() { const go = () => { G.mode = 'menu'; G.phase = 'menu'; G.bonus = null; G.players = []; fx.stop(); $('hud').classList.add('off'); $('cam').style.display = 'none'; $('menu').hidden = false; say(''); debug(); if (S.now.id !== save.alley) { P.removeBall(world); world = lane; S.use(save.alley); } P.removeBall(lane); P.resetPins(lane); G.x = G.tx = 0; looks(); A.music('menu'); strip(); }; $('over').close(); $('pause').close(); G.paused = false; wipe('', async () => go()).then(() => { if (G.mode === 'menu') G.phase = 'menu'; }); }
+function toMenu() { const go = () => { G.mode = 'menu'; G.phase = 'menu'; G.bonus = null; G.players = []; fx.stop(); $('hud').classList.add('off'); $('cam').style.display = 'none'; $('menu').hidden = false; say(''); debug(); if (S.now.id !== save.alley) { P.removeBall(world); world = lane; S.use(save.alley); } P.removeBall(lane); P.resetPins(lane); G.x = G.tx = 0; looks(); A.music('menu'); strip(); }; $('over').close(); $('pause').close(); G.paused = false; $('pick').hidden = true; learn.stop(); wipe('', async () => go()).then(() => { if (G.mode === 'menu') G.phase = 'menu'; }); }
 
 /* ---------- pause and settings ---------- */
 const debug = () => { $('read').style.display = save.debug && G.mode !== 'menu' ? 'block' : 'none'; };
 function panel() { $('hL').ariaPressed = G.hand === 'left'; $('hR').ariaPressed = G.hand === 'right'; for (const [id, v] of [['help', save.help], ['rep', save.replay], ['dbg', save.debug]]) { $(id).ariaPressed = v; text(id, v ? 'On' : 'Off'); } $('vM').value = save.music; $('vS').value = save.sfx; G.hand = save.hand; G.help = save.help; debug(); keep(); }
-function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam'; A.rolling(0); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
+function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam' || !!me()?.cpu; A.rolling(0); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
 function resume() { $('pause').close(); }
 $('pause').onclose = () => { G.paused = false; A.duckMusic(1); };
 $('hL').onclick = () => { save.hand = G.hand = 'left'; panel(); }; $('hR').onclick = () => { save.hand = G.hand = 'right'; panel(); };
@@ -247,20 +257,22 @@ $('help').onclick = () => { save.help = !save.help; panel(); }; $('rep').onclick
 $('vM').oninput = e => { save.music = A.vol.music = +e.target.value; A.setVol(); keep(); }; $('vS').oninput = e => { save.sfx = A.vol.sfx = +e.target.value; A.setVol(); keep(); }; $('vS').onchange = () => A.play('pin2', .8);
 function relearn() { if (G.mode !== 'cam') return; const p = me(); p.warm = []; p.bias = p.hookBias = 0; if (G.phase === 'ready') ready(); big('Learning', 'sm'); }
 $('learn').onclick = () => { resume(); relearn(); };
-$('pGo').onclick = resume; $('pRe').onclick = () => { resume(); newGame(); }; $('pQuit').onclick = toMenu; $('bSet').onclick = pause; $('oGo').onclick = () => newGame(); $('oMenu').onclick = toMenu; $('over').oncancel = e => e.preventDefault();
+$('pGo').onclick = resume; $('pRe').onclick = () => { resume(); newGame(); }; $('pQuit').onclick = toMenu; $('bSet').onclick = pause; $('oGo').onclick = () => newGame(true); $('pkGo').onclick = picked; $('pkQ').onclick = toMenu;
+$('pkS').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; if (k !== 'auto' && !open(BALLS[k])) return A.play('gutter', .3, 1.6); A.play('click', .8); save.balls[G.pick] = k; keep(); balls(); dress(); $('pkS').querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); }; $('oMenu').onclick = toMenu; $('over').oncancel = e => e.preventDefault();
 $('bCred').onclick = async () => { if (!$('cT').innerHTML) { const md = await fetch('./CREDITS.md').then(r => r.text()); $('cT').innerHTML = md.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])).split('\n').map(l => l.startsWith('# ') ? '' : l.startsWith('## ') ? `<h3>${l.slice(3)}</h3>` : l.startsWith('- ') ? `<li>${l.slice(2).replace(/^(.*?): (https:\S+)$/, '<a href="$2" target="_blank" rel="noopener">$1</a>')}</li>` : l ? `<p>${l}</p>` : '').join(''); } $('cred').showModal(); }; $('cNo').onclick = () => $('cred').close();
-document.addEventListener('click', e => { A.unlock(); if (e.target.closest('button') && !e.target.closest('#strip,#tabs')) A.play('click', .7); }, true);
+document.addEventListener('click', e => { A.unlock(); if (e.target.closest('button') && !e.target.closest('#strip,#tabs,#pkS')) A.play('click', .7); }, true);
 document.addEventListener('pointerdown', () => { A.unlock(); if (G.mode === 'menu') A.music('menu'); }, { once: true });
-$('goCam').onclick = () => { if (landmarker) startCam(); else $('how').showModal(); }; $('howNo').onclick = () => $('how').close(); $('howGo').onclick = () => { $('how').close(); startCam(); }; $('goMouse').onclick = () => begin('mouse');
+$('goCam').onclick = () => { if (landmarker || save.learned) startCam(); else $('how').showModal(); }; $('howNo').onclick = () => { $('how').close(); save.learned = true; keep(); startCam(); }; $('howGo').onclick = () => { $('how').close(); openLearn(true); }; $('howX').onclick = () => $('how').close(); $('goMouse').onclick = () => begin('mouse');
 const skip = () => { if (G.phase === 'replay') endReplay(); else if (G.phase === 'set' && fx.on) fx.stop(); };
 addEventListener('keydown', e => {
+  if (G.phase === 'learn' || G.phase === 'pick') { if (e.code === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); if (learn.on) learn.close(); else toMenu(); } return; }
   if (e.code === 'Escape' && G.mode !== 'menu' && !document.querySelector('dialog[open]')) { e.preventDefault(); return pause(); } if (G.mode === 'menu' || document.querySelector('dialog[open]')) return;
-  if (e.code === 'Space' || e.code === 'Enter') skip(); if (e.code === 'KeyS' && G.mode === 'cam') saveTape(); if (e.code === 'KeyR' && !wiping) newGame(); if (e.code === 'KeyC') relearn();
+  if (e.code === 'Space' || e.code === 'Enter') skip(); if (e.code === 'KeyS' && G.mode === 'cam') saveTape(); if (e.code === 'KeyR' && !wiping && G.phase !== 'over') newGame(); if (e.code === 'KeyC') relearn();
   if (e.code === 'KeyH') { save.help = !save.help; panel(); big(`Aim Help ${save.help ? 'On' : 'Off'}`, 'sm'); }
 });
 let drag = null; const C = $('c');
-C.addEventListener('pointermove', e => { if (G.mode !== 'mouse' || G.paused) return; if (drag) drag.push([e.clientX, e.clientY, e.timeStamp]); else if (G.phase === 'ready') { const k = wide() ? 2.6 : 1; G.tx = clamp((e.clientX / innerWidth - .5) * 1.6, -.42, .42) * k; } });
-C.addEventListener('pointerdown', e => { skip(); if (G.mode === 'mouse' && G.phase === 'ready') drag = [[e.clientX, e.clientY, e.timeStamp]]; });
+C.addEventListener('pointermove', e => { if (G.mode !== 'mouse' || G.paused) return; if (drag) drag.push([e.clientX, e.clientY, e.timeStamp]); else if (G.phase === 'ready' && !me().cpu) { const k = wide() ? 2.6 : 1; G.tx = clamp((e.clientX / innerWidth - .5) * 1.6, -.42, .42) * k; } });
+C.addEventListener('pointerdown', e => { skip(); if (G.mode === 'mouse' && G.phase === 'ready' && !me().cpu && !G.paused) drag = [[e.clientX, e.clientY, e.timeStamp]]; });
 addEventListener('pointerup', e => {
   if (!drag) return; const d = drag, z = [e.clientX, e.clientY, e.timeStamp]; drag = null; const a = d.find(q => z[2] - q[2] < 250) || d[0], up = a[1] - z[1];
   if (up < 40) return; launch({ swingDeg: Math.atan2(z[0] - a[0], up) * 57.3, peak: clamp(up / Math.max(20, z[2] - a[2]) * 1.5, .9, 4) });
@@ -269,11 +281,13 @@ addEventListener('pointerup', e => {
 /* ---------- loop ---------- */
 const cap = Number(qs.get('cap')) || 0, fast = TEST && Number(qs.get('speed')) || 1; let prev = performance.now(), acc = 0, fN = 0, fT = prev, T = 0; const cost = [];
 function frame(now) {
-  requestAnimationFrame(frame); if (cap && now - prev < 1000 / cap - 2) return;
+  requestAnimationFrame(frame); if (window.HOLD) { prev = now; return; } if (cap && now - prev < 1000 / cap - 2) return;
   const c0 = performance.now(), dt = Math.min(.05, (now - prev) / 1000); prev = now; T += dt; if (!G.paused) play(dt); draw(dt); if (TEST) { const ms = performance.now() - c0; cost.push(ms); if (ms > 25) (window.SLOW ||= []).push(`${G.phase} ${ms | 0}ms st${(G.st || 0).toFixed(1)}`); if (cost.length > 600) cost.shift(); }
   fN++; if (now - fT > 1000) { const s = (now - fT) / 1000; text('rF', `${Math.round(fN / s)} fps`); text('rT', G.mode === 'cam' ? `${Math.round(track.n / s)}/s, ${track.ms.toFixed(0)} ms` : 'Mouse'); fN = track.n = 0; fT = now; }
 }
 function play(dt) {
+  if (G.phase === 'learn') { learn.update(dt); if (lane.ball) { acc += dt; let k = 0; while (acc > 1 / 240 && k++ < 30) { P.step(lane, 1 / 240); acc -= 1 / 240; } if (acc > .02) acc = 0; let n = 0; for (const v of lane.hits.splice(0)) if (n++ < 4) A.hit(v, 0); } return; }
+  if (G.phase === 'ready' && me()?.cpu) cpuTurn(dt * fast);
   if (G.phase === 'roll' || G.phase === 'show' || G.phase === 'set') {
     G.slow = Math.max(0, (G.slow || 0) - dt); acc += (G.slow > 0 ? dt * .45 : dt) * fast; const h = wide() ? 1 / 120 : 1 / 240; let k = 0;
     while (acc > h && k++ < 60) { if (G.phase === 'set') pinsetter(h); if (G.phase === 'wait' || G.phase === 'ready' || G.phase === 'over') { acc = 0; break; } P.step(world, h); if (G.phase === 'roll') record(h); acc -= h; } if (acc > h * 4) acc = 0;
@@ -285,17 +299,17 @@ function play(dt) {
 }
 function draw(dt) {
   if (!S.now) return; const b = world.ball, ph = G.phase, rolling = ph === 'roll' || ph === 'show' || ph === 'set', B = S.ball;
-  if (rolling) { B.visible = !!b && b.inWorld; if (b) { B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } } else if (ph !== 'replay') { B.visible = true; B.position.set(G.x, world.R, 0); if (ph === 'menu') B.rotation.set(-.35, T * .5, 0); else B.rotation.set(-.35, -.3 + G.x * 3, 0); }
-  const run = ph === 'roll' && b && !b.done; A.rolling(run && !G.paused && !b.gutter ? Math.hypot(b.vx, b.vz) : 0);
-  aim.visible = ph === 'ready' || run && b.z > HZ + 1; aimM.uniforms.off.value = T * 1.6; aimM.uniforms.a.value = ph === 'ready' ? .95 : .3; if (ph === 'ready') setAim(G.x, 0, wide() ? 9.5 : 10.5); else if (run) setAim(G.x, G.lastAngle, -HZ - .3);
-  if (run && !b.gutter && !G.paused) { fx.trail(b, BALLS[S.ballId].trail, world.R, dt); if (!wide() && streak(me().rolls, N()) >= 2) fx.blaze(b, world.R, dt); }
+  if (rolling) { B.visible = !!b && b.inWorld; if (b) { B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } } else if (ph === 'learn') { if (b) { B.visible = b.inWorld; B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } else learn.placeBall(B); } else if (ph !== 'replay') { B.visible = true; B.position.set(G.x, world.R, 0); if (ph === 'menu' || ph === 'pick') B.rotation.set(-.35, T * .5, 0); else B.rotation.set(-.35, -.3 + G.x * 3, 0); }
+  const run = (ph === 'roll' || ph === 'learn') && b && !b.done; A.rolling(run && !G.paused && !b.gutter ? Math.hypot(b.vx, b.vz) : 0);
+  aim.visible = ph === 'ready' || ph === 'roll' && run && b.z > HZ + 1; aimM.uniforms.off.value = T * 1.6; aimM.uniforms.a.value = ph === 'ready' ? .95 : .3; if (ph === 'ready') setAim(G.x, 0, wide() ? 9.5 : 10.5); else if (run) setAim(G.x, G.lastAngle, -HZ - .3);
+  if (run && !b.gutter && !G.paused) { fx.trail(b, BALLS[S.ballId].trail, world.R, dt); if (ph === 'roll' && !wide() && streak(me().rolls, N()) >= 2) fx.blaze(b, world.R, dt); }
   const pins = ph === 'replay' ? ghostPins : world.pins; S.drawPins(pins); S.rake.visible = ph === 'set' && world.rakeAt.y < .55; S.rake.position.set(0, world.rakeAt.y, world.rakeAt.z);
-  const shot = ph === 'menu' || ph === 'wait' && G.mode === 'menu' ? { ball: 'ball', pins: 'rack' }[G.tab] || 'menu' : ph === 'replay' ? 'replay' : fx.on && (ph === 'set' || ph === 'show') ? 'party' : !rolling ? 'aim' : !b || b.z < HZ + (wide() ? 4 : 1.25) || b.done || ph === 'show' ? 'pins' : 'follow';
-  if (shot === 'pins' && G.shot === 'follow') G.slow = wide() ? 1 : .7; G.shot = shot; S.shoot(cam, shot, { x: G.x, ballZ: b ? b.z : 0, t: G.rt || 0, side: (REC[0]?.[0]?.[0] ?? 0) > 0 ? -1 : 1 }, dt);
+  const shot = ph === 'menu' || ph === 'wait' && G.mode === 'menu' ? { pins: 'rack' }[G.tab] || 'menu' : ph === 'pick' ? 'ball' : ph === 'learn' ? learn.cam ? 'learnCam' : 'learn' : ph === 'replay' ? 'replay' : fx.on && (ph === 'set' || ph === 'show') ? 'party' : !rolling ? 'aim' : !b || b.z < HZ + (wide() ? 4 : 1.25) || b.done || ph === 'show' ? 'pins' : 'follow';
+  if (shot === 'pins' && G.shot === 'follow') G.slow = wide() ? 1 : .7; G.shot = shot; S.shoot(cam, shot, { x: G.x, ballZ: b ? b.z : 0, t: G.rt || 0, side: ph === 'learn' ? (G.hand === 'left' ? -1 : 1) : (REC[0]?.[0]?.[0] ?? 0) > 0 ? -1 : 1 }, dt);
   S.lights(T, run ? -b.z : null, fx.on); S.shadows(B, B.visible, pins, world.half); $('tag').className = ph === 'replay' ? 'on' : ''; text('tag', 'Replay');
-  $('cam').classList.toggle('off', rolling || ph === 'replay'); $('msg').classList.toggle('off', rolling); $('hud').classList.toggle('off', G.mode === 'menu' || ph === 'replay'); rack();
-  if (!G.paused) fx.update(dt, T); S.tick(dt); S.render(cam);
+  const camOff = rolling || ph === 'replay' || ph === 'pick'; $('cam').classList.toggle('off', camOff); $('msg').classList.toggle('off', rolling); $('hud').classList.toggle('off', G.mode === 'menu' || ph === 'replay' || ph === 'pick' || ph === 'learn' || shot === 'party'); rack();
+  if (!G.paused) fx.update(dt, T); S.tick(dt); S.render(cam); if (G.mode === 'cam' && mini && !camOff && ph !== 'wait' && ph !== 'over') mini.render($('view'), dt, swing.state);
 }
 S.use(save.alley); looks(); fx.ready(); strip(); panel(); $('menu').hidden = false; $('load').classList.add('off'); requestAnimationFrame(frame);
 if (/^(localhost|127\.)/.test(location.hostname)) setInterval(() => fetch('/ping').catch(() => {}), 20000);
-if (TEST) window.T = { S, scene, cam, G, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results };
+if (TEST) window.T = { S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };

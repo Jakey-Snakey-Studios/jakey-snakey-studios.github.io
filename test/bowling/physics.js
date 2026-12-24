@@ -1,11 +1,11 @@
 /* Lane, ball and pin physics on Bullet (lib/ammo.wasm, zlib licence). Metres, seconds, kilograms.
    Lane runs toward -z, foul line at z=0, +x is the player's right. */
 export const LANE_HALF = 0.5334, HEAD_Z = -12, BALL_R = 0.108, PIN_H = 0.381;
-const SP = 0.3048, ROW = 0.264, IN = 0.0254, MB = 6.8, MP = 1.53, DECK = HEAD_Z - 1.0;
+const SP = 0.3048, ROW = 0.264, IN = 0.0254, MP = 1.53, DECK = HEAD_Z - 1.0;
 /* regulation pin outline: height, diameter (inches) */
 const OUT = [[0, 2.03], [.75, 2.828], [2.25, 3.906], [3.375, 4.51], [4.5, 4.766], [5.875, 4.563], [7.25, 3.703], [8.625, 2.472], [9.375, 1.965], [10, 1.797], [10.875, 1.87], [11.75, 2.094], [12.625, 2.406], [13.5, 2.547], [14.2, 2.2], [14.7, 1.45], [15, .3]];
 /* feel: bounce of pins, ball and side walls, pin grip, spin drag, rolling drag, extra drag once a pin is lying down (slide, spin) */
-export const TUNE = { pin: .6, ball: .5, side: .3, grip: .5, spin: .25, roll: .004, lieV: .9, lieW: .995 };
+export const TUNE = { pin: .6, ball: .5, side: .3, grip: .5, spin: .25, roll: .004, lieV: .9, lieW: .995, mass: 5.2, rack: .006, air: .04, fat: 1 };
 let A, tv, tq, tr;
 export async function load(factory) { A = await factory(); tv = new A.btVector3(0, 0, 0); tq = new A.btQuaternion(0, 0, 0, 1); tr = new A.btTransform(); }
 const V = (x, y, z) => { tv.setValue(x, y, z); return tv; };
@@ -51,8 +51,8 @@ export function makeWorld(rand = Math.random, wide = false) {
   /* pin: body and head as two solid hulls around the balance point */
   const comp = new A.btCompoundShape(); tr.setIdentity();
   for (const [a, b] of [[0, 9], [9, OUT.length - 1]]) { const h = new A.btConvexHullShape(), n = wide ? 10 : 20; h.setMargin(.0015); for (let i = a; i <= b; i++) for (let k = 0; k < n; k++) { const t = k / n * 2 * Math.PI, r = Math.max(.001, OUT[i][1] / 2 * IN - .0015); h.addPoint(V(Math.cos(t) * r, Math.min(PIN_H - .0015, Math.max(.0015, OUT[i][0] * IN)) - PIN.cg, Math.sin(t) * r), true); } comp.addChildShape(tr, h); }
-  w.pins = (wide ? bonusSpots() : pinSpots()).map(([x, z], id) => { const b = body(w, comp, MP, x, PIN.cg, z, [PIN.ix, PIN.iy, PIN.ix], TUNE.pin, TUNE.grip); b.setDamping(.04, TUNE.spin); b.setRollingFriction(TUNE.roll); if (!wide) { b.setCcdMotionThreshold(.03); b.setCcdSweptSphereRadius(.025); } return { id, hx: x, hz: z, b, inWorld: false, x, y: 0, z, q: [0, 0, 0, 1], up: 1, down: false, gone: false, lift: 0, v: [0, 0, 0] }; });
-  const BR = w.R = wide ? .23 : BALL_R, BM = w.M = wide ? 26 : MB, bs = new A.btSphereShape(BR), Ib = .4 * BM * BR ** 2; w.bb = body(w, bs, BM, 0, BR, 0, [Ib, Ib, Ib], TUNE.ball, .25); w.bb.setCcdMotionThreshold(.05); w.bb.setCcdSweptSphereRadius(.08);
+  w.pins = (wide ? bonusSpots() : pinSpots()).map(([x, z], id) => { const b = body(w, comp, MP, x, PIN.cg, z, [PIN.ix, PIN.iy, PIN.ix], TUNE.pin, TUNE.grip); b.setDamping(TUNE.air, TUNE.spin); b.setRollingFriction(TUNE.roll); if (!wide) { b.setCcdMotionThreshold(.03); b.setCcdSweptSphereRadius(.025); } return { id, hx: x, hz: z, b, inWorld: false, x, y: 0, z, q: [0, 0, 0, 1], up: 1, down: false, gone: false, lift: 0, v: [0, 0, 0] }; });
+  const BR = w.R = wide ? .23 : BALL_R, BM = w.M = wide ? 26 : TUNE.mass, bs = new A.btSphereShape(BR), Ib = .4 * BM * BR ** 2; w.bb = body(w, bs, BM, 0, BR, 0, [Ib, Ib, Ib], TUNE.ball, .25); w.bb.setCcdMotionThreshold(.05); w.bb.setCcdSweptSphereRadius(.08);
   const rs = new A.btBoxShape(V(wide ? KB - .02 : .79, .11, .02)); w.rake = body(w, rs, 0, 0, 2, HEAD_Z + .4, [0, 0, 0], .1, .4); w.rake.setCollisionFlags(w.rake.getCollisionFlags() | 2); w.rake.setActivationState(4); w.rakeAt = { y: 2, z: HEAD_Z + .4 }; dyn.addRigidBody(w.rake);
   resetPins(w); return w;
 }
@@ -61,13 +61,15 @@ function place(w, p, x, z) {
   if (!p.inWorld) { w.dyn.addRigidBody(b); p.inWorld = true; } b.forceActivationState(1); b.activate(true); Object.assign(p, { x, z, y: 0, q: [0, 0, 0, 1], up: 1, down: false, gone: false, held: false, cx: x, cy: PIN.cg, cz: z, v: [0, 0, 0] });
 }
 function take(w, p) { if (p.inWorld) { w.dyn.removeRigidBody(p.b); p.inWorld = false; } }
-export function resetPins(w) { rake(w, 1, RAKE_Z); for (const p of w.pins) place(w, p, p.hx, p.hz); }
+/* each rack is set down a hair differently, as a real machine does */
+const jog = w => w.wide ? 0 : (w.rand() - .5) * 2 * TUNE.rack;
+export function resetPins(w) { rake(w, 1, RAKE_Z); for (const p of w.pins) place(w, p, p.hx + jog(w), p.hz + jog(w)); }
 /* the pinsetter: lift what still stands, clear the rest, put the standing pins back where they stood */
 export function pickUp(w) { for (const p of w.pins) if (!p.down && !p.gone) { take(w, p); p.held = true; p.q = [0, 0, 0, 1]; } }
 export function clearDeck(w) { for (const p of w.pins) if (!p.held) { take(w, p); p.gone = true; } }
 /* wide lane: swept pins vanish once they are past the deck */
 export function intoPit(w) { for (const p of w.pins) if (p.inWorld && !p.held && p.cz < DECK) { take(w, p); p.gone = true; } }
-export function newRack(w) { for (const p of w.pins) { take(w, p); Object.assign(p, { held: true, gone: false, down: false, up: 1, x: p.hx, z: p.hz, y: 0, q: [0, 0, 0, 1] }); } }
+export function newRack(w) { for (const p of w.pins) { take(w, p); Object.assign(p, { held: true, gone: false, down: false, up: 1, x: p.hx + jog(w), z: p.hz + jog(w), y: 0, q: [0, 0, 0, 1] }); } }
 export function putDown(w) { for (const p of w.pins) if (p.held) { p.held = false; place(w, p, p.x, p.z); } }
 export function rake(w, y, z) { w.rakeAt = { y, z }; tr.setIdentity(); tr.setOrigin(V(0, y, z)); w.rake.getMotionState().setWorldTransform(tr); }
 export function removeBall(w) { if (w.ball) { if (w.ball.inWorld) w.dyn.removeRigidBody(w.bb); w.ball = null; } }
@@ -91,7 +93,7 @@ export function step(w, dt) {
     if (!p.inWorld) continue; const t = p.b.getWorldTransform(), o = t.getOrigin(), q = t.getRotation(), v = p.b.getLinearVelocity(), n = p.b.getAngularVelocity();
     const x = q.x(), y = q.y(), z = q.z(), s = q.w(), ux = 2 * (x * y - s * z), uy = 1 - 2 * (x * x + z * z), uz = 2 * (y * z + s * x);
     p.q = [x, y, z, s]; p.up = uy; p.cx = o.x(); p.cy = o.y(); p.cz = o.z(); p.x = o.x() - ux * PIN.cg; p.y = o.y() - uy * PIN.cg; p.z = o.z() - uz * PIN.cg;
-    const lie = uy < .4 && p.y < .16 && p.y > -.1; if (lie !== p.lie) { p.lie = lie; p.b.setDamping(lie ? TUNE.lieV : .04, lie ? TUNE.lieW : TUNE.spin); }
+    const lie = uy < .4 && p.y < .16 && p.y > -.1; if (lie !== p.lie) { p.lie = lie; p.b.setDamping(lie ? TUNE.lieV : TUNE.air, lie ? TUNE.lieW : TUNE.spin); }
     const a = [v.x(), v.y(), v.z()], dv = Math.hypot(a[0] - p.v[0], a[1] - p.v[1], a[2] - p.v[2]); p.v = a; if (dv > .35 && w.t > .1) { w.hits.push(dv); if (!w.hitT) w.hitT = w.t; }
     if (o.y() > -.2) move = Math.max(move, Math.hypot(...a), .06 * Math.hypot(n.x(), n.y(), n.z()));
   }

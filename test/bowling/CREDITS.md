@@ -5,7 +5,7 @@ Colours, sizes, detail and shapes were changed from the originals, and light was
 - Stylized Rocks and Cliffs Pack by 3dmarkus.art, CC BY 4.0 (Sketchfab)
 - Volcano Animated Low Poly Stylized by lukpatez, CC BY 4.0 (Sketchfab)
 - Large Bone by Quaternius, CC0 (Poly Pizza)
-- Bug-Eye by Milena Guseva, CC BY 4.0: https://sketchfab.com/3d-models/53744485d5184434a24b9f5e3a50310d
+- Grey Alien idle by ShaxerTakkuY (reduced, new dance), CC BY 4.0: https://sketchfab.com/3d-models/4983ac47fa674c1e8e9230c8afa4546e
 - Candelabra by AndreiVNK, CC BY 4.0: https://sketchfab.com/3d-models/f00558f1fba44a9698a2df0d9feb0d59
 - Stylized Pirate Cannon by Gustavo Ribeiro, CC BY 4.0: https://sketchfab.com/3d-models/90e0e8cb529e40f68ab0659815cdf862
 - Juvenile Teratophoneus curriei by rankinstudio, CC BY 4.0: https://sketchfab.com/3d-models/2d7c4e880c2e45289ebbade3ec479979
@@ -29,11 +29,24 @@ Colours, sizes, detail and shapes were changed from the originals, and light was
 - Animated Tyrannosaurus Rex Dinosaur Running Loop by LasquetiSpice, CC BY 4.0: https://sketchfab.com/3d-models/38007d947ae74dea83988cb0b08ee053
 - Triceratops dinosaur by wojciechmiedziocha, CC BY 4.0: https://sketchfab.com/3d-models/87527079bad44917ab1b98a456b46c7e
 - cartoon UFO by Cozmoth, CC BY 4.0: https://sketchfab.com/3d-models/875d706739ea46b091c65f8365d64f07
+- Diner Booth Seat by MickChambers, CC BY 4.0: https://sketchfab.com/3d-models/5c66f61e9e5d45f6b0fc2a71b5c9dbcf
+- Arcade Cabinet, Air Hockey Arcade and Basketball Arcade by LadyLionStudios, CC BY 4.0: https://sketchfab.com/3d-models/5685d09900dc4393b245f6e924457fc7
+- Trophy Cup 001 by ngohongminh1985, CC BY 4.0: https://sketchfab.com/3d-models/6837514b47324792bcfd9b970f8a7853
+- Flamingo by fudailshajahan, CC BY 4.0: https://sketchfab.com/3d-models/696ac60d4a2a4efcba04e9ce7a5cf6cd
+- Bar Ceiling Light by mark-peters, CC BY 4.0: https://sketchfab.com/3d-models/2ba27702aabe4d37822956a2b7bf43d8
+- Game Ready Free Surfboards by Saritasa, CC BY 4.0: https://sketchfab.com/3d-models/e79d7347ea4e4d6fbb649200d4911592
+- Low Poly Vintage Motorcycle by HotdogHitman, CC BY 4.0: https://sketchfab.com/3d-models/ab44b844531643258ea422734d7e7c48
+- Art Deco Chandelier by rixx_vr, CC BY 4.0: https://sketchfab.com/3d-models/2dec4b96bb7b4e4595c69ca001c58afa
+- Jukebox by SamTheCaribbean, CC BY 4.0: https://sketchfab.com/3d-models/f93f606c43f8454fa428b6c365ac789b
+- Disco ball with colored lights by WwWuengy, CC BY 4.0: https://sketchfab.com/3d-models/8702a32e7a714eec8bde7e21c6de7bdb
+- Modern Arm Chair and Potted Plant from Poly Haven, CC0
+- Mannequin by Quaternius, CC0
 ## Music
 All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/by/4.0), shortened and looped.
-- Android Sock Hop, Tiki Bar Mixer, Frost Waltz, Monster Promenade, Glitter Blast, Run Amok, Bushwick Tarantella, Rollin at 5, Boogie Party, Hep Cats
+- Android Sock Hop, Tiki Bar Mixer, Frost Waltz, Monster Promenade, Glitter Blast, Run Amok, Bushwick Tarantella, Rollin at 5, Boogie Party, Hep Cats, Blue Ska, Funkorama, Backbay Lounge, Bossa Antigua, Itty Bitty 8 Bit
 ## Sounds
 - Bowling, crowd, creature and effect recordings from Freesound, CC0
+- T-Rex roar made from recordings by 344 Audio, from the studio library
 - Menu sounds by Rescopic Sound and Rogue Waves, from the studio library
 ## Textures, Skies and Effects
 - Textures and skies from Poly Haven and ambientCG, CC0

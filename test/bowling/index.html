@@ -5,17 +5,17 @@
 <div id="hud" class="off"><div id="who"></div><div id="score"></div><div id="rack"></div></div>
 <div id="big" role="status"></div><div id="tag"></div><div id="msg" role="status"></div>
 <div id="read">Swing angle<span id="rA">–</span><br>Hand speed<span id="rS">–</span><br>Hook<span id="rH">–</span><br>Tracking<span id="rT">–</span><br>Game<span id="rF">–</span></div>
-<div id="cam"><canvas id="v" width="320" height="240"></canvas><p id="camMsg"></p></div>
+<div id="cam"><div id="view"></div><p id="camMsg"></p></div>
+<section id="pick" class="dock" hidden><h2 id="pkT"></h2><div id="pkS" class="strip"></div><div class="acts"><button class="go" id="pkGo"></button><button id="pkQ">Main Menu</button></div></section>
+<section id="learn" hidden><p id="lNo"></p><h2 id="lT"></h2><p id="lD"></p><p id="lYou" role="status"></p><div id="lDots"></div><div class="row"><button id="lBack">Back</button><button class="go" id="lNext"></button></div><button id="lCam" class="go two">Turn On Webcam</button><p id="lErr"></p><p class="small">You'll only see a 3D figure of yourself. The video stays on this computer and is never shown or saved.</p><button id="lQuit">Close</button></section>
 <div id="load"><h1>Webcam Bowling</h1><div class="bar"><i></i></div></div>
 <main id="menu" hidden>
   <header><h1 id="title">Webcam Bowling</h1><p id="best"></p></header>
-  <aside><button id="bSet">Settings</button><button id="bCred">Credits</button></aside>
-  <section id="dock"><nav id="tabs" role="tablist"></nav><div id="strip"></div>
-    <div id="go"><button class="go" id="goCam">Play with Webcam</button><button class="go two" id="goMouse">Play with Mouse</button><p id="err"></p></div></section>
+  <aside><button id="bHow">How to Play</button><button id="bSet">Settings</button><button id="bCred">Credits</button></aside>
+  <section id="dock" class="dock"><nav id="tabs" role="tablist"></nav><div id="strip" class="strip"></div>
+    <div id="go" class="acts"><button class="go" id="goCam">Play with Webcam</button><button class="go two" id="goMouse">Play with Mouse</button><p id="err"></p></div></section>
 </main>
-<dialog id="how"><h2>How to Throw</h2><p>Stand about 2 metres back, with your head, shoulders and throwing arm in the picture.</p>
-  <ol><li><b>Step left or right</b> to line up.</li><li><b>Hold your hand at your chest</b> for a moment to pick up the ball.</li><li><b>Drop it down and back, then swing it up in front.</b> The ball lets go by itself.</li><li><b>Curl across your body</b> after the swing to hook it.</li></ol>
-  <p>The first two throws teach the game your swing, so aim straight. They still count.</p><p class="small">The video stays on this computer.</p><div class="row"><button class="go" id="howGo">Start Camera</button><button id="howNo">Back</button></div></dialog>
+<dialog id="how"><h2>First Time?</h2><p>A 3D coach can show you how to line up, throw, aim and hook. It takes about a minute, and the game learns your swing while you try it.</p><div class="row"><button class="go" id="howGo">Show Me How</button><button id="howNo">Skip and Play</button><button id="howX">Back</button></div></dialog>
 <dialog id="pause"><h2 id="pT">Paused</h2>
   <label>Music<input type="range" id="vM" min="0" max="1" step=".05"></label><label>Sounds<input type="range" id="vS" min="0" max="1" step=".05"></label>
   <div class="set"><span>Bowling Hand</span><button id="hL">Left</button><button id="hR">Right</button></div>
