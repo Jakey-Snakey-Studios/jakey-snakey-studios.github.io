@@ -24,7 +24,7 @@ import { UnrealBloomPass } from './jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './jsm/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from './jsm/postprocessing/Pass.js';
 
-export const LOOK_VERSION = '0.7.0';
+export const LOOK_VERSION = '0.7.1';
 export const SPEC = {
   tone: THREE.AgXToneMapping, exposure: 1,
   bloom: [0.35, 0.5, 1.0],                       /* strength, radius, threshold: only real highlights glow */
@@ -75,7 +75,7 @@ ${w.photos ? `#if defined(USE_MAP) && !defined(JSS_WEAR) && !defined(JSS_SOFT)
 #endif
 { vec3 jp = mat3(0.8, 0.36, -0.48, 0.0, 0.8, 0.6, 0.6, -0.48, 0.64) * vJss / (${f(w.size * scale)} * JSS_WEAR);   /* turned, so patches never line up with the edges of a box */
   float px = length(fwidth(jp));
-  float big = jssN(jp), fine = mix(jssN(jp * 5.3 + 7.0), 0.5, smoothstep(0.08, 0.3, px));
+  float big = px < 1.4 ? jssN(jp) : 0.5, fine = px < 0.3 ? mix(jssN(jp * 5.3 + 7.0), 0.5, smoothstep(0.08, 0.3, px)) : 0.5;   /* noise that has faded out is not worked out */
   float patchy = mix(big * 0.65 + fine * 0.35, 0.5, smoothstep(0.4, 1.4, px));
   float matte = smoothstep(0.74, 0.86, roughnessFactor) * (1.0 - step(0.3, metalness));
   roughnessFactor = clamp(roughnessFactor + (patchy - 0.32) * 2.0 * ${f(w.rough)}, 0.06, 1.0);
@@ -98,7 +98,7 @@ ${w.photos ? `#if defined(USE_MAP) && !defined(JSS_WEAR) && !defined(JSS_SOFT)
 #endif
 `;
   const dent = `
-#if defined(OPAQUE) && !defined(JSS_RAW) && (!defined(USE_SKINNING) || defined(JSS_WEAR))
+#if defined(OPAQUE) && !defined(JSS_RAW) && !defined(JSS_SOFT) && (!defined(USE_SKINNING) || defined(JSS_WEAR))
 { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
   vec3 gd = sign(det) * (dFdx(jssD) * r1 + dFdy(jssD) * r2) * ${f(w.dent * scale)} * JSS_WEAR;
   if (abs(det) > 1e-12) normal = normalize(abs(det) * normal - clamp(gd, -abs(det) * 0.35, abs(det) * 0.35)); }
@@ -218,9 +218,9 @@ export function createLook({ R, S = null, cam, lite = false, plain = false, mood
   if (off && m.display) return { version: LOOK_VERSION, on: false, mood: m, fit() {}, render(scene, over) { R.render(scene, cam); if (over) over() } };
   if (!off && sw !== 'nowear') installWear(m.wear, m.scale);
   const contact = !off && !lite && sw !== 'noao';
-  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: lite ? 0 : 4 });
+  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: m.display ? THREE.UnsignedByteType : THREE.HalfFloatType, samples: lite ? 0 : 4 });   /* keep-colours mode holds finished screen colours: 8 bits, as the screen itself, and half the memory traffic */
   if (contact) rt.depthTexture = new THREE.DepthTexture(innerWidth, innerHeight, THREE.UnsignedIntType);
-  if (m.display) rt.texture.colorSpace = THREE.SRGBColorSpace;
+  if (m.display) { rt.texture.colorSpace = THREE.SRGBColorSpace; rt.texture.internalFormat = 'RGBA8' }   /* named outright: three would pick two different formats for the smoothed copy and the plain one, and the picture stays black */
   const comp = new EffectComposer(R, rt), scene = new RenderPass(S, cam), top = new OverPass(); comp.addPass(scene);
   if (m.display) comp.renderTarget1.isXRRenderTarget = comp.renderTarget2.isXRRenderTarget = true;   /* three then gives materials the same tone curve and colours as drawing straight to the screen */
   let ao = null; if (contact) comp.addPass(ao = new ContactPass(cam, m.ao, m.scale));
