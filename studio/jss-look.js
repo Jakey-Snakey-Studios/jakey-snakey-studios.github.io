@@ -24,13 +24,13 @@ import { UnrealBloomPass } from './jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './jsm/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from './jsm/postprocessing/Pass.js';
 
-export const LOOK_VERSION = '0.6.3';
+export const LOOK_VERSION = '0.7.0';
 export const SPEC = {
   tone: THREE.AgXToneMapping, exposure: 1,
   bloom: [0.35, 0.5, 1.0],                       /* strength, radius, threshold: only real highlights glow */
   scale: 1,                                      /* size of the world: 1 for a person's view, about 3 for giant machines */
   ao: { radius: 0.9, power: 1.5, strength: 0.85, far: 140 },   /* metres, multiplied by scale */
-  wear: { rough: 0.3, dirt: 0.3, size: 1.1, scuff: 0.3, dent: 0.0022 },   /* shine variation, grime, patch size in metres (times scale), close-up scuffs, dent depth in metres (times scale) */
+  wear: { rough: 0.3, dirt: 0.3, size: 1.1, scuff: 0.3, dent: 0.0022 },   /* shine variation, grime, patch size in metres (times scale), close-up scuffs, dent depth in metres (times scale). photos: true = surfaces with a colour photo keep their own chips and take only uneven tone and shine */
   sharpen: 0.22, grain: 0.022, vignette: 0.16, contrast: 1.05, saturation: 1.0
 };
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -66,11 +66,14 @@ float jssN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f
 `;
   const frag = `
 float jssD = 0.0, jssDust = 0.0;
+${w.photos ? `#if defined(USE_MAP) && !defined(JSS_WEAR) && !defined(JSS_SOFT)
+  #define JSS_SOFT
+#endif` : ''}
 #if defined(OPAQUE) && !defined(JSS_RAW) && (!defined(USE_SKINNING) || defined(JSS_WEAR))
 #ifndef JSS_WEAR
   #define JSS_WEAR 1.0
 #endif
-{ vec3 jp = vJss / (${f(w.size * scale)} * JSS_WEAR);
+{ vec3 jp = mat3(0.8, 0.36, -0.48, 0.0, 0.8, 0.6, 0.6, -0.48, 0.64) * vJss / (${f(w.size * scale)} * JSS_WEAR);   /* turned, so patches never line up with the edges of a box */
   float px = length(fwidth(jp));
   float big = jssN(jp), fine = mix(jssN(jp * 5.3 + 7.0), 0.5, smoothstep(0.08, 0.3, px));
   float patchy = mix(big * 0.65 + fine * 0.35, 0.5, smoothstep(0.4, 1.4, px));
@@ -85,7 +88,7 @@ float jssD = 0.0, jssDust = 0.0;
   float near1 = (1.0 - smoothstep(0.008, 0.024, px)) * (1.0 - matte);   /* the close-up layer: gone before a scuff gets finer than a pixel */
 #ifndef JSS_SOFT
   if (near1 > 0.0) {
-    float a = jssN(jp * 31.0 + 3.0), b = jssN(jp * vec3(19.0, 27.0, 23.0) + (fine - 0.5) * 6.0 + 11.0), scuff = smoothstep(0.62, 0.9, a * 0.5 + b * 0.5 + (fine - 0.5) * 0.4);
+    float a = jssN(jp * 31.0 + 3.0), b = jssN(jp * vec3(19.0, 27.0, 23.0) + (fine - 0.5) * 6.0 + 11.0), scuff = smoothstep(0.66, 0.92, a * 0.5 + b * 0.5 + (fine - 0.5) * 0.4);
     roughnessFactor = clamp(roughnessFactor + (a - 0.3) * 0.25 * near1 + scuff * ${f(w.scuff)} * near1, 0.06, 1.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb * 1.4, vec3(0.21, 0.2, 0.19)), scuff * ${f(w.scuff * 2)} * near1);   /* chips down to bare metal */
     jssDust *= 0.55 + 0.9 * a * near1;
@@ -158,6 +161,18 @@ class ContactPass extends Pass {
   dispose() { this.rt.dispose(); this.out.dispose(); this.ao.dispose(); this.blur.dispose(); this.q.dispose() }
 }
 
+/* the sharpen and the film finish as shader text, shared by the finish pass below and by games with a finishing pass of their own (createParts) */
+const num = v => Number(v).toFixed(4);
+const sharpenText = (m, tex, uv, c) => `
+      vec3 up = texture2D(${tex}, ${uv} + vec2(0.0, jssPx.y)).rgb, dn = texture2D(${tex}, ${uv} - vec2(0.0, jssPx.y)).rgb, lf = texture2D(${tex}, ${uv} - vec2(jssPx.x, 0.0)).rgb, rt = texture2D(${tex}, ${uv} + vec2(jssPx.x, 0.0)).rgb;
+      vec3 lo = min(${c}.rgb, min(min(up, dn), min(lf, rt))), hi = max(${c}.rgb, max(max(up, dn), max(lf, rt)));
+      ${c}.rgb = clamp(${c}.rgb + (${c}.rgb * 4.0 - up - dn - lf - rt) * ${num(m.sharpen)}, lo, hi);`;
+const filmText = m => `
+      vec2 q = vUv - 0.5; g *= 1.0 - ${num(m.vignette)} * smoothstep(0.15, 0.55, dot(q, q));
+      vec2 gp = floor(gl_FragCoord.xy) + jssT * vec2(37.0, 17.0);
+      float gr = fract(52.9829189 * fract(dot(gp, vec2(0.06711056, 0.00583715)))) - 0.5;
+      gl_FragColor = vec4(clamp(g + gr * ${num(m.grain)} * (1.0 - 0.6 * y), 0.0, 1.0), 1.0);`;
+
 /* ---------- finish: contact shadows, sharpen, tone curve, grade, vignette and grain in one draw ---------- */
 class FinishPass extends OutputPass {
   constructor(m, ao, only) {
@@ -167,15 +182,9 @@ class FinishPass extends OutputPass {
     M.fragmentShader = (s.slice(0, end) + `
       vec3 g = gl_FragColor.rgb; float y = dot(g, vec3(0.2126, 0.7152, 0.0722));
       g = mix(vec3(y), g, ${f(m.saturation)}); g = (g - 0.42) * ${f(m.contrast)} + 0.42;
-      vec2 q = vUv - 0.5; g *= 1.0 - ${f(m.vignette)} * smoothstep(0.15, 0.55, dot(q, q));
-      vec2 gp = floor(gl_FragCoord.xy) + jssT * vec2(37.0, 17.0);
-      float gr = fract(52.9829189 * fract(dot(gp, vec2(0.06711056, 0.00583715)))) - 0.5;
-      gl_FragColor = vec4(clamp(g + gr * ${f(m.grain)} * (1.0 - 0.6 * y), 0.0, 1.0), 1.0);
+` + filmText(m) + `
     }`).replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse; uniform vec2 jssPx; uniform float jssT;' + (ao ? ' uniform sampler2D tAO;' : ''))
-      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );
-      vec3 up = texture2D(tDiffuse, vUv + vec2(0.0, jssPx.y)).rgb, dn = texture2D(tDiffuse, vUv - vec2(0.0, jssPx.y)).rgb, lf = texture2D(tDiffuse, vUv - vec2(jssPx.x, 0.0)).rgb, rt = texture2D(tDiffuse, vUv + vec2(jssPx.x, 0.0)).rgb;
-      vec3 lo = min(gl_FragColor.rgb, min(min(up, dn), min(lf, rt))), hi = max(gl_FragColor.rgb, max(max(up, dn), max(lf, rt)));
-      gl_FragColor.rgb = clamp(gl_FragColor.rgb + (gl_FragColor.rgb * 4.0 - up - dn - lf - rt) * ${f(m.sharpen)}, lo, hi);` + (ao ? `
+      .replace('gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = texture2D( tDiffuse, vUv );' + sharpenText(m, 'tDiffuse', 'vUv', 'gl_FragColor') + (ao ? `
       float jssA = mix(${m.display ? 'pow(texture2D(tAO, vUv).r, 0.4545)' : 'texture2D(tAO, vUv).r'}, 1.0, smoothstep(${m.display ? '0.93, 1.0' : '0.8, 2.0'}, max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b))));   /* fire, lasers and the sun are never darkened */
       gl_FragColor.rgb = ${only ? 'vec3(jssA)' : 'gl_FragColor.rgb * jssA'};` : ''));
   }
@@ -190,6 +199,16 @@ class FinishPass extends OutputPass {
 class OverPass extends Pass {
   constructor() { super(); this.needsSwap = false; this.fn = null }
   render(R, write, read) { if (this.fn) { R.setRenderTarget(read); this.fn() } }
+}
+
+/* For a game that already has its own finishing pass (Steel Badge): the same wear, contact shadows, sharpen and film grain to put into it.
+   Call before any material is compiled. contact.render(R, null, targetWithDepthTexture), then read contact.out.texture.r. sharpen(texture, uv, colour) and film are
+   shader text: they need uniforms jssPx (1 / size) and jssT (frame number), and film works on a display-space vec3 g and its brightness float y. */
+export function createParts({ cam, lite = false, plain = false, mood = {} }) {
+  const m = { ...SPEC, ...mood, ao: { ...SPEC.ao, ...mood.ao }, wear: { ...SPEC.wear, ...mood.wear } };
+  const sw = (location.search.match(/[?&]look=(\w+)/) || [])[1], on = !plain && !lite && sw !== '0';
+  if (on && sw !== 'nowear') installWear(m.wear, m.scale);
+  return { version: LOOK_VERSION, on, mood: m, contact: on && sw !== 'noao' ? new ContactPass(cam, m.ao, m.scale) : null, sharpen: (tex, uv, c) => sharpenText(m, tex, uv, c), film: filmText(m) };
 }
 
 export function createLook({ R, S = null, cam, lite = false, plain = false, mood = {} }) {
