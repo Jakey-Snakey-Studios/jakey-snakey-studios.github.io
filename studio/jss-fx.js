@@ -12,7 +12,7 @@
    Works with or without jss-look, in its normal and display (keep-colors) modes. Edges fade near the ground, not against walls (no soft depth yet).
    Sound, camera shake, lights and debris stay with the game. */
 import * as THREE from 'three';
-export const FX_VERSION = '0.2.0';
+export const FX_VERSION = '0.3.0';
 /* cols, rows, additive, width/height of a cell, share of the cell the picture fills, frames per second when looping, brightness lift of the hottest parts (for bloom) */
 export const SHEETS = {
   boom_hd: [5, 5, 0, 1, .96, 0, 1.6], boom_a: [5, 5, 0, 1, .92, 0, 1.6], boom_b: [5, 5, 0, 1, .85, 0, 1.6], burst: [5, 5, 0, 1, .92, 0, 0],
@@ -72,16 +72,16 @@ export class FxSheet {
       uniforms: { map: { value: map }, grid: { value: new THREE.Vector2(cols, rows) }, aspect: { value: aspect }, loop: { value: fps ? 1 : 0 }, hot: { value: hot }, add: { value: add } } });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = add ? 3 : 2; this.mesh.name = 'jss-fx'; S.add(this.mesh);
   }
-  /* x,y,z, vx,vy,vz, life, s0,s1 (size), r,vr, c (color), a0,a1, fade (share of life spent fading in), grav, drag, f0,f1 (frames), delay, foot, gy (ground height), near: 0 (keep it even when it covers the screen) */
+  /* x,y,z, vx,vy,vz, life, s0,s1 (size), r,vr, c (color), a0,a1, fade (share of life spent fading in), grav, drag, f0,f1 (frames), delay, foot, gy (ground height), near: 0 (keep it even when it covers the screen), wx,wz (steady drift that drag never slows: wind, or the ground rushing past a train) */
   add(o) {
     if (this.P.length >= this.cap) { let k = 0; for (let i = 1; i < this.P.length; i++) if (this.P[i].t / this.P[i].life > this.P[k].t / this.P[k].life) k = i; this.P.splice(k, 1) }
-    o.t = -(o.delay || 0); o.vx ??= 0; o.vy ??= 0; o.vz ??= 0; o.vr ??= 0; o.a0 ??= 1; o.a1 ??= 0; o.grav ??= 0; o.drag ??= 0; o.c ??= [1, 1, 1]; o.s1 ??= o.s0; o.foot ??= 0; o.r ??= o.foot ? 0 : rnd(0, PI2);
+    o.t = -(o.delay || 0); o.vx ??= 0; o.vy ??= 0; o.vz ??= 0; o.vr ??= 0; o.a0 ??= 1; o.a1 ??= 0; o.grav ??= 0; o.drag ??= 0; o.c ??= [1, 1, 1]; o.s1 ??= o.s0; o.foot ??= 0; o.wx ??= DX; o.wz ??= DZ; o.r ??= o.foot ? 0 : rnd(0, PI2);
     o.gy ??= this.ground(o.x, o.z); o.f0 ??= this.fps ? Math.random() * this.frames : 0; o.f1 ??= this.frames - 1.001; this.P.push(o); return o;
   }
   step(dt, cam) {
     const P = this.P, e = cam.matrixWorldInverse.elements; let j = 0;
     for (const p of P) { p.t += dt; if (p.t < p.life || p.hold) P[j++] = p } P.length = j;   /* keeps the order, so nothing flickers in front of anything else */
-    for (const p of P) { if (p.t < 0) continue; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vz *= d; p.vy = p.vy * d - p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt }
+    for (const p of P) { p.x += p.wx * dt; p.z += p.wz * dt; if (p.t < 0) continue; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vz *= d; p.vy = p.vy * d - p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt }
     for (const p of P) p.d = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; P.sort((a, b) => a.d - b.d);   /* far to near */
     let n = 0; for (const p of P) {
       if (p.t < 0) continue; const k = Math.min(1, p.t / p.life), f = p.fade || 0;
@@ -100,6 +100,7 @@ export class FxSheet {
 }
 /* back to front, fixed, so a blast looks the same whichever picture loads first */
 const LAYER = ['wisp', 'cloud', 'smoke', 'dustring', 'shock', 'boom_hd', 'boom_b', 'boom_a', 'flame', 'burst', 'ember', 'fire'];
+let DX = 0, DZ = 0;   /* drift given to sprites made right now, see explosion() */
 const NONE = { add: o => o, step() { }, warm() { }, clear() { }, P: [] };
 /* caps: most live sprites per sheet, e.g. { smoke: 80 }; the oldest gives way. lite: half-size pictures, half the caps, fewer sprites a blast (phones).
    use: which sheets to load. tint: [r,g,b] on smoke and dust, for night or colored light (about .35 at night, or smoke looks lit from nowhere). renderer: pass it to upload the pictures at load, so the first blast never hitches. */
@@ -113,13 +114,15 @@ export function createFx({ S, base = 'assets/fxs/', lite = false, ground = () =>
   const F = {
     sheets, tint, ready: Promise.all(jobs),
     /* a full blast about 5 x size metres across: fireball that rolls into its own smoke, a hot core, a low dust skirt and a rising column */
-    explosion(x, y, z, size = 1, { smoke = 1, skirt = true, tongues = true } = {}) {
+    explosion(x, y, z, size = 1, { smoke = 1, skirt = true, tongues = true, drift = null } = {}) {   /* drift: { x, z } metres a second, carries the whole blast along */
+      DX = drift ? drift.x || 0 : 0; DZ = drift ? drift.z || 0 : 0;
       const s = 5 * size, big = has('boom_hd') && size >= 1.2, T = 0.85 + 0.35 * Math.sqrt(size), gy = ground(x, z), low = y - gy < s * 0.6;
       (big ? sheets.boom_hd : one('boom_a', 'boom_b')).add({ x, y: Math.max(y, gy + s * 0.36), z, vy: 0.5 * size, life: T * 1.5, s0: s * 0.8, s1: s * 1.25, r: rnd(-.35, .35), f0: big ? 2 : 0, a0: 1, a1: big ? 0 : 0.55, gy });
       if (tongues) for (let i = 0; i < (lite ? 2 : 4); i++) { const a = rnd(0, PI2), u = rnd(.25, .5) * s; one('boom_a', 'boom_b').add({ x: x + Math.cos(a) * u, y: Math.max(y, gy + s * .2) + rnd(-.05, .3) * s, z: z + Math.sin(a) * u, vx: Math.cos(a) * size * 2, vy: rnd(.5, 2) * size, vz: Math.sin(a) * size * 2, delay: rnd(.02, .14), life: T * rnd(.7, 1.1), s0: s * .25, s1: s * rnd(.5, .75), a0: 1, a1: 0, gy }) }
       sheets.fire.add({ x, y, z, life: .16, s0: s * .5, s1: s * 1.05, a0: 1, a1: 0, gy });
       if (skirt && low) for (let i = 0, n = lite ? 4 : 8; i < n; i++) { const a = i / n * PI2 + rnd(-.3, .3), v = rnd(1.6, 2.6) * s; sheets.burst.add({ x, y: gy + s * .1, z, vx: Math.cos(a) * v, vy: .3, vz: Math.sin(a) * v, drag: 4, life: T * rnd(1.2, 1.7), s0: s * .26, s1: s * .7, c: [1.15 * tint[0], 1.02 * tint[1], .88 * tint[2]], a0: .6, a1: 0, fade: .06, f0: 11, gy }) }
       if (smoke > 0) for (let i = 0, n = Math.round((lite ? 2 : 5) * smoke); i < n; i++) (i & 1 && has('cloud') ? sheets.cloud : sheets.smoke).add({ x: x + rnd(-.2, .2) * s, y: Math.max(y, gy + .3 * s) + rnd(0, .3) * s, z: z + rnd(-.2, .2) * s, vx: rnd(-.4, .4), vy: rnd(.25, .5) * s * .5, vz: rnd(-.4, .4), drag: .4, vr: rnd(-.12, .12), delay: T * .45 + i * .06, life: rnd(2.2, 3.6) * T, s0: s * .55, s1: s * 1.35, c: C(rnd(.4, .6)), a0: .5, a1: 0, fade: .22, gy });
+      DX = DZ = 0;
     },
     /* dust or masonry thrown from a point. n: the way the wall faces, if any */
     burst(x, y, z, s = 1, { c = [1.3, 1.18, 1.04], n = null, count = lite ? 2 : 4 } = {}) {
