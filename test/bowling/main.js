@@ -17,13 +17,13 @@ const keep = () => { if (!TEST) localStorage.setItem('jss-bowling', JSON.stringi
 if (TEST) Object.assign(save, { best: {}, strikes: 0, form: null }); A.vol.music = save.music; A.vol.sfx = save.sfx;
 if (save.ball) { save.balls[0] = save.ball; delete save.ball; } if (!ALLEYS[save.alley]) save.alley = 'retro';
 const open = d => !d.need || save.strikes >= d.need;
-const MODES = { classic: { name: 'Classic', N: 10, about: 'Ten frames, real rules' }, quick: { name: 'Quick', N: 3, about: 'Three frames, over fast' }, arcade: { name: 'Arcade', N: 10, about: 'Ten frames plus three 100-pin bonus rounds. Strikes earn extra balls' }, hundred: { name: '100 Pins', N: 0, about: 'Three giant balls at 100 pins' } };
+const MODES = { classic: { name: 'Classic', N: 10, about: 'Ten frames, real rules' }, quick: { name: 'Quick', N: 3, about: 'Three frames for a short game' }, arcade: { name: 'Arcade', N: 10, about: 'Ten frames plus three 100-pin bonus rounds. Strikes earn extra balls' }, hundred: { name: '100 Pins', N: 0, about: 'Three giant balls at 100 pins' } };
 
 /* ---------- scene ---------- */
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(44, 1, .05, 90);
 function size() { R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
-const loadBar = k => { document.querySelector('#load i').style.width = `${Math.round(k * 100)}%`; };
+let shown = window.bootBar(); const loadBar = k => { shown = Math.max(shown, k); document.querySelector('#load i').style.width = `${Math.round(shown * 100)}%`; }; /* never runs backwards */
 await new Promise((ok, no) => { const s = document.createElement('script'); s.src = './lib/ammo.wasm.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); await P.load(() => window.Ammo());
 const part = [0, 0], S = await createStage(scene, R, HZ, loadBar), fx = createFx(scene, S, R);
 await Promise.all([document.fonts.load('40px Chango'), document.fonts.load('600 20px Fredoka'), S.load(save.alley, k => { part[0] = k; loadBar(.2 + part[0] * .65 + part[1] * .15); }), fx.cast(save.alley, k => { part[1] = k; loadBar(.2 + part[0] * .65 + part[1] * .15); })]);
@@ -52,7 +52,7 @@ function prompt() {
   if (G.phase !== 'ready') return; const full = wide() ? 100 : 10, who = G.players.length > 1 ? `${me().name}: ` : ''; if (me().cpu) return say(`${me().name} is lining up`);
   const left = who + (G.before < full ? `${G.before} pin${G.before > 1 ? 's' : ''} left. ` : '');
   if (G.mode === 'mouse') return say(left + 'Move to line up. Hold the button, flick up, and let go.');
-  const w = warming() ? `Throw ${me().warm.length + 1} of 2 to learn your swing: go straight. ` : '';
+  const w = warming() ? `Throw ${me().warm.length + 1} of 2: go straight so the game learns your swing. ` : '';
   say((w ? who + w : left) + (swing.state === 'swing' ? 'Swing it forward!' : swing.state === 'ready' ? 'Got the ball. Drop back and swing!' : 'Hold your hand at your chest.'));
 }
 function ready() { G.phase = 'ready'; P.removeBall(world); G.before = P.standing(world); swing.reset(); swing.bias = me().bias; swing.hookBias = me().hookBias; G.cpuT = 0; G.cpuPlan = null; dress(); board(); prompt(); }
@@ -144,6 +144,10 @@ const track = { n: 0, hz: 0, ms: 0, ok: false, seen: 0 };
 const video = document.createElement('video'); video.muted = true; video.playsInline = true;
 let landmarker = null, mini = null;
 function camSay(t) { if ($('camMsg').textContent !== t) $('camMsg').textContent = t; }
+/* big in-game warning when the camera has lost the player for a moment */
+const LOST = { body: ['Step Into View', () => 'The camera needs to see both shoulders'], hand: ['Show Your Hand', () => `Keep your ${G.hand} hand where the camera can see it`] };
+let lostK = '', lostT = 0;
+function lost(k) { const now = performance.now(); if (k !== lostK) { lostK = k; lostT = now; } const on = !!k && now - lostT > 700 && G.mode === 'cam' && G.phase === 'ready' && !G.paused && !me()?.cpu, w = $('warn'); if (on && !w.classList.contains('on')) { w.querySelector('b').textContent = LOST[k][0]; w.querySelector('span').textContent = LOST[k][1](); A.play('gutter', .25, 1.5); } w.classList.toggle('on', on); }
 /* lm: picture landmarks 0..1, wl: body landmarks in metres. The picture is not mirrored, so player's right = smaller x. */
 function onPose(lm, wl, t) {
   const right = G.hand === 'right', W = right ? 16 : 15;
@@ -151,14 +155,14 @@ function onPose(lm, wl, t) {
   const vis = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > -.02 && lm[i].x < 1.02 && lm[i].y < 1.02;
   const body = vis(11) && vis(12), hips = vis(23) && vis(24);
   track.ok = !!body; tape(lm, wl, t);
-  if (G.paused || G.phase === 'pick') return; if (me()?.cpu) return camSay(`${me().name} is bowling`);
-  if (!body) { camSay('Get both shoulders in view'); prompt(); return; }
+  if (G.paused || G.phase === 'pick') return lost(''); if (me()?.cpu) { lost(''); return camSay(`${me().name} is bowling`); }
+  if (!body) { camSay('Get both shoulders in view'); lost('body'); prompt(); return; }
   const cx = (lm[11].x + lm[12].x) / 2;
   if (G.phase === 'ready' && swing.state !== 'swing') G.tx = clamp((.5 - cx) * 2.1, -.42, .42) * (wide() ? 2.6 : 1);
   /* mid-swing the hand blurs or dips out of the picture: keep following the tracker's estimate */
   const busy = swing.state !== 'idle', handOk = (lm[W].visibility ?? 1) > (busy ? .05 : .3) && lm[W].y < (busy ? 1.6 : 1.05);
   camSay(handOk ? (hips ? 'Tracking you' : 'Tracking you. Step back for a better swing') : `Can't see your ${G.hand} hand`);
-  if (!handOk) return;
+  lost(handOk || busy ? '' : 'hand'); if (!handOk) return;
   const hy = (wl[23].y + wl[24].y) / 2, sy = (wl[11].y + wl[12].y) / 2, torso = Math.max(.25, hy - sy);
   if (G.phase !== 'ready' && swing.state !== 'follow') return;
   const e = swing.push({ t, x: -wl[W].x, up: hy - wl[W].y, torso });
@@ -199,13 +203,13 @@ function pump(now, meta) {
     const lm = r.landmarks[0]; if (learn.on) learn.onPose(lm, r.worldLandmarks[0], meta?.mediaTime ?? t / 1000); else if (lm && G.mode === 'cam') mini.pose(lm, r.worldLandmarks[0], G.hand === 'right' ? 'r' : 'l');
     track.lag = meta?.captureTime ? t - meta.captureTime : 0;
     /* time each picture by when the camera took it */
-    if (lm && meta) onPose(lm, r.worldLandmarks[0], meta.mediaTime); else { track.ok = false; camSay('I can\'t see you yet'); }
+    if (lm && meta) onPose(lm, r.worldLandmarks[0], meta.mediaTime); else { track.ok = false; camSay("Can't see you yet"); if (!learn.on) lost('body'); }
   }
   video.requestVideoFrameCallback(pump);
 }
 /* turns the camera and tracker on. say(text) reports progress; true when it works */
 async function camera(tell) {
-  if (landmarker) return true; $('err').textContent = ''; tell('Starting Camera…');
+  if (landmarker) return true; tell('Starting Camera…');
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, facingMode: 'user' } });
     video.srcObject = st; await video.play(); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
@@ -217,21 +221,24 @@ async function camera(tell) {
     pump(); return true;
   } catch (e) {
     console.error(e); video.srcObject?.getTracks().forEach(t => t.stop());
-    camErr = e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it from the icon in the address bar, then try again.' : e.name === 'NotFoundError' ? 'No camera found.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it, then try again.' : `The tracker didn't start: ${e.message || e}`;
+    camErr = { NotAllowedError: ['Camera Blocked', 'Allow the camera from the icon in the address bar, then try again.'], NotFoundError: ['No Camera Found', 'Plug in a webcam, then try again.'], NotReadableError: ['Camera Busy', 'Another app is using the camera. Close it, then try again.'] }[e.name] || ['Tracking Failed', 'The motion tracking could not start. Try again, or play with the mouse.'];
   }
   return false;
 }
-let camErr = ''; async function startCam() { const b = $('goCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Play with Webcam'; if (ok) begin('cam'); else $('err').textContent = camErr; }
+let camErr = ['', '']; function oops(again) { text('eT', camErr[0]); text('eD', camErr[1]); $('eMouse').hidden = G.mode !== 'menu'; $('eGo').onclick = () => { $('oops').close(); again(); }; $('oops').showModal(); A.play('gutter', .4, .8); }
+ async function startCam() { const b = $('goCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Play with Webcam'; if (ok) begin('cam'); else oops(startCam); }
 /* ---------- how to play ---------- */
 const learn = createLearn({ scene, S, P, A, world: lane, hand: () => G.hand });
-async function openLearn(then) { if (wiping || learn.on) return; let back = then; wipe('', async () => { await learn.load(); $('menu').hidden = true; P.removeBall(lane); P.resetPins(lane); G.mode = 'learn'; fx.ready(); A.music(ALLEYS[save.alley].music); }).then(() => { G.phase = 'learn'; text('lErr', ''); learn.start(r => { learn.stop(); if (r.learned) G.taught = r.learned; if (!r.quit) { save.learned = true; keep(); } if (r.cam && !r.quit) return begin('cam', true); if (back && !r.quit) return startCam(); toMenu(); }); if (landmarker) learn.camOn(); }); }
-$('lCam').onclick = async () => { const b = $('lCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Turn On Webcam'; if (!learn.on) return; if (ok) learn.camOn(); else text('lErr', camErr); };
+async function openLearn(then) { if (wiping || learn.on) return; let back = then; wipe('', async () => { await learn.load(); $('menu').hidden = true; P.removeBall(lane); P.resetPins(lane); G.mode = 'learn'; fx.ready(); A.music(ALLEYS[save.alley].music); }).then(() => { G.phase = 'learn'; learn.start(r => { learn.stop(); if (r.learned) G.taught = r.learned; if (!r.quit) { save.learned = true; keep(); } if (r.cam && !r.quit) return begin('cam', true); if (back && !r.quit) return startCam(); toMenu(); }); if (landmarker) learn.camOn(); }); }
+$('lCam').onclick = async () => { const b = $('lCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Turn On Webcam'; if (!learn.on) return; if (ok) learn.camOn(); else oops(() => $('lCam').click()); };
 $('lQuit').onclick = () => learn.close(); $('bHow').onclick = () => openLearn();
 function begin(mode) { if (wiping) return; A.play('confirm', .7); G.mode = mode; G.phase = 'wait'; G.players = []; $('menu').hidden = true; $('cam').style.display = mode === 'cam' ? 'block' : 'none'; debug(); A.music(ALLEYS[save.alley].music); A.ambience(ALLEYS[save.alley].room); if (save.game === 'arcade') getBonus(); pinLook(); newGame(true); }
 
 /* ---------- menu ---------- */
 let want = save.alley, busy = false;
-async function pickAlley(id) { save.alley = want = id; keep(); strip(); if (busy) return; busy = true; while (S.now?.id !== want) { const k = want; await Promise.all([S.load(k), fx.cast(k)]); if (k !== want) continue; for (const q of [...S.cache.keys()]) if (q !== k && q !== 'bonus' && q !== S.now?.id) S.free(q); const old = S.now?.id; S.use(k); if (old && old !== 'bonus') S.free(old); looks(); fx.ready(); if (G.mode === 'menu') A.ambience(ALLEYS[k].room); } busy = false; }
+async function pickAlley(id) { save.alley = want = id; keep(); strip(); if (busy) return; busy = true; while (S.now?.id !== want) { const k = want; { const q = [0, 0], f = i => v => { q[i] = v; cardBar(k, q[0] * .85 + q[1] * .15); }; cardBar(k, .03); await Promise.all([S.load(k, f(0)), fx.cast(k, f(1))]); cardBar(k, 1); } if (k !== want) continue; for (const q of [...S.cache.keys()]) if (q !== k && q !== 'bonus' && q !== S.now?.id) S.free(q); const old = S.now?.id; S.use(k); if (old && old !== 'bonus') S.free(old); looks(); fx.ready(); if (G.mode === 'menu') A.ambience(ALLEYS[k].room); } busy = false; }
+/* the chosen alley's card fills up while that alley loads */
+let ld = ['', 1]; function cardBar(k, v) { ld = [k, v]; for (const c of document.querySelectorAll('#strip .ld')) if (c.dataset.k !== k || v >= 1) c.classList.remove('ld'); const c = v < 1 && G.tab === 'alley' && document.querySelector(`#strip [data-k="${k}"]`); if (c) { c.classList.add('ld'); c.style.setProperty('--p', v); } }
 function looks() { pinLook(); dress(); }
 const card = (k, on, body, cls = '') => `<button class="card ${cls}" data-k="${k}" aria-pressed="${on}">${body}</button>`, img = f => `<img src="assets/ui/${f}.webp" alt="" loading="lazy">`;
 const TABS = {
@@ -241,10 +248,12 @@ const TABS = {
   cpu: { name: 'CPU Player', now: () => LEVELS[save.cpu]?.name || 'Off', html: () => card('off', save.cpu === 'off', '<b>Off</b><span>Just the players here</span>', 'txt') + Object.entries(LEVELS).map(([k, l]) => card(k, k === save.cpu, `<b>${l.name}</b><span>${l.about}</span>`, 'txt')).join(''), pick: k => { save.cpu = k; } },
   pins: { name: 'Pins', now: () => save.pins === 'auto' ? 'Match Alley' : PINS[save.pins].name, html: () => card('auto', save.pins === 'auto', img('pin_' + ALLEYS[save.alley].pins) + '<span>Match Alley</span>', 'ball') + Object.entries(PINS).map(([k, b]) => card(k, k === save.pins, img('pin_' + k) + `<span>${open(b) ? b.name : `${b.need - save.strikes} more strikes`}</span>`, 'ball' + (open(b) ? '' : ' lock'))).join(''), pick: k => { if (k !== 'auto' && !open(PINS[k])) return A.play('gutter', .3, 1.6); save.pins = k; looks(); } },
 };
-function strip() { const x = $('strip').scrollLeft; $('tabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === G.tab}">${t.name}<small>${t.now()}</small></button>`).join(''); $('strip').innerHTML = TABS[G.tab].html(); $('strip').scrollLeft = x; const b = save.best[save.game]; text('best', [b ? `${MODES[save.game].name} best: ${b}` : '', save.strikes ? `${save.strikes} strike${save.strikes > 1 ? 's' : ''} all time` : ''].filter(Boolean).join('   ')); }
-$('tabs').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; G.tab = k; $('strip').scrollLeft = 0; strip(); A.play('hover', .8); };
+function strip() { const x = $('strip').scrollLeft; $('tabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === G.tab}">${t.name}<small>${t.now()}</small></button>`).join(''); $('strip').innerHTML = TABS[G.tab].html(); $('strip').scrollLeft = x; if (ld[1] < 1) cardBar(...ld); { /* keep the chosen card on screen */ const s = $('strip'), c = s.querySelector('[aria-pressed=true]'); if (c) { const l = c.offsetLeft - s.offsetLeft, w = c.offsetWidth; if (l - 60 < s.scrollLeft) s.scrollLeft = l - 60; else if (l + w + 60 > s.scrollLeft + s.clientWidth) s.scrollLeft = l + w + 60 - s.clientWidth; } } const b = save.best[save.game]; text('best', [b ? `${MODES[save.game].name} best: ${b}` : '', save.strikes ? `${save.strikes} strike${save.strikes > 1 ? 's' : ''} all time` : ''].filter(Boolean).join('   ')); }
+$('tabs').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; G.tab = k; $('strip').scrollLeft = 0; strip(); $('tabs').querySelector(`[data-k="${k}"]`).focus({ preventScroll: true }); A.play('hover', .8); };
+/* the mouse wheel slides the card rows sideways */
+for (const q of ['strip', 'pkS']) $(q).addEventListener('wheel', e => { if (!e.deltaY) return; e.preventDefault(); $(q).scrollLeft += e.deltaY; }, { passive: false });
 $('strip').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; A.play('click', .8); TABS[G.tab].pick(k); keep(); strip(); $('strip').querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); };
-function toMenu() { const go = () => { G.mode = 'menu'; G.phase = 'menu'; G.bonus = null; G.players = []; fx.stop(); $('hud').classList.add('off'); $('cam').style.display = 'none'; $('menu').hidden = false; say(''); debug(); if (S.now.id !== save.alley) { P.removeBall(world); world = lane; S.use(save.alley); } P.removeBall(lane); P.resetPins(lane); G.x = G.tx = 0; looks(); A.music('menu'); strip(); }; $('over').close(); $('pause').close(); G.paused = false; $('pick').hidden = true; learn.stop(); wipe('', async () => go()).then(() => { if (G.mode === 'menu') G.phase = 'menu'; }); }
+function toMenu() { lost(''); const go = () => { G.mode = 'menu'; G.phase = 'menu'; G.bonus = null; G.players = []; fx.stop(); $('hud').classList.add('off'); $('cam').style.display = 'none'; $('menu').hidden = false; say(''); debug(); if (S.now.id !== save.alley) { P.removeBall(world); world = lane; S.use(save.alley); } P.removeBall(lane); P.resetPins(lane); G.x = G.tx = 0; looks(); A.music('menu'); strip(); }; $('over').close(); $('pause').close(); G.paused = false; $('pick').hidden = true; learn.stop(); wipe('', async () => go()).then(() => { if (G.mode === 'menu') G.phase = 'menu'; }); }
 
 /* ---------- pause and settings ---------- */
 const debug = () => { $('read').style.display = save.debug && G.mode !== 'menu' ? 'block' : 'none'; };
@@ -262,7 +271,16 @@ $('pkS').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!
 $('bCred').onclick = async () => { if (!$('cT').innerHTML) { const md = await fetch('./CREDITS.md').then(r => r.text()); $('cT').innerHTML = md.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])).split('\n').map(l => l.startsWith('# ') ? '' : l.startsWith('## ') ? `<h3>${l.slice(3)}</h3>` : l.startsWith('- ') ? `<li>${l.slice(2).replace(/^(.*?): (https:\S+)$/, '<a href="$2" target="_blank" rel="noopener">$1</a>')}</li>` : l ? `<p>${l}</p>` : '').join(''); } $('cred').showModal(); }; $('cNo').onclick = () => $('cred').close();
 document.addEventListener('click', e => { A.unlock(); if (e.target.closest('button') && !e.target.closest('#strip,#tabs,#pkS')) A.play('click', .7); }, true);
 document.addEventListener('pointerdown', () => { A.unlock(); if (G.mode === 'menu') A.music('menu'); }, { once: true });
-$('goCam').onclick = () => { if (landmarker || save.learned) startCam(); else $('how').showModal(); }; $('howNo').onclick = () => { $('how').close(); save.learned = true; keep(); startCam(); }; $('howGo').onclick = () => { $('how').close(); openLearn(true); }; $('howX').onclick = () => $('how').close(); $('goMouse').onclick = () => begin('mouse');
+$('goCam').onclick = () => { if (landmarker || save.learned) startCam(); else $('how').showModal(); }; $('howNo').onclick = () => { $('how').close(); save.learned = true; keep(); startCam(); }; $('howGo').onclick = () => { $('how').close(); openLearn(true); }; $('howX').onclick = () => $('how').close(); $('goMouse').onclick = () => begin('mouse'); $('eMouse').onclick = () => { $('oops').close(); begin('mouse'); }; $('eNo').onclick = () => $('oops').close();
+/* arrow keys move between buttons in menus and panels: the nearest one in that direction */
+addEventListener('keydown', e => {
+  const v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code]; if (!v || wiping) return;
+  const root = document.querySelector('dialog[open]') || ['pick', 'learn', 'menu'].map($).find(q => !q.hidden); if (!root) return;
+  const at = document.activeElement; if (at?.type === 'range' && v[0]) return;
+  const all = [...root.querySelectorAll('button,input,a')].filter(q => !q.disabled && q.offsetParent); e.preventDefault(); const mid = q => { const b = q.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  let to = null; if (!root.contains(at) || !all.includes(at)) to = root.querySelector('[aria-pressed=true]') || root.querySelector('.go') || all[0]; else { const o = mid(at); let best = 1e9; for (const q of all) { if (q === at) continue; const m = mid(q), dx = m[0] - o[0], dy = m[1] - o[1], f = dx * v[0] + dy * v[1], s = Math.abs(dx * v[1]) + Math.abs(dy * v[0]); if (f < 6) continue; const k = f + s * 2.2; if (k < best) { best = k; to = q; } } }
+  if (to) { to.focus({ focusVisible: true }); A.play('hover', .6); }
+});
 const skip = () => { if (G.phase === 'replay') endReplay(); else if (G.phase === 'set' && fx.on) fx.stop(); };
 addEventListener('keydown', e => {
   if (G.phase === 'learn' || G.phase === 'pick') { if (e.code === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); if (learn.on) learn.close(); else toMenu(); } return; }

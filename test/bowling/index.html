@@ -3,19 +3,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="ui.css"></head><body>
 <canvas id="c"></canvas><div id="wipe"><b></b></div>
 <div id="hud" class="off"><div id="who"></div><div id="score"></div><div id="rack"></div></div>
+<div id="warn" role="alert"><i>!</i><div><b></b><span></span></div></div>
 <div id="big" role="status"></div><div id="tag"></div><div id="msg" role="status"></div>
 <div id="read">Swing angle<span id="rA">–</span><br>Hand speed<span id="rS">–</span><br>Hook<span id="rH">–</span><br>Tracking<span id="rT">–</span><br>Game<span id="rF">–</span></div>
 <div id="cam"><div id="view"></div><p id="camMsg"></p></div>
 <section id="pick" class="dock" hidden><h2 id="pkT"></h2><div id="pkS" class="strip"></div><div class="acts"><button class="go" id="pkGo"></button><button id="pkQ">Main Menu</button></div></section>
-<section id="learn" hidden><p id="lNo"></p><h2 id="lT"></h2><p id="lD"></p><p id="lYou" role="status"></p><div id="lDots"></div><div class="row"><button id="lBack">Back</button><button class="go" id="lNext"></button></div><button id="lCam" class="go two">Turn On Webcam</button><p id="lErr"></p><p class="small">You'll only see a 3D figure of yourself. The video stays on this computer and is never shown or saved.</p><button id="lQuit">Close</button></section>
+<section id="learn" hidden><p id="lNo"></p><h2 id="lT"></h2><p id="lD"></p><p id="lYou" role="status"></p><div id="lDots"></div><div class="row"><button id="lBack">Back</button><button class="go" id="lNext"></button></div><button id="lCam" class="go two">Turn On Webcam</button><p class="small">You'll only see a 3D figure of yourself. The video stays on this computer and is never shown or saved.</p><button id="lQuit">Close</button></section>
 <div id="load"><h1>Webcam Bowling</h1><div class="bar"><i></i></div></div>
+<script>/* before the game code runs, the bar counts the code files as they arrive */
+(() => { const b = document.querySelector('#load i'); let n = 0, o; window.bootBar = () => { o.disconnect(); return Math.min(.2, n * .013); }; o = new PerformanceObserver(l => { n += l.getEntries().length; b.style.width = Math.min(20, n * 1.3) + '%'; }); o.observe({ type: 'resource', buffered: true }); })();</script>
 <main id="menu" hidden>
   <header><h1 id="title">Webcam Bowling</h1><p id="best"></p></header>
   <aside><button id="bHow">How to Play</button><button id="bSet">Settings</button><button id="bCred">Credits</button></aside>
   <section id="dock" class="dock"><nav id="tabs" role="tablist"></nav><div id="strip" class="strip"></div>
-    <div id="go" class="acts"><button class="go" id="goCam">Play with Webcam</button><button class="go two" id="goMouse">Play with Mouse</button><p id="err"></p></div></section>
+    <div id="go" class="acts"><button class="go" id="goCam">Play with Webcam</button><button class="go two" id="goMouse">Play with Mouse</button></div></section>
 </main>
 <dialog id="how"><h2>First Time?</h2><p>A 3D coach can show you how to line up, throw, aim and hook. It takes about a minute, and the game learns your swing while you try it.</p><div class="row"><button class="go" id="howGo">Show Me How</button><button id="howNo">Skip and Play</button><button id="howX">Back</button></div></dialog>
+<dialog id="oops" class="alarm"><h2 id="eT"></h2><p id="eD"></p><div class="row"><button class="go" id="eGo">Try Again</button><button id="eMouse">Play with Mouse</button><button id="eNo">Back</button></div></dialog>
 <dialog id="pause"><h2 id="pT">Paused</h2>
   <label>Music<input type="range" id="vM" min="0" max="1" step=".05"></label><label>Sounds<input type="range" id="vS" min="0" max="1" step=".05"></label>
   <div class="set"><span>Bowling Hand</span><button id="hL">Left</button><button id="hR">Right</button></div>
