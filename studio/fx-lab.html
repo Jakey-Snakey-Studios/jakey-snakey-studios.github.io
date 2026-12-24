@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>JSS FX Lab</title><style>body{margin:0;overflow:hidden;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/_three/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { createFx } from './jss-fx.js';
+const q = new URLSearchParams(location.search), night = q.has('night'), lite = q.has('lite');
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(innerWidth, innerHeight); R.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(night ? 0x0b1018 : 0x9db4c8); S.fog = new THREE.Fog(S.background, 60, 160);
+S.add(new THREE.HemisphereLight(0xcfe0ff, 0x55504a, night ? .3 : 1.6)); const sun = new THREE.DirectionalLight(0xfff0dd, night ? .2 : 2.4); sun.position.set(8, 14, 6); S.add(sun);
+const G = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 1 })); S.add(G);
+for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(6, 9, 6), new THREE.MeshStandardMaterial({ color: 0x8a7f74, roughness: .95 })); b.position.set(-30 + i * 12, 4.5, -16); S.add(b) }
+const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 400); cam.position.set(0, 4.5, 24); cam.lookAt(0, 3.5, 0);
+const F = createFx({ S, base: 'fx/', lite, tint: night ? [.35, .37, .42] : [1, 1, 1], renderer: R, use: ['boom_hd', 'boom_a', 'boom_b', 'burst', 'smoke', 'wisp', 'cloud', 'fire', 'ember', 'flame', 'dustring', 'shock'] }); await F.ready; F.warm(); cam.updateMatrixWorld(); R.render(S, cam);
+window.F = F; window.R = R; window.cost = async n => { const gl = R.getContext(); let t = []; for (let i = 0; i < n; i++) { const a = performance.now(); F.step(1 / 60, cam); R.render(S, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); t.push(performance.now() - a) } t.sort((a, b) => a - b); return [t[n >> 1], t[n * .95 | 0]].map(v => +v.toFixed(2)) };
+/* stepped by the test, never by itself */
+window.go = sec => { cam.updateMatrixWorld(); for (let i = 0; i < Math.round(sec * 60); i++) F.step(1 / 60, cam); R.render(S, cam) }; go(0); window.__ready = true;
+</script>
