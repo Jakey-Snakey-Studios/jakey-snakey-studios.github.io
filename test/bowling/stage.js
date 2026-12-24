@@ -1,0 +1,123 @@
+/* The stage: loads any alley, swaps between them, and draws lane, pins, ball, mirror and cameras.
+   Light is baked in Blender (design/alley_kit.py); moving things are lit live to match. */
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './lib/jsm/libs/meshopt_decoder.module.js';
+import { RGBELoader } from './lib/jsm/loaders/RGBELoader.js';
+import { ALLEYS, BONUS, BALLS, PINS } from './alleys.js';
+
+/* Same film look as Blender's "AgX - Medium High Contrast" */
+{ const src = THREE.ShaderChunk.tonemapping_pars_fragment, a = src.indexOf('vec3 AgXToneMapping'), b = src.indexOf('\n}', a) + 2;
+  const mine = src.slice(a, b).replace('vec3 AgXToneMapping', 'vec3 CustomToneMapping').replace(/(color = agxDefaultContrastApprox\( color \);)/, '$1\n\tcolor = pow( color, vec3( 1.18 ) ); { float l = dot( color, vec3( .2126, .7152, .0722 ) ); color = l + 1.12 * ( color - l ); }');
+  THREE.ShaderChunk.tonemapping_pars_fragment = src.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', '') + '\n' + mine; }
+
+
+function rightWayRound(m) {
+  const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); g.computeBoundingBox(); const o = g.boundingBox.getCenter(new THREE.Vector3());
+    const N = g.index ? g.index.count : p.count, at = i => g.index ? g.index.getX(i) : i; let vol = 0, out = 0;
+    for (let i = 0; i < N; i += 3) { a.fromBufferAttribute(p, at(i)).sub(o); b.fromBufferAttribute(p, at(i + 1)).sub(o); c.fromBufferAttribute(p, at(i + 2)).sub(o); vol += a.dot(b.cross(c)); }
+    for (let i = 0; i < p.count; i++) out += a.fromBufferAttribute(p, i).sub(o).dot(b.fromBufferAttribute(n, i));
+    if (vol < 0) { if (!g.index) g.setIndex([...Array(p.count).keys()]); const I = g.index; for (let i = 0; i < N; i += 3) { const t = I.getX(i); I.setX(i, I.getX(i + 2)); I.setX(i + 2, t); } }
+    if (out < 0) for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+}
+export async function createStage(scene, R, HZ, onStep = () => {}) {
+  const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader(), hl = new RGBELoader(); R.toneMapping = THREE.CustomToneMapping;
+  const [pinHi, pinLo, laneG] = await Promise.all([gl.loadAsync('./assets/models/pin.glb'), gl.loadAsync('./assets/models/pin_low.glb'), gl.loadAsync('./assets/lane/lane.glb')]); onStep(.2);
+  let ballGeo; laneG.scene.traverse(o => { if (o.isMesh && o.name.startsWith('ballmesh')) ballGeo = o.geometry; });
+  const res = new THREE.Vector2(), mir = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 2 }), vc = new THREE.PerspectiveCamera(), O = new THREE.Object3D(), C = new THREE.Color();
+  const dim = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) };
+  const shiny = (map, S, gain) => new THREE.ShaderMaterial({ uniforms: { map: { value: map }, S: { value: S }, mir: { value: mir.texture }, res: { value: res }, gain: { value: gain }, dim, tint },
+    vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform sampler2D map, mir; uniform float S, gain, dim; uniform vec3 tint; uniform vec2 res; varying vec2 vU; varying vec3 vW;
+      void main(){ vec3 c = texture2D(map, vU).rgb * S * dim * tint; vec2 u = gl_FragCoord.xy / res; u.y = 1. - u.y; vec3 V = cameraPosition - vW; float d = length(V), f = .04 + .96 * pow(1. - V.y / d, 5.);
+        vec3 m = vec3(0.); float w = 0.; for (int i = -4; i <= 4; i++) { float x = float(i), g = exp(-x * x * .12); m += g * texture2D(mir, clamp(u + vec2(x * .0004, x * .0032), .001, .999)).rgb; w += g; } m /= w;
+        f *= gain * mix(.35, 1., smoothstep(3.5, 12., d)); gl_FragColor = vec4(c * (1. - f * .55) + m * f, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  const baked = (map, S, rough, e, spec, cut) => { const m = new THREE.MeshPhysicalMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: S, roughness: rough, envMapIntensity: e, specularIntensity: spec }); m.userData.S = S; m.userData.e = e; if (cut) { m.alphaMap = null; m.map = map; m.alphaTest = .5; m.side = THREE.DoubleSide; } return m; };
+
+  /* ---- loading an alley ---- */
+  const cache = new Map();
+  async function load(id, step = () => {}) {
+    if (cache.has(id)) return cache.get(id);
+    const T = id === 'bonus' ? BONUS : ALLEYS[id], retro = id === 'retro', D = T.dir || `./assets/alleys/${id}/`; let n = 0; const s = v => (step(Math.min(1, ++n / 13)), v), get = p => p.then(s);
+    const scale = await get(fetch(D + 'bake.json').then(r => r.json())), keys = Object.keys(scale).filter(k => k !== 'cut'), cut = scale.cut || [];
+    const [glb, env, spots, sky, ...maps] = await Promise.all([get(gl.loadAsync(D + (retro ? 'lane.glb' : 'set.glb'))), get(hl.loadAsync(D + 'env.hdr')), get(fetch(D + (retro ? 'bulbs.json' : 'spots.json')).then(r => r.json())), retro ? null : get(tl.loadAsync(D + 'sky.webp')), ...keys.map(k => get(tl.loadAsync(D + k + '.webp')))]);
+    const tex = {}; keys.forEach((k, i) => { const t = maps[i]; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 16; tex[k] = t; }); env.mapping = THREE.EquirectangularReflectionMapping;
+    const M = k => { const S = scale[k], c = cut.includes(k);
+      if (k === 'lane') return shiny(tex.lane, S, id === 'cosmic' || id === 'ice' ? .85 : .62); if (k === 'approach') return shiny(tex.approach, S, .4);
+      if (k === 'rails') return baked(tex[k], S, .3, .4, .35); if (k === 'walls') return baked(tex[k], S, .3, .5, .4); if (k === 'ground') return baked(tex[k], S, id === 'cosmic' ? .25 : .85, id === 'cosmic' ? .6 : .12, id === 'cosmic' ? .8 : .3); if (k === 'far' || k === 'high' || k === 'mv_ship') return baked(tex[k], S, .95, .05, .1, c);
+      return baked(tex[k], S, id === 'ice' || id === 'cosmic' ? .3 : .6, id === 'ice' || id === 'cosmic' ? .5 : .28, .5, c); };
+    const mats = {}, g = glb.scene, under = [], move = {}; g.updateMatrixWorld(true);
+    g.traverse(o => { if (!o.isMesh) return; const k = o.name in scale || ['mark', 'pit', 'sky', 'chrome', 'ballmesh'].includes(o.name) ? o.name : o.name.replace(/[._]?\d+$/, ''); o.frustumCulled = false; if (k === 'ballmesh') { o.visible = false; return; }
+      if (k === 'chrome') o.material = new THREE.MeshStandardMaterial({ color: 0xccccd2, metalness: 1, roughness: .16, envMapIntensity: .9 }); else if (k === 'mark') { o.material = new THREE.MeshBasicMaterial({ color: id === 'cosmic' ? 0x22e6ff : id === 'ice' ? 0x0a3a7a : 0x140a07 }); o.position.y += .0015; o.renderOrder = 1; } else if (k === 'pit') o.material = new THREE.MeshBasicMaterial({ color: 0x1c1512 });
+      else if (k === 'sky') { sky.colorSpace = THREE.SRGBColorSpace; sky.flipY = false; o.material = new THREE.MeshBasicMaterial({ map: sky }); } else o.material = mats[k] || (mats[k] = M(k)); if (['lane', 'approach', 'mark'].includes(k)) under.push(o); if (k === 'mv_ship') move.ship = o; if (k === 'sky') move.sky = o; });
+    const A = { id, T, group: g, env, mats, under, move, tex, sky, spots: retro ? spots.map(([x, y, z]) => ['bulb', x, y, z, 1]) : spots }; g.visible = false; scene.add(g); cache.set(id, A); return A;
+  }
+  function free(id) { const A = cache.get(id); if (!A || A === now) return; cache.delete(id); scene.remove(A.group); A.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); Object.values(A.tex).forEach(t => t.dispose()); A.sky?.dispose(); A.env.dispose(); }
+  let now = null; const listeners = [];
+  function use(id) { const A = cache.get(id), T = A.T; if (now) now.group.visible = false; now = A; A.group.visible = true; scene.environment = A.env; scene.background = new THREE.Color(T.sky ?? 0x05060a); if (id === 'retro') scene.background.setRGB(.0175, .021, .035); R.toneMappingExposure = T.exp;
+    top.color.set(T.key[0]); top.intensity = T.key[1]; hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2]; lamp.color.set(T.lamp[0]); lamp.intensity = T.lamp[1]; lamp.distance = T.wide ? 9 : 5; lamp.position.set(0, .95, HZ + (T.wide ? 3 : 1.5)); rb.material.color.set(T.card || '#b3160f'); makeBulbs(A); wide = !!T.wide; dim.value = 1; listeners.forEach(f => f(A)); return A; }
+  let wide = false;
+
+  /* ---- light for moving things ---- */
+  const lamp = new THREE.SpotLight(0xfff2dc, 9, 5, 1.15, .7, 1.6); lamp.target.position.set(0, .15, HZ - .4); scene.add(lamp, lamp.target);
+  const top = new THREE.DirectionalLight(0xffe2b8, 1.1); top.position.set(.6, 4, 2.5); const hemi = new THREE.HemisphereLight(0xbfe6e6, 0xc98a4a, .55); scene.add(top, hemi);
+  const flash = new THREE.PointLight(0xffffff, 0, 14, 1.4); flash.position.set(0, 1.6, HZ + 1.6); scene.add(flash);
+
+  /* ---- pins ---- */
+  const pinM = [new THREE.MeshPhysicalMaterial(), new THREE.MeshPhysicalMaterial()], geos = {};
+  for (const [k, src] of [['hi', pinHi], ['lo', pinLo]]) { geos[k] = []; src.scene.updateMatrixWorld(true); src.scene.traverse(m => { if (!m.isMesh) return; rightWayRound(m); const q = m.geometry.clone().applyMatrix4(m.matrixWorld).scale(.94, 1, .94); geos[k][/trip/i.test(m.material.name) ? 1 : 0] = q; }); }
+  const sets = { hi: geos.hi.map((g, i) => new THREE.InstancedMesh(g, pinM[i], 10)), lo: geos.lo.map((g, i) => new THREE.InstancedMesh(g, pinM[i], 100)) }; for (const k in sets) for (const m of sets[k]) { m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
+  const sign = [-1, 1].map(s => { const g = new THREE.Group(); geos.hi.forEach((q, i) => g.add(new THREE.Mesh(q, new THREE.MeshPhysicalMaterial({ color: i ? 0xc40d12 : 0xf2efe8, roughness: .22, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .55 })))); g.position.set(s * .1, .7, HZ + .48); g.rotation.z = -s * .62; g.scale.setScalar(1.75); scene.add(g); return g; });
+  listeners.push(A => sign.forEach(g => { g.visible = A.id === 'retro'; }));
+  function pinStyle(k) { const P = PINS[k] || PINS.classic; [P.a, P.b].forEach((d, i) => { pinM[i].setValues({ color: 0xffffff, roughness: .3, metalness: 0, clearcoat: 0, clearcoatRoughness: .05, iridescence: 0, emissive: 0x000000, emissiveIntensity: 1, envMapIntensity: .55, ...d }); if (d.metalness) pinM[i].envMapIntensity = 1.1; pinM[i].needsUpdate = true; }); }
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0), one = new THREE.Vector3(1, 1, 1), Q = new THREE.Quaternion(), V = new THREE.Vector3(), MX = new THREE.Matrix4();
+  function drawPins(P) { const k = P.length > 10 ? 'lo' : 'hi'; for (const q in sets) for (const m of sets[q]) m.visible = q === k; for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.gone || (p.held && p.y > .55)) MX.copy(zero); else MX.compose(V.set(p.x, p.y, p.z), Q.set(...p.q), one); sets[k][0].setMatrixAt(i, MX); sets[k][1].setMatrixAt(i, MX); } for (const m of sets[k]) m.instanceMatrix.needsUpdate = true; }
+
+  /* ---- ball ---- */
+  const ballT = {}, bt = f => ballT[f] || (ballT[f] = (() => { const t = tl.load(`./assets/balls/${f}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; })());
+  const ball = new THREE.Mesh(ballGeo, new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .03 })); scene.add(ball); let ballId = '';
+  function ballStyle(k) { const d = BALLS[k]; ballId = k; const m = ball.material; m.map = bt(k); m.emissiveMap = d.glow ? bt(k + '_e') : null; m.emissive.set(d.glow ? 0xffffff : 0); m.emissiveIntensity = d.glow || 0; m.roughness = d.rough ?? .15; m.metalness = d.metal || 0; m.clearcoat = d.coat ?? 1; m.iridescence = d.irid || 0; m.envMapIntensity = d.metal ? 1.3 : 1; m.needsUpdate = true; return d; }
+  /* the planet turning inside Cosmic's neon rings */
+  const planet = new THREE.Mesh(ballGeo, new THREE.MeshPhysicalMaterial({ map: bt('galaxy'), emissiveMap: bt('galaxy_e'), emissive: 0xffffff, emissiveIntensity: 1.6, roughness: .3, clearcoat: 1 })); planet.scale.setScalar(2.5); planet.position.set(0, 1.06, -11.45); planet.visible = false; scene.add(planet); listeners.push(A => { planet.visible = A.id === 'cosmic'; });
+  /* the bar that sweeps fallen pins away */
+  const rake = new THREE.Group(), rb = new THREE.Mesh(new THREE.BoxGeometry(1, .15, .03), new THREE.MeshPhysicalMaterial({ color: 0xb3160f, roughness: .3, clearcoat: 1, envMapIntensity: .5 })), rc = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1, 20).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xccccd2, metalness: 1, roughness: .16 })); rb.position.y = -.035; rc.position.y = .06; rake.add(rb, rc); rake.visible = false; scene.add(rake);
+  listeners.push(A => { rake.scale.x = A.T.wide ? 3.5 : 1.58; });
+
+  /* ---- soft contact shadows ---- */
+  const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(.35, 'rgba(0,0,0,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const sh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false }), 101); sh.renderOrder = 2; sh.frustumCulled = false; scene.add(sh);
+  function shadows(b, show, P, half) { let n = 0; const put = (x, z, s) => { O.position.set(x, .002, z); O.scale.set(s, 1, s); O.updateMatrix(); sh.setMatrixAt(n++, O.matrix); }; const r = b.scale.x; if (show && b.position.y > .05) put(b.position.x, b.position.z, .34 * r); for (const p of P) if (!p.gone && !p.held && p.cy > 0 && p.cy < .24 && Math.abs(p.cx) < half + .02 && p.cz > HZ - .95) put(p.cx, p.cz, .2); sh.count = n; sh.instanceMatrix.needsUpdate = true; }
+
+  /* ---- bulbs that chase the ball ---- */
+  const glowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.7)'); r.addColorStop(.25, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  let bulbs, glow, BL = [], pos, col;
+  function makeBulbs(A) { if (bulbs) { scene.remove(bulbs, glow); bulbs.dispose(); glow.geometry.dispose(); } BL = A.spots.filter(s => s[0] === 'bulb'); const n = BL.length; pos = new Float32Array(n * 3); col = new Float32Array(n * 3); bulbs = new THREE.InstancedMesh(bulbG, bulbM, n); bulbs.frustumCulled = false; BL.forEach((b, i) => { O.scale.setScalar(1); O.position.set(b[1], b[3], -b[2]); O.updateMatrix(); bulbs.setMatrixAt(i, O.matrix); pos.set([b[1], b[3], -b[2]], i * 3); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); glow = new THREE.Points(g, glowM); glow.frustumCulled = false; scene.add(bulbs, glow); }
+  const bulbG = new THREE.SphereGeometry(.0145, 12, 8), bulbM = new THREE.MeshBasicMaterial({ color: 0xffffff }), glowM = new THREE.PointsMaterial({ size: .16, map: glowT, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  function lights(t, ballY, party) { const c = now.T.bulb; for (let i = 0; i < BL.length; i++) { const b = BL[i], rail = b[3] < .3; let k = 1.15 + .25 * Math.sin(t * 2 + b[2]); if (rail && ballY !== null) k = .3 + 2.2 * Math.exp(-((b[2] - ballY) ** 2) * 1.2); if (party) k = (i + Math.floor(t * 10)) % 3 ? .25 : 2.6; C.setRGB(c[0] * k, c[1] * k, c[2] * k); bulbs.setColorAt(i, C); col.set([.18 * c[0] * k, .18 * c[1] * k, .18 * c[2] * k], i * 3); } if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true; glow.geometry.attributes.color.needsUpdate = true; }
+  /* whole-room dimming for the strike shows */
+  let dimTo = 1; function setDim(k) { dimTo = k; }
+  function tick(dt) { planet.rotation.y += dt * .5; dim.value += (dimTo - dim.value) * Math.min(1, dt * 7); for (const k in now.mats) { const m = now.mats[k]; if (m.userData.S) { m.emissiveIntensity = m.userData.S * dim.value; m.envMapIntensity = m.userData.e * dim.value; } } hemi.intensity = now.T.hemi[2] * (.35 + .65 * dim.value); top.intensity = now.T.key[1] * (.2 + .8 * dim.value); if (now.move.sky) now.move.sky.material.color.setScalar(.3 + .7 * dim.value); flash.intensity *= Math.exp(-dt * 6); }
+
+  /* ---- cameras, measured from arcade games: hor is the horizon's height on screen from the top ---- */
+  const tan = f => Math.tan(f * Math.PI / 360), K = { x: 0, y: .65, z: 5.1, fov: 18, hor: .4, yaw: 0 }; let shot = 'aim', shakeA = 0, T0 = 0;
+  const shake = v => { shakeA = Math.min(.035, shakeA + v); };
+  function shoot(cam, name, { x = 0, ballZ = 0, t = 0, side = 1 }, dt) {
+    const w = wide, zf = Math.max(HZ + (w ? 6.6 : 5.2), ballZ + (w ? 4.4 : 3.2)); T0 += dt;
+    const g = { aim: w ? { x: x * .3, y: 1.0, z: 5.6, fov: 22, hor: .37 } : { x: x * .35, y: .65, z: 5.1, fov: 18, hor: .4 }, follow: w ? { x: 0, y: 1.0, z: Math.min(5.6, zf), fov: 30, hor: .36 } : { x: 0, y: .6, z: Math.min(5.1, zf), fov: 22, hor: .4 }, pins: w ? { x: 0, y: 1.02, z: HZ + 5.4, fov: 34, hor: .3 } : { x: 0, y: .42, z: HZ + 2.35, fov: 26, hor: .5 },
+      party: { x: Math.sin(T0 * .5) * .25, y: .85, z: HZ + 8.4, fov: 27, hor: .62 }, replay: { x: side * (w ? 2.6 : 1.02), y: w ? .9 : .5, z: HZ + (w ? 4.4 : 1.7) - t * .35, fov: w ? 46 : 40, hor: .4, yaw: side * (w ? .5 : .62) }, ball: { x: .05, y: .3, z: 1.25, fov: 26, hor: .36 }, rack: { x: Math.sin(T0 * .3) * .12, y: .4, z: HZ + 2.2, fov: 25, hor: .42 }, menu: now?.id === 'retro' ? { x: Math.sin(T0 * .16) * .4, y: .7, z: 5 + Math.sin(T0 * .09) * .6, fov: 19, hor: .33, yaw: Math.sin(T0 * .16) * .02 } : { x: Math.sin(T0 * .16) * .55, y: .95 + Math.sin(T0 * .11) * .15, z: 4.2 + Math.sin(T0 * .09) * 1.2, fov: 24, hor: .43, yaw: Math.sin(T0 * .16) * .035 } }[name];
+    const cut = name !== shot && ['pins', 'replay', 'party', 'aim'].includes(name) && !(name === 'aim' && shot === 'menu') || name !== shot && shot === 'replay', k = cut ? 1 : 1 - Math.exp(-dt * (name === 'follow' ? 7 : name === 'menu' || name === 'ball' || name === 'rack' ? 2.6 : 5)); shot = name; g.yaw ??= 0;
+    for (const q in g) K[q] += (g[q] - K[q]) * k; shakeA *= Math.exp(-dt * 7);
+    cam.position.set(K.x + (Math.random() - .5) * shakeA, K.y + (Math.random() - .5) * shakeA, K.z); cam.rotation.order = 'YXZ'; cam.rotation.set(-Math.atan((.5 - K.hor) * 2 * tan(K.fov)), K.yaw, 0); if (cam.fov !== K.fov) { cam.fov = K.fov; cam.updateProjectionMatrix(); }
+  }
+  /* one plane clips the mirror pass at floor level */
+  const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 100); R.clippingPlanes = [clip]; const noMirror = [sh];
+  function render(cam) {
+    R.getDrawingBufferSize(res); const w = res.x >> 1, h = res.y >> 1; if (mir.width !== w || mir.height !== h) mir.setSize(w, h);
+    vc.copy(cam, false); vc.position.y = -cam.position.y; vc.rotation.order = 'YXZ'; vc.rotation.set(-cam.rotation.x, cam.rotation.y, 0); vc.updateMatrixWorld(true); const U = now.under.concat(noMirror);
+    for (const o of U) { o.userData.v = o.visible; o.visible = false; } clip.constant = -.001; R.setRenderTarget(mir); R.render(scene, vc); R.setRenderTarget(null); clip.constant = 100; for (const o of U) o.visible = o.userData.v; R.render(scene, cam);
+  }
+  return { load, free, use, get now() { return now; }, cache, onUse: f => listeners.push(f), drawPins, pinStyle, ball, ballStyle, get ballId() { return ballId; }, rake, shadows, lights, setDim, tick, shoot, shake, render, flash, glowT, gl, noMirror, geos };
+}

@@ -1,0 +1,1 @@
+{"lane": 2.3965, "approach": 0.3848, "rails": 0.7085, "mask": 0.8228, "ground": 0.2944, "props0": 0.9556, "props1": 0.4695, "far": 0.2522, "mv_ship": 0.6963, "cut": ["props0", "props1", "far", "mv_ship"]}
