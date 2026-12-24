@@ -301,6 +301,7 @@ const GAMES = [
   {slug:'erebus',         title:'Erebus',          tag:'Light-gun demon shooter in a hellish moon base.',                         c:'#ff6a26'},
   {slug:'bunker-zero',    title:'Bunker Zero',     tag:'Light-gun turret defence. One laser against a machine army and its giants.', c:'#3fe8ff'},
   {slug:'gun-range',      title:'Gun Range',       tag:'Light-gun target shooting against the clock.',                            c:'#ff6a1f'},
+  {slug:'snakey-quest',   title:'Snakey Quest',    tag:'Sword and magic against goblins, trolls and dragonkin.',                  c:'#e0a94a'},
 ];
 const RUN = 12;   // seconds on a game whose clip will not play; a game with a clip stays up for one pass of it
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -437,7 +438,7 @@ const OFF = {
   // files a game borrows from another game's folder
   deps: { 'scrap-dome': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'], 
     /* these run straight from src/, which skip leaves out as build source */
-    'dead-aim': ['dead-aim/src/'], 'steel-badge': ['steel-badge/src/'], 'erebus': ['erebus/src/'], 'mech-storm': ['mech-storm/src/'], 'bunker-zero': ['bunker-zero/src/'], 'gun-range': ['gun-range/src/'] },
+    'dead-aim': ['dead-aim/src/'], 'steel-badge': ['steel-badge/src/'], 'erebus': ['erebus/src/'], 'mech-storm': ['mech-storm/src/'], 'bunker-zero': ['bunker-zero/src/'], 'gun-range': ['gun-range/src/'], 'snakey-quest': ['snakey-quest/src/'] },
   saved: {}, size: {}, busy: {}, trees: {}, prog: {}
 };
 const GP = 'jss-g-', mfKey = s => `/__jss/${s}.json`, hasCache = 'caches' in window && 'serviceWorker' in navigator;
