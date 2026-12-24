@@ -12,7 +12,7 @@
    Works with or without jss-look, in its normal and display (keep-colors) modes. Edges fade near the ground, not against walls (no soft depth yet).
    Sound, camera shake, lights and debris stay with the game. */
 import * as THREE from 'three';
-export const FX_VERSION = '0.3.0';
+export const FX_VERSION = '0.4.0';
 /* cols, rows, additive, width/height of a cell, share of the cell the picture fills, frames per second when looping, brightness lift of the hottest parts (for bloom) */
 export const SHEETS = {
   boom_hd: [5, 5, 0, 1, .96, 0, 1.6], boom_a: [5, 5, 0, 1, .92, 0, 1.6], boom_b: [5, 5, 0, 1, .85, 0, 1.6], burst: [5, 5, 0, 1, .92, 0, 0],
@@ -83,14 +83,20 @@ export class FxSheet {
     for (const p of P) { p.t += dt; if (p.t < p.life || p.hold) P[j++] = p } P.length = j;   /* keeps the order, so nothing flickers in front of anything else */
     for (const p of P) { p.x += p.wx * dt; p.z += p.wz * dt; if (p.t < 0) continue; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vz *= d; p.vy = p.vy * d - p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt }
     for (const p of P) p.d = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; P.sort((a, b) => a.d - b.d);   /* far to near */
-    let n = 0; for (const p of P) {
-      if (p.t < 0) continue; const k = Math.min(1, p.t / p.life), f = p.fade || 0;
+    for (const p of P) {
+      p.a = 0; if (p.t < 0) continue; const k = Math.min(1, p.t / p.life), f = p.fade || 0;
       let a = p.hold ? p.a0 * Math.min(1, p.t * 3) : k < f ? p.a0 * k / f : p.a0 + (p.a1 - p.a0) * (k - f) / (1 - f), s = (p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k))) / this.fill;
       if (p.d > s) continue;   /* behind the player */
       if (this.near && p.near !== 0) a *= Math.min(1, Math.max(0, (-p.d / s - .3) / .5));   /* smoke about to cover the whole screen thins out: easier to see through, and it is the costliest thing to draw */
-      if (a < .012) continue;
-      this.pos.setXYZ(n, p.x, p.y, p.z); this.col.setXYZW(n, p.c[0], p.c[1], p.c[2], Math.max(0, a)); this.box.setXYZW(n, s, p.r, p.gy, p.foot);
-      this.fr.setX(n, this.fps ? p.f0 + p.t * this.fps : p.f0 + (p.f1 - p.f0) * k); n++;
+      p.a = a; p.s = s;
+    }
+  }
+  /* writes what is left after the drawing budget */
+  draw() {
+    let n = 0; for (const p of this.P) {
+      const a = p.a * (p.m ?? 1); if (a < .012) continue;
+      this.pos.setXYZ(n, p.x, p.y, p.z); this.col.setXYZW(n, p.c[0], p.c[1], p.c[2], a); this.box.setXYZW(n, p.s, p.r, p.gy, p.foot);
+      this.fr.setX(n, this.fps ? p.f0 + p.t * this.fps : p.f0 + (p.f1 - p.f0) * Math.min(1, p.t / p.life)); n++;
     }
     this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const b of [this.pos, this.col, this.box, this.fr]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * b.itemSize); b.needsUpdate = true }
   }
@@ -101,10 +107,12 @@ export class FxSheet {
 /* back to front, fixed, so a blast looks the same whichever picture loads first */
 const LAYER = ['wisp', 'cloud', 'smoke', 'dustring', 'shock', 'boom_hd', 'boom_b', 'boom_a', 'flame', 'burst', 'ember', 'fire'];
 let DX = 0, DZ = 0;   /* drift given to sprites made right now, see explosion() */
-const NONE = { add: o => o, step() { }, warm() { }, clear() { }, P: [] };
-/* caps: most live sprites per sheet, e.g. { smoke: 80 }; the oldest gives way. lite: half-size pictures, half the caps, fewer sprites a blast (phones).
+const HAZE = ['wisp', 'cloud', 'smoke', 'burst', 'dustring'];
+const NONE = { add: o => o, step() { }, draw() { }, warm() { }, clear() { }, P: [] };
+/* budget: how many whole screens of smoke and fire may be drawn on top of each other in one frame. Past it, the faintest smoke and dust goes first; fireballs, flames and flashes always stay. FXS.cover is what the last frame asked for.
+   caps: most live sprites per sheet, e.g. { smoke: 80 }; the oldest gives way. lite: half-size pictures, half the caps, fewer sprites a blast (phones).
    use: which sheets to load. tint: [r,g,b] on smoke and dust, for night or colored light (about .35 at night, or smoke looks lit from nowhere). renderer: pass it to upload the pictures at load, so the first blast never hitches. */
-export function createFx({ S, base = 'assets/fxs/', lite = false, ground = () => 0, use = lite ? ['boom_a', 'burst', 'smoke', 'fire', 'flame'] : ['boom_hd', 'boom_a', 'boom_b', 'burst', 'smoke', 'cloud', 'fire', 'ember', 'flame'], tint = [1, 1, 1], caps = {}, renderer = null, loader = new THREE.TextureLoader() }) {
+export function createFx({ S, base = 'assets/fxs/', lite = false, ground = () => 0, use = lite ? ['boom_a', 'burst', 'smoke', 'fire', 'flame'] : ['boom_hd', 'boom_a', 'boom_b', 'burst', 'smoke', 'cloud', 'fire', 'ember', 'flame'], tint = [1, 1, 1], caps = {}, budget = lite ? 5 : 12, renderer = null, loader = new THREE.TextureLoader() }) {
   const sheets = {}, jobs = [], CAP = { boom_hd: 10, boom_a: 24, boom_b: 24, burst: 60, smoke: 220, wisp: 160, cloud: 160, fire: 160, ember: 160, flame: 60, dustring: 12, shock: 12, ...caps };
   for (const n in SHEETS) sheets[n] = NONE;
   for (const n of use) jobs.push(new Promise(ok => loader.load(base + n + (lite ? '_s' : '') + '.webp', t => {
@@ -139,7 +147,16 @@ export function createFx({ S, base = 'assets/fxs/', lite = false, ground = () =>
     flame(x, y, z, h = 1) { const p = sheets.flame.add({ x, y, z, life: 1, hold: true, s0: h, s1: h, foot: 1, a0: 1, a1: 0 }); return { p, move(X, Y, Z) { p.x = X; p.y = Y; p.z = Z }, stop() { p.hold = false; p.t = 0; p.life = .4 } } },
     /* after ready: FXS.warm(), then draw one frame the way the game draws (same composer), so the first blast never stalls */
     warm() { for (const n in sheets) sheets[n].warm() },
-    step(dt, cam) { for (const n in sheets) sheets[n].step(dt, cam) },
+    cover: 0,
+    step(dt, cam) {
+      const L = [], v = cam.matrixWorldInverse.elements, q = cam.projectionMatrix.elements; let sum = 0;
+      for (const n in sheets) { sheets[n].step(dt, cam); for (const p of sheets[n].P) if (p.a >= .012) {
+        const z = Math.max(.05, -p.d), w = p.s * q[0] / z / 2, h = p.s * q[5] / z / 2, X = Math.abs((v[0] * p.x + v[4] * p.y + v[8] * p.z + v[12]) * q[0] / z), Y = Math.abs((v[1] * p.x + v[5] * p.y + v[9] * p.z + v[13]) * q[5] / z);
+        const ow = Math.max(0, Math.min(1, X + w) - Math.max(-1, X - w)) / 2, oh = Math.max(0, Math.min(1, Y + h) - Math.max(-1, Y - h)) / 2; p.cv = ow * oh * .78; sum += p.cv; p.v = HAZE.includes(n) ? p.a : 9; L.push(p) } }
+      F.cover = sum; if (sum > budget) L.sort((a, b) => b.v - a.v); let c = 0;
+      for (const p of L) { const want = sum > budget && p.v < 9 ? Math.max(0, Math.min(1, (budget - c) / (budget * .3))) : 1; c += p.cv; p.m = p.m === undefined ? want : p.m + (want - p.m) * Math.min(1, dt * 8) }
+      for (const n in sheets) sheets[n].draw();
+    },
     clear() { for (const n in sheets) sheets[n].clear() }
   };
   return F;
