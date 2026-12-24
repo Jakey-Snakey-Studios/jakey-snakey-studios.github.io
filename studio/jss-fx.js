@@ -72,7 +72,7 @@ export class FxSheet {
       uniforms: { map: { value: map }, grid: { value: new THREE.Vector2(cols, rows) }, aspect: { value: aspect }, loop: { value: fps ? 1 : 0 }, hot: { value: hot }, add: { value: add } } });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = add ? 3 : 2; this.mesh.name = 'jss-fx'; S.add(this.mesh);
   }
-  /* x,y,z, vx,vy,vz, life, s0,s1 (size), r,vr, c (color), a0,a1, fade (share of life spent fading in), grav, drag, f0,f1 (frames), delay, foot, gy (ground height), near: 0 (keep it even when it covers the screen), wx,wz (steady drift that drag never slows: wind, or the ground rushing past a train) */
+  /* x,y,z, vx,vy,vz, life, s0,s1 (size), r,vr, c (color), a0,a1, fade (share of life spent fading in), grav, drag, f0,f1 (frames), delay, foot, gy (ground height: pass the true ground, or haze seen from above ends in a straight cut line), near: 0 (keep it even when it covers the screen), wx,wz (steady drift that drag never slows: wind, or the ground rushing past a train) */
   add(o) {
     if (this.P.length >= this.cap) { let k = 0; for (let i = 1; i < this.P.length; i++) if (this.P[i].t / this.P[i].life > this.P[k].t / this.P[k].life) k = i; this.P.splice(k, 1) }
     o.t = -(o.delay || 0); o.vx ??= 0; o.vy ??= 0; o.vz ??= 0; o.vr ??= 0; o.a0 ??= 1; o.a1 ??= 0; o.grav ??= 0; o.drag ??= 0; o.c ??= [1, 1, 1]; o.s1 ??= o.s0; o.foot ??= 0; o.wx ??= DX; o.wz ??= DZ; o.r ??= o.foot ? 0 : rnd(0, PI2);
