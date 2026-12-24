@@ -12,7 +12,7 @@
    Works with or without jss-look, in its normal and display (keep-colors) modes. Edges fade near the ground, not against walls (no soft depth yet).
    Sound, camera shake, lights and debris stay with the game. */
 import * as THREE from 'three';
-export const FX_VERSION = '0.4.1';
+export const FX_VERSION = '0.4.2';
 /* cols, rows, additive, width/height of a cell, share of the cell the picture fills, frames per second when looping, brightness lift of the hottest parts (for bloom) */
 export const SHEETS = {
   boom_hd: [5, 5, 0, 1, .96, 0, 1.6], boom_a: [5, 5, 0, 1, .92, 0, 1.6], boom_b: [5, 5, 0, 1, .85, 0, 1.6], burst: [5, 5, 0, 1, .92, 0, 0],
@@ -122,7 +122,7 @@ export function createFx({ S, base = 'assets/fxs/', lite = false, ground = () =>
   const F = {
     sheets, tint, ready: Promise.all(jobs),
     /* a full blast about 5 x size metres across: fireball that rolls into its own smoke, a hot core, a low dust skirt and a rising column */
-    explosion(x, y, z, size = 1, { smoke = 1, skirt = true, tongues = true, drift = null } = {}) {   /* drift: { x, z } metres a second, carries the whole blast along */
+    explosion(x, y, z, size = 1, { smoke = 1, skirt = true, tongues = size >= 1, drift = null } = {}) {   /* tongues: side fireballs; off below size 1, where they read as loose balls floating free of the blast. drift: { x, z } metres a second, carries the whole blast along */
       DX = drift ? drift.x || 0 : 0; DZ = drift ? drift.z || 0 : 0;
       const s = 5 * size, big = has('boom_hd') && size >= 1.2, T = 0.85 + 0.35 * Math.sqrt(size), gy = ground(x, z), low = y - gy < s * 0.6;
       (big ? sheets.boom_hd : one('boom_a', 'boom_b')).add({ x, y: Math.max(y, gy + s * 0.36), z, vy: 0.5 * size, life: T * 1.5, s0: s * 0.8, s1: s * 1.25, r: rnd(-.35, .35), f0: big ? 2 : 0, a0: 1, a1: big ? 0 : 0.55, gy });
