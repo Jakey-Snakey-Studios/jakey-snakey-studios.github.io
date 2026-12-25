@@ -3,18 +3,21 @@
    node filmgpu.mjs <slug> film 4-14,20-26   those seconds into OUT/<slug>-raw.mp4 (1920x1080, 60 fps)
    OUT is the output folder (default ./clips). dir/<slug>.live.js runs before the clock stops, dir/<slug>.js after it.
    The clock is stopped between frames, so a rest for a warm card never shows: it rests at 77 C until 68 C. gpu.mjs still ends the run at 85 C. */
-import fs from 'node:fs'; import path from 'node:path'; import { spawn, execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { spawn, execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 const HERE = import.meta.dirname, REPOS = path.resolve(HERE, '../../..'), imp = p => import(pathToFileURL(path.join(REPOS, p)).href);
 const { chromium } = await imp('bunker-zero/tools/node_modules/playwright-core/index.mjs'), { takeGpu, cap60 } = await imp('demo-blaster/tools/qa/gpu.mjs');
 const [slug, mode, span] = process.argv.slice(2), OUT = process.env.OUT || path.join(HERE, 'clips'), URLS = { 'dead-mans-hand': 'dead-mans-hand/proto/' };
 const INIT = fs.readFileSync(path.join(HERE, 'film.js'), 'utf8').match(/const INIT=`([\s\S]*?)`;\r?\n/)[1].replace('${+seed}', process.env.SEED || '7');
 const smi = () => +execFileSync('nvidia-smi', ['--query-gpu=temperature.gpu', '--format=csv,noheader']).toString(), zz = ms => new Promise(r => setTimeout(r, ms));
+/* ROOT=<folder> films local copies of the public builds (git archive origin/main, one folder per game): no download inside the test slot */
+let BASE = 'https://jakey-snakey-studios.github.io/'; const ROOT = process.env.ROOT, TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
+if (ROOT) { const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; fs.readFile(path.join(ROOT, u), (e, d) => { if (e) console.log('missing', u); r.writeHead(e ? 404 : 200, { 'Content-Type': TYPES[path.extname(u)] || 'application/octet-stream' }); r.end(d) }) }).listen(0, '127.0.0.1'); await new Promise(r => srv.on('listening', r)); BASE = `http://127.0.0.1:${srv.address().port}/` }
 await takeGpu(); const T0 = Date.now(), el = () => Math.round((Date.now() - T0) / 1000) + 's';
 const br = await chromium.launch({ channel: 'msedge', headless: true, args: ['--mute-audio', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required'] });
 const lim = setTimeout(async () => { console.log('TIME LIMIT'); await br.close(); process.exit(1) }, +(process.env.LIMIT || 400) * 1000); let top = 0;
 try {
   const p = await br.newPage({ viewport: { width: 1920, height: 1080 } }); let ne = 0; p.on('pageerror', e => { if (ne++ < 4) console.log('ERR', e.message.slice(0, 160)) });
-  await p.addInitScript(INIT); await cap60(p); await p.goto(`https://jakey-snakey-studios.github.io/${URLS[slug] || slug + '/'}${process.env.Q || ''}#showcase`);
+  await p.addInitScript(INIT); await cap60(p); await p.goto(`${BASE}${URLS[slug] || slug + '/'}${process.env.Q || ''}#showcase`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await p.waitForLoadState('networkidle', { timeout: 90000 }).catch(() => {}); await zz(2500); await p.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {});
   await p.addStyleTag({ content: '#jssBack,.rb,#jssPadHint{display:none!important}' + (process.env.CSS || '') });
   const run = async f => { const q = path.join(HERE, 'dir', f); if (fs.existsSync(q)) await p.evaluate(fs.readFileSync(q, 'utf8')) };
