@@ -16,6 +16,7 @@
    Soil, snow, timber and stone take material.defines.JSS_SOFT = '': uneven tone and shine, but no dust or chips down to metal.
    Very matte surfaces that aren't metal (cloth, paper, rubber, soil) lose their chips by themselves.
    Call createLook before the first render, so every material compiles with the wear.
+   A game that uses createParts and has its own glow should also clean the picture (isnan, then a cap) in a pass just before the glow, as Storm Talon and Void Ace do.
    URL switches for checking: ?look=0 plain picture, ?look=ao contact shadows only, ?look=nowear, ?look=noao. */
 import * as THREE from 'three';
 import { EffectComposer } from './jsm/postprocessing/EffectComposer.js';
@@ -24,7 +25,7 @@ import { UnrealBloomPass } from './jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './jsm/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from './jsm/postprocessing/Pass.js';
 
-export const LOOK_VERSION = '0.7.1';
+export const LOOK_VERSION = '0.7.2';
 export const SPEC = {
   tone: THREE.AgXToneMapping, exposure: 1,
   bloom: [0.35, 0.5, 1.0],                       /* strength, radius, threshold: only real highlights glow */
@@ -107,7 +108,9 @@ ${w.photos ? `#if defined(USE_MAP) && !defined(JSS_WEAR) && !defined(JSS_SOFT)
   for (const k of ['physical', 'standard']) {
     const s = THREE.ShaderLib[k];
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vJss;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>' + vert);
-    s.fragmentShader = s.fragmentShader.replace('void main() {', pars + 'void main() {').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + frag).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - min(jssDust * 1.6, 0.8);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + dent);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', pars + 'void main() {').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + frag).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - min(jssDust * 1.6, 0.8);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + dent)
+      /* 0.7.2: a sun glint on a shiny patch could be brighter than the picture can hold, or not a number at all, and the glow then spread it into black squares */
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  if (any(isnan(gl_FragColor.rgb))) gl_FragColor.rgb = vec3(0.0);\n  gl_FragColor.rgb = min(max(gl_FragColor.rgb, vec3(0.0)), vec3(60.0));');
   }
 }
 
