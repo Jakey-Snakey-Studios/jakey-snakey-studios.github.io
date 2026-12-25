@@ -294,14 +294,15 @@ const GAMES = [
   {slug:'storm-talon',    title:'Storm Talon',     tag:'Air strike shooter over land and sea.',                                   c:'#ffa62b', flat:1},
   {slug:'crumple-zone',   title:'Crumple Zone',    tag:'Soft-body crash sandbox in an open city.',                                c:'#ff4a35'},
   {slug:'wreck-rally',    title:'Wreck Rally',     tag:'Top-down combat racing with guns, rockets, cops and choppers.',           c:'#ff4a35'},
-  {slug:'dead-mans-hand', title:"Dead Man's Hand", tag:'Light-gun western. Clear the saloon, the bank and the 4:10 Express.',     c:'#d9b04a', flat:1},
+  {slug:'dead-mans-hand', title:"Dead Man's Hand", tag:'Light-gun western. From the saloon and the bank to the 4:10 Express and the Ridge Road.',     c:'#d9b04a', flat:1},
   {slug:'steel-badge',    title:'Steel Badge',     tag:'Light-gun cop shooter. Two episodes, from the docks to Tower Siege.',      c:'#e8b923'},
-  {slug:'mech-storm',     title:'Mech Storm',      tag:'Giant mech city defence. Save the wards, mind the collateral.',            c:'#ff8a1f', flat:1},
-  {slug:'dead-aim',       title:'Nobody Leaves Hollis Street', short:'Hollis Street', tag:'Light-gun zombie shooter. One night on Hollis and 9th.', c:'#ef4336', flat:1},
+  {slug:'mech-storm',     title:'Mech Storm',      tag:'Giant mech city defence. Hold the wards against an alien swarm.',            c:'#ff8a1f', flat:1},
+  {slug:'dead-aim',       title:'Nobody Leaves Hollis Street', short:'Hollis Street', tag:'Light-gun zombie shooter. Seven levels, one night, one way out.', c:'#ef4336', flat:1},
   {slug:'erebus',         title:'Erebus',          tag:'Light-gun demon shooter in a hellish moon base.',                         c:'#ff6a26'},
   {slug:'bunker-zero',    title:'Bunker Zero',     tag:'Light-gun turret defence. One laser against a machine army and its giants.', c:'#3fe8ff'},
   {slug:'gun-range',      title:'Gun Range',       tag:'Light-gun target shooting against the clock.',                            c:'#ff6a1f'},
   {slug:'snakey-quest',   title:'Snakey Quest',    tag:'Sword and magic against goblins, trolls and dragonkin.',                  c:'#e0a94a'},
+  {slug:'motion-bowling', title:'Motion Bowling',  tag:'Bowl with your own arm on a webcam, or play with the mouse.',         c:'#d3271a'},
 ];
 const RUN = 12;   // seconds on a game whose clip will not play; a game with a clip stays up for one pass of it
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -369,7 +370,7 @@ const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenE
 function openGame(g) {
   clearTimeout(later); drop(vid); drop(nextV); vid = nextV = null;
   gl = document.createElement('iframe'); gl.id = 'gl'; gl.title = g.title;
-  gl.setAttribute('allow', 'autoplay; fullscreen; gamepad; pointer-lock'); gl.allowFullscreen = true;
+  gl.setAttribute('allow', 'autoplay; camera; fullscreen; gamepad; pointer-lock'); gl.allowFullscreen = true;
   gl.onload = () => { try {
     const w = gl.contentWindow;
     if (/\/showcase\/?$/.test(w.location.pathname)) { leaveGame(); return }   /* the game sent itself back to the gallery */
@@ -439,6 +440,8 @@ const OFF = {
   deps: { 'scrap-dome': ['crumple-zone/assets/cars/', 'crumple-zone/assets/hdri/night.exr'], 
     /* these run straight from src/, which skip leaves out as build source */
     'dead-aim': ['dead-aim/src/'], 'steel-badge': ['steel-badge/src/'], 'erebus': ['erebus/src/'], 'mech-storm': ['mech-storm/src/'], 'bunker-zero': ['bunker-zero/src/'], 'gun-range': ['gun-range/src/'], 'snakey-quest': ['snakey-quest/src/'] },
+  /* games that live in a folder of the studio site itself, not in a repo of their own */
+  home: { 'motion-bowling': 'jakey-snakey-studios.github.io/motion-bowling/' },
   saved: {}, size: {}, busy: {}, trees: {}, prog: {}
 };
 const GP = 'jss-g-', mfKey = s => `/__jss/${s}.json`, hasCache = 'caches' in window && 'serviceWorker' in navigator;
@@ -451,7 +454,8 @@ async function tree(repo) {
 }
 async function fileList(slug) {
   const out = [];
-  for (const t of await tree(slug)) if (!OFF.skip.test(t.path)) out.push({ p: `/${slug}/${t.path}`, sha: t.sha, n: t.size });
+  const [home, ...sub] = (OFF.home[slug] || slug).split('/'), at = sub.join('/');
+  for (const t of await tree(home)) if (t.path.startsWith(at) && !OFF.skip.test(t.path.slice(at.length))) out.push({ p: `/${slug}/${t.path.slice(at.length)}`, sha: t.sha, n: t.size });
   for (const d of OFF.deps[slug] || []) { const [repo, ...rest] = d.split('/'), pre = rest.join('/');
     for (const t of await tree(repo)) if (t.path === pre || (pre.endsWith('/') && t.path.startsWith(pre))) out.push({ p: `/${repo}/${t.path}`, sha: t.sha, n: t.size }) }
   return out;

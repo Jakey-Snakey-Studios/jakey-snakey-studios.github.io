@@ -1,0 +1,1 @@
+{"approach": 0.8799, "far": 0.8193, "glow": 5.0, "ground": 0.5864, "lane": 3.0996, "mask": 0.8457, "mv_bob_0": 1.9521, "mv_bob_1": 1.6483, "mv_bob_2": 1.9248, "mv_bob_3": 1.7598, "mv_bob_4": 1.8457, "mv_water": 0.8217, "props0": 5.0, "props1": 1.2256, "props2": 1.7168, "rails": 1.876, "room": 1.6543, "cut": ["far", "mv_bob_4", "props1", "props2"]}

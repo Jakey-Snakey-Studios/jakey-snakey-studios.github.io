@@ -1,0 +1,1 @@
+{"approach": 0.7334, "far": 3.6777, "ground": 0.4062, "lane": 2.5312, "mask": 0.7988, "mv_sway_ptero": 0.3865, "props0": 5.0, "props1": 0.7079, "props2": 0.5645, "rails": 1.1543, "room": 1.04, "cut": ["far", "props0", "props1", "props2"]}

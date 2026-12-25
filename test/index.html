@@ -40,7 +40,7 @@ h1{font:400 clamp(28px,7vw,46px)/1.1 Monoton,system-ui;color:#fff;text-shadow:0 
   <h1>Test Area</h1>
   <p class="sub">Builds waiting for your OK before they go live. Each test page keeps its own save, so your real progress is never touched.</p>
   <div id="wait">Checking Test Pages…</div>
-  <div class="games" id="games"><div class="g"><img src="/test/bowling/shot.webp" alt=""><div class="in"><b>Webcam Bowling</b><span>7 Alleys · Webcam Or Mouse</span><div class="row"><a class="btn p" href="/test/bowling/">Play Test</a></div></div></div></div>
+  <div class="games" id="games"></div>
   <div id="none">No test pages right now. Everything is live.</div>
 </div>
 <script>
@@ -48,7 +48,7 @@ h1{font:400 clamp(28px,7vw,46px)/1.1 Monoton,system-ui;color:#fff;text-shadow:0 
   const GAMES = [
     ['storm-talon', 'Storm Talon'], ['void-ace', 'Void Ace'], ['scrap-dome', 'Scrap Dome'],
     ['major-invasion', 'Major Invasion'], ['crumple-zone', 'Crumple Zone'], ['wreck-rally', 'Wreck Rally'],
-    ['knuckle-row', 'Knuckle Row'], ['dead-mans-hand', "Dead Man's Hand"], ['mech-storm', 'Mech Storm']
+    ['knuckle-row', 'Knuckle Row'], ['dead-mans-hand', "Dead Man's Hand"], ['mech-storm', 'Mech Storm'], ['steel-badge', 'Steel Badge']
   ];
   const box = document.getElementById('games');
   // a game is listed only while its next/ test page answers
