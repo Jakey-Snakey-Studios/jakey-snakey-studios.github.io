@@ -43,7 +43,7 @@ export async function createStage(scene, R, HZ, onStep = () => {}) {
   /* the modelled disco ball bakes badly, so hang the game's own mirror ball in its place */
   function mirror(v, o) { const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), q = (b.max.x - b.min.x) / 2, m = new THREE.Mesh(new THREE.SphereGeometry(q, 40, 28), new THREE.MeshPhysicalMaterial({ map: bt('disco'), metalness: 1, roughness: .1, envMapIntensity: 1.8, emissive: 0xffffff, emissiveMap: bt('disco'), emissiveIntensity: .25 })), rod = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, b.max.y - b.min.y - q * 2 || .01, 8), new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 1, roughness: .3 })); v.remove(o); v.add(m, rod); m.position.copy(v.worldToLocal(new THREE.Vector3(c.x, b.min.y + q, c.z))); rod.position.copy(v.worldToLocal(new THREE.Vector3(c.x, (b.max.y + b.min.y + q * 2) / 2, c.z))); }
   function drift(t, dt) { wt.value = t; for (const m of now.movers) { const o = m.o; if (m.kind === 'spin') o.rotation.y += dt * (SPIN[m.name] || .4); else if (m.kind === 'spinz') o.rotation.z = m.name === 'mv_spinz_wheel' ? .5 * Math.sin(t * .35) : t * .4; else if (m.kind === 'sway') { o.rotation.z = .028 * Math.sin(t * .9 + m.p); o.rotation.x = .018 * Math.sin(t * .7 + m.p * 2); } else if (m.kind === 'bob') { o.position.y = m.y + .012 * Math.sin(t * 1.3 + m.p); o.rotation.y += dt * .06 * Math.sin(t * .2 + m.p); o.rotation.z = .02 * Math.sin(t * 1.1 + m.p); } }
-    const g = now.mats.glow; if (g) { let k = api.pulse.props0 ?? 1; /* a neon tube that buzzes now and then */ if (FLICK[now.id] && k === 1) { const q = (t * .13) % 1; if (q < .02) k = Math.sin(t * 90) > 0 ? 1 : .45; } g.emissiveIntensity = g.userData.S * dim.value * k; } }
+    const g = now.mats.glow; if (g) { let k = api.pulse.glow ?? 1; /* a neon tube that buzzes now and then */ if (FLICK[now.id] && k === 1) { const q = (t * .13) % 1; if (q < .02) k = Math.sin(t * 90) > 0 ? 1 : .45; } g.emissiveIntensity = g.userData.S * dim.value * k; } }
 
   /* ---- loading an alley ---- */
   const cache = new Map();
@@ -74,7 +74,7 @@ export async function createStage(scene, R, HZ, onStep = () => {}) {
   /* ---- light for moving things ---- */
   const lamp = new THREE.SpotLight(0xfff2dc, 9, 5, 1.15, .7, 1.6); lamp.target.position.set(0, .15, HZ - .4); scene.add(lamp, lamp.target);
   const top = new THREE.DirectionalLight(0xffe2b8, 1.1); top.position.set(.6, 4, 2.5); const hemi = new THREE.HemisphereLight(0xbfe6e6, 0xc98a4a, .55); scene.add(top, hemi);
-  const flash = new THREE.PointLight(0xffffff, 0, 14, 1.4); flash.position.set(0, 1.6, HZ + 1.6); scene.add(flash);
+  const flash = new THREE.PointLight(0xffffff, 0, 14, 1.4); flash.position.set(0, 1.6, HZ + 1.6); scene.add(flash); const burst = { k: 0, x: 0, c: new THREE.Color(0xffffff) }; listeners.push(() => { burst.k = 0; flash.intensity = 0; }); function glare(c, k, x = 0) { burst.c.set(c); burst.x = x; burst.k = Math.max(burst.k, k); if (flash.intensity < .3) { flash.color.copy(burst.c); flash.position.x = x; } }
 
   /* ---- pins ---- */
   const pinM = [new THREE.MeshPhysicalMaterial(), new THREE.MeshPhysicalMaterial()], geos = {};
@@ -120,7 +120,7 @@ export async function createStage(scene, R, HZ, onStep = () => {}) {
   function lights(t, ballY, party) { const c = now.T.bulb; for (let i = 0; i < BL.length; i++) { const b = BL[i], rail = b[3] < .3; let k = 1.15 + .25 * Math.sin(t * 2 + b[2]); if (rail && ballY !== null) k = .3 + 2.2 * Math.exp(-((b[2] - ballY) ** 2) * 1.2); if (party) k = (i + Math.floor(t * 10)) % 3 ? .25 : 2.6; C.setRGB(c[0] * k, c[1] * k, c[2] * k); bulbs.setColorAt(i, C); col.set([.18 * c[0] * k, .18 * c[1] * k, .18 * c[2] * k], i * 3); } if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true; glow.geometry.attributes.color.needsUpdate = true; }
   /* whole-room dimming for the strike shows */
   let tt = 0, dimTo = 1; function setDim(k) { dimTo = k; }
-  function tick(dt) { planet.rotation.y += dt * .5; dim.value += (dimTo - dim.value) * Math.min(1, dt * 7); for (const k in now.mats) { const m = now.mats[k]; if (m.userData.S) { m.emissiveIntensity = m.userData.S * dim.value * (api.pulse[k] ?? 1); m.envMapIntensity = m.userData.e * dim.value; } } hemi.intensity = now.T.hemi[2] * (.35 + .65 * dim.value); top.intensity = now.T.key[1] * (.2 + .8 * dim.value); drift(tt += dt, dt); if (now.move.sky) now.move.sky.material.color.setScalar(.3 + .7 * dim.value); flash.intensity *= Math.exp(-dt * 6); }
+  function tick(dt) { planet.rotation.y += dt * .5; dim.value += (dimTo - dim.value) * (1 - Math.exp(-dt * 4)); for (const k in now.mats) { const m = now.mats[k]; if (m.userData.S) { m.emissiveIntensity = m.userData.S * dim.value * (api.pulse[k] ?? 1); m.envMapIntensity = m.userData.e * dim.value; } } hemi.intensity = now.T.hemi[2] * (.35 + .65 * dim.value); top.intensity = now.T.key[1] * (.2 + .8 * dim.value); drift(tt += dt, dt); if (now.move.sky) now.move.sky.material.color.setScalar(.3 + .7 * dim.value); const e = 1 - Math.exp(-dt * 9); flash.intensity += (burst.k - flash.intensity) * e; flash.color.lerp(burst.c, e); flash.position.x += (burst.x - flash.position.x) * e; burst.k *= Math.exp(-dt * 3); }
 
   /* ---- cameras, measured from arcade games: hor is the horizon's height on screen from the top ---- */
   const tan = f => Math.tan(f * Math.PI / 360), K = { x: 0, y: .65, z: 5.1, fov: 20, hor: .44, yaw: 0 }; let shot = 'aim', shakeA = 0, T0 = 0;
@@ -140,5 +140,5 @@ export async function createStage(scene, R, HZ, onStep = () => {}) {
     vc.copy(cam, false); vc.position.y = -cam.position.y; vc.rotation.order = 'YXZ'; vc.rotation.set(-cam.rotation.x, cam.rotation.y, 0); vc.updateMatrixWorld(true); const U = now.under.concat(noMirror);
     for (const o of U) { o.userData.v = o.visible; o.visible = false; } clip.constant = -.001; R.setRenderTarget(mir); R.render(scene, vc); R.setRenderTarget(null); clip.constant = 100; for (const o of U) o.visible = o.userData.v; R.render(scene, cam);
   }
-  const api = { pulse: {}, eye: new THREE.Vector3(0, 1, 5), ballTex: bt, load, free, use, get now() { return now; }, cache, onUse: f => listeners.push(f), drawPins, pinStyle, ball, ballStyle, get ballId() { return ballId; }, rake, machine, shadows, lights, setDim, tick, shoot, shake, render, flash, glowT, gl, noMirror, geos }; return api;
+  const api = { pulse: {}, eye: new THREE.Vector3(0, 1, 5), ballTex: bt, load, free, use, get now() { return now; }, cache, onUse: f => listeners.push(f), drawPins, pinStyle, ball, ballStyle, get ballId() { return ballId; }, rake, machine, shadows, lights, setDim, tick, shoot, shake, render, flash, glare, glowT, gl, noMirror, geos }; return api;
 }
