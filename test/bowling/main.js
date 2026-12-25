@@ -6,6 +6,7 @@ import { createFx } from './fx.js';
 import { ALLEYS, BALLS, PINS, BONUS } from './alleys.js';
 import { openWebcam, wideness } from './webcam.js';
 import { frames, gameOver, freshRack, marks, soFar, streak } from './scoring.js';
+import { createHands, bothUp, Twin } from './hands.js';
 import { SwingTracker, laneAngle, ballSpeed, view, handUp, tooClose } from './swing.js';
 import { LEVELS, wobble, plan } from './cpu.js';
 import { createLearn, createMini } from './learn.js';
@@ -72,7 +73,7 @@ function newGame(pick = false) {
 }
 function play1() { $('pick').hidden = true; $('hud').classList.remove('off'); if (save.game === 'hundred') { G.bonus = { left: 3, start: true }; return toWide(); } P.resetPins(world); ready(); if (G.players.length > 1) big(me().name, 'sm'); }
 /* before a game every player picks a ball. The first choice always matches the alley. */
-function pickBall(i) { G.phase = 'pick'; G.pick = i; G.x = G.tx = 0; $('hud').classList.add('off'); say(''); text('pkT', save.players > 1 ? `Player ${i + 1}, Pick Your Ball` : 'Pick Your Ball'); text('pkGo', i < save.players - 1 ? 'Next Player' : 'Start'); $('pick').hidden = false; balls(); $('pkS').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); $('pkGo').focus({ preventScroll: true }); dress(); }
+function pickBall(i) { G.phase = 'pick'; $('pkH').hidden = G.mode !== 'cam'; G.pick = i; G.x = G.tx = 0; $('hud').classList.add('off'); say(''); text('pkT', save.players > 1 ? `Player ${i + 1}, Pick Your Ball` : 'Pick Your Ball'); text('pkGo', i < save.players - 1 ? 'Next Player' : 'Start'); $('pick').hidden = false; balls(); $('pkS').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); $('pkGo').focus({ preventScroll: true }); dress(); }
 function balls() { const now = save.balls[G.pick] || 'auto', x = $('pkS').scrollLeft; $('pkS').innerHTML = card('auto', now === 'auto', img('ball_' + ALLEYS[save.alley].ball) + '<span>Match Alley</span>', 'ball') + Object.entries(BALLS).sort((a, b) => !open(a[1]) - !open(b[1]) || (a[1].need || 0) - (b[1].need || 0)).map(([k, b]) => card(k, k === now, img('ball_' + k) + `<span>${open(b) ? b.name : `${b.need - save.strikes} more strikes`}</span>`, 'ball' + (open(b) ? '' : ' lock'))).join(''); $('pkS').scrollLeft = x; }
 function picked() { if (G.phase !== 'pick') return; A.play('confirm', .7); if (G.pick < save.players - 1) return pickBall(G.pick + 1); play1(); }
 /* scene changes behind a red wipe */
@@ -151,7 +152,8 @@ const LOST = { body: ['Step Into View', () => 'The camera needs to see both shou
 let lostK = '', lostT = 0;
 function lost(k) { const now = performance.now(); if (k !== lostK) { lostK = k; lostT = now; } const on = !!k && now - lostT > 700 && G.mode === 'cam' && G.phase === 'ready' && !G.paused && !me()?.cpu, w = $('warn'); if (on && !w.classList.contains('on')) { w.querySelector('b').textContent = LOST[k][0]; w.querySelector('span').textContent = LOST[k][1](); A.play('gutter', .25, 1.5); } w.classList.toggle('on', on); }
 /* lm: picture landmarks 0..1, wl: body landmarks in metres. The picture is not mirrored, so player's right = smaller x. */
-function onPose(lm, wl, t) {
+const twin = new Twin(); function onPose(lm, wl, t) {
+  handsUp(lm, t);
   const right = G.hand === 'right', W = right ? 16 : 15;
   if (!lm || G.mode !== 'cam') return;
   const vis = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > -.02 && lm[i].x < 1.02 && lm[i].y < 1.02;
@@ -164,10 +166,15 @@ function onPose(lm, wl, t) {
   /* mid-swing the hand blurs or dips out of the picture: keep following the tracker's estimate */
   const busy = swing.state !== 'idle', handOk = (lm[W].visibility ?? 1) > (busy ? .05 : .3) && lm[W].y < (busy ? 1.6 : 1.05);
   camSay(handOk ? (tooClose(lm) ? 'Tracking you. Step back a little' : 'Tracking you') : `Can't see your ${G.hand} hand`);
-  lost(handOk || busy ? '' : 'hand'); if (!handOk) return;
+  if (handOk) G.gone = 0; else { G.gone ||= t; if (G.lower && t - G.gone > .4) { G.lower = false; prompt(); } } lost(handOk || busy ? '' : 'hand'); if (!handOk) return;
   if (G.phase !== 'ready' && swing.state !== 'follow') return;
-  const e = swing.push({ t, x: -wl[W].x, ...handUp(wl, lm, W) });
+  /* a hand still raised from pressing a button is not holding the ball yet: it has to come down once first */
+  const hu = handUp(wl, lm, W); if (G.lower) { if (hu.up / hu.torso < .15) { G.lower = false; prompt(); } else { say('Lower your hand first'); return; } }
+  const both = twin.push(lm, right, video.videoWidth / video.videoHeight || 16 / 9, t); if (swing.state !== 'follow' && bothUp(lm)) return swing.reset();
+  const e = swing.push({ t, x: -wl[W].x, ...hu });
   if (!e) return;
+  /* both arms coming up together is the pause sign, not a throw */
+  if (e.type === 'release' && both) { swing.reset(); prompt(); return; }
   tapeEvent(t, e);
   if (e.type === 'release') {
     G.warmThrow = warming();
@@ -198,10 +205,11 @@ function saveTape() {
 $('save').onclick = saveTape;
 let lastV = -1;
 function pump(now, meta) {
-  if (video.readyState >= 2 && video.currentTime !== lastV) {
+  if (!asleep && video.readyState >= 2 && video.currentTime !== lastV) {
     lastV = video.currentTime; const t = performance.now();
     const r = landmarker.detectForVideo(video, t); track.ms += (performance.now() - t - track.ms) * .1; track.n++;
     const lm = r.landmarks[0]; if (learn.on) learn.onPose(lm, r.worldLandmarks[0], meta?.mediaTime ?? t / 1000); else if (lm && G.mode === 'cam') mini.pose(lm, r.worldLandmarks[0], G.hand === 'right' ? 'r' : 'l');
+    hands.push(lm, video.videoWidth / video.videoHeight, t / 1000);
     track.lag = meta?.captureTime ? t - meta.captureTime : 0;
     /* time each picture by when the camera took it */
     if (lm && meta) onPose(lm, r.worldLandmarks[0], meta.mediaTime); else { track.ok = false; camSay("Can't see you yet"); if (!learn.on) lost('body'); }
@@ -219,7 +227,7 @@ async function camera(tell) {
     const files = await FilesetResolver.forVisionTasks('./lib/wasm');
     const make = delegate => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: './lib/pose_landmarker_lite.task', delegate }, runningMode: 'VIDEO', numPoses: 1 });
     try { landmarker = await make('GPU'); track.on = 'GPU'; } catch { landmarker = await make('CPU'); track.on = 'CPU'; }
-    pump(); return true;
+    if (document.hasFocus()) rest(false); pump(); return true;
   } catch (e) {
     console.error(e); video.srcObject?.getTracks().forEach(t => t.stop());
     camErr = { NotAllowedError: ['Camera Blocked', 'Allow the camera from the icon in the address bar, then try again.'], NotFoundError: ['No Camera Found', 'Plug in a webcam, then try again.'], NotReadableError: ['Camera Busy', 'Another app is using the camera. Close it, then try again.'] }[e.name] || ['Tracking Failed', 'The motion tracking could not start. Try again, or play with the mouse.'];
@@ -233,7 +241,7 @@ const learn = createLearn({ scene, S, P, A, world: lane, hand: () => G.hand });
 async function openLearn(then) { if (wiping || learn.on) return; let back = then; wipe('', async () => { await learn.load(); $('menu').hidden = true; P.removeBall(lane); P.resetPins(lane); G.mode = 'learn'; fx.ready(); A.music(ALLEYS[save.alley].music); }).then(() => { G.phase = 'learn'; learn.start(r => { learn.stop(); if (r.learned) G.taught = r.learned; if (!r.quit) { save.learned = true; keep(); } if (r.cam && !r.quit) return begin('cam', true); if (back && !r.quit) return startCam(); toMenu(); }); if (landmarker) learn.camOn(); }); }
 $('lCam').onclick = async () => { const b = $('lCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Turn On Webcam'; if (!learn.on) return; if (ok) learn.camOn(); else oops(() => $('lCam').click()); };
 $('lQuit').onclick = () => learn.close(); $('bHow').onclick = () => openLearn();
-function begin(mode) { if (wiping) return; A.play('confirm', .7); G.mode = mode; G.phase = 'wait'; G.players = []; $('menu').hidden = true; $('cam').style.display = mode === 'cam' ? 'block' : 'none'; debug(); A.music(ALLEYS[save.alley].music); A.place(ALLEYS[save.alley].room); if (save.game === 'arcade') getBonus(); pinLook(); newGame(true); }
+function begin(mode) { if (wiping) return; if (document.hasFocus()) rest(false); G.hands = mode === 'cam'; G.lower = false; A.play('confirm', .7); G.mode = mode; G.phase = 'wait'; G.players = []; $('menu').hidden = true; $('cam').style.display = mode === 'cam' ? 'block' : 'none'; debug(); A.music(ALLEYS[save.alley].music); A.place(ALLEYS[save.alley].room); if (save.game === 'arcade') getBonus(); pinLook(); newGame(true); }
 
 /* ---------- menu ---------- */
 let want = save.alley, busy = false;
@@ -259,7 +267,22 @@ function toMenu() { lost(''); const go = () => { G.mode = 'menu'; G.phase = 'men
 /* ---------- pause and settings ---------- */
 const debug = () => { $('read').style.display = save.debug && G.mode !== 'menu' ? 'block' : 'none'; };
 function panel() { $('hL').ariaPressed = G.hand === 'left'; $('hR').ariaPressed = G.hand === 'right'; for (const [id, v] of [['help', save.help], ['rep', save.replay], ['dbg', save.debug]]) { $(id).ariaPressed = v; text(id, v ? 'On' : 'Off'); } $('vM').value = save.music; $('vS').value = save.sfx; G.hand = save.hand; G.help = save.help; debug(); keep(); }
-function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam' || !!me()?.cpu; A.rolling(0); A.machine('stop'); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
+function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; redraw = true; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam' || !!me()?.cpu; A.rolling(0); A.machine('stop'); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
+/* hands-free: a pointer on every menu while the webcam is in use, and both hands above the head to pause */
+const hands = createHands({ skip: ['goMouse', 'eMouse', 'save', 'bCred', 'bFull', 'pFull', 'bHow', 'howGo'], onPress: () => { G.lower = true; }, onAim: () => A.play('hover', .5), root: () => !G.hands || wiping || learn.on || asleep ? null : [...document.querySelectorAll('dialog[open]')].pop() || ['pick', 'menu'].map($).find(q => !q.hidden) || null });
+let upT = 0, upL = 0; function handsUp(lm, t) { if (t - upL > .4) upT = 0; upL = t; if (!lm || G.mode !== 'cam' || G.phase !== 'ready' || G.paused || me()?.cpu || !bothUp(lm)) { upT = 0; return; } upT ||= t; if (t - upT > 1) { upT = 0; swing.reset(); pause(); } }
+/* asleep: another window or tab is in use. Nothing is drawn, tracked or heard, and a game in progress waits on the pause screen */
+let asleep = false, redraw = false;
+function rest(on) {
+  if (on === asleep) return; asleep = on; A.pauseAll(on); if (!on) return; hands.off(); drag = null;
+  const hold = () => { if (!asleep || G.paused || !['cam', 'mouse'].includes(G.mode) || G.phase === 'pick' || G.phase === 'over') return; if (wiping) return setTimeout(hold, 250); pause(); }; hold();
+}
+addEventListener('blur', () => { if (document.activeElement?.tagName !== 'IFRAME') rest(true); }); addEventListener('focus', () => rest(false)); addEventListener('pointerdown', () => rest(false), true); addEventListener('keydown', () => rest(false), true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) rest(true); else if (document.hasFocus()) rest(false); }); addEventListener('resize', () => { redraw = true; });
+/* full screen. Escape leaves it without telling the page, so a game in progress pauses then too */
+let asked = false; function full() { asked = true; (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { asked = false; }); }
+for (const id of ['bFull', 'pFull']) { $(id).hidden = !document.fullscreenEnabled; $(id).onclick = full; }
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; for (const id of ['bFull', 'pFull']) text(id, on ? 'Exit Full Screen' : 'Full Screen'); if (!on && !asked && ['cam', 'mouse'].includes(G.mode) && G.phase !== 'pick') pause(); asked = false; });
 function resume() { $('pause').close(); }
 $('pause').onclose = () => { G.paused = false; A.duckMusic(1); };
 $('hL').onclick = () => { save.hand = G.hand = 'left'; panel(); }; $('hR').onclick = () => { save.hand = G.hand = 'right'; panel(); };
@@ -284,6 +307,7 @@ addEventListener('keydown', e => {
 });
 const skip = () => { if (G.phase === 'replay') endReplay(); else if (G.phase === 'set' && fx.on) fx.stop(); };
 addEventListener('keydown', e => {
+  if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && document.fullscreenEnabled) return full();
   if (G.phase === 'learn' || G.phase === 'pick') { if (e.code === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); if (learn.on) learn.close(); else toMenu(); } return; }
   if (e.code === 'Escape' && G.mode !== 'menu' && !document.querySelector('dialog[open]')) { e.preventDefault(); return pause(); } if (G.mode === 'menu' || document.querySelector('dialog[open]')) return;
   if (e.code === 'Space' || e.code === 'Enter') skip(); if (e.code === 'KeyS' && G.mode === 'cam') saveTape(); if (e.code === 'KeyR' && !wiping && G.phase !== 'over') newGame(); if (e.code === 'KeyC') relearn();
@@ -300,7 +324,7 @@ addEventListener('pointerup', e => {
 /* ---------- loop ---------- */
 const cap = Number(qs.get('cap')) || 0, fast = TEST && Number(qs.get('speed')) || 1; let prev = performance.now(), acc = 0, fN = 0, fT = prev, T = 0; const cost = [];
 function frame(now) {
-  requestAnimationFrame(frame); if (window.HOLD) { prev = now; return; } if (cap && now - prev < 1000 / cap - 2) return;
+  requestAnimationFrame(frame); if (window.HOLD || (asleep || G.paused) && !redraw) { prev = now; return; } redraw = false; if (cap && now - prev < 1000 / cap - 2) return;
   const c0 = performance.now(), dt = Math.min(.05, (now - prev) / 1000); prev = now; T += dt; if (!G.paused) play(dt); draw(dt); if (TEST) { const ms = performance.now() - c0; cost.push(ms); if (ms > 25) (window.SLOW ||= []).push(`${G.phase} ${ms | 0}ms st${(G.st || 0).toFixed(1)}`); if (cost.length > 600) cost.shift(); }
   fN++; if (now - fT > 1000) { const s = (now - fT) / 1000; text('rF', `${Math.round(fN / s)} fps`); text('rT', G.mode === 'cam' ? `${Math.round(track.n / s)}/s, ${track.ms.toFixed(0)} ms` : 'Mouse'); fN = track.n = 0; fT = now; }
 }
@@ -333,4 +357,4 @@ function draw(dt) {
 }
 S.use(save.alley); looks(); fx.ready(); strip(); panel(); $('menu').hidden = false; loadBar(1); $('load').classList.add('off'); requestAnimationFrame(frame);
 if (/^(localhost|127\.)/.test(location.hostname)) setInterval(() => fetch('/ping').catch(() => {}), 20000);
-if (TEST) window.T = { S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };
+if (TEST) window.T = { hands, rest, get asleep() { return asleep; }, S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };

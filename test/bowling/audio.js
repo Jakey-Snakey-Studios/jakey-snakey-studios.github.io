@@ -19,7 +19,7 @@ export function unlock() {
 export function setVol() { if (!ac) return; sfx.gain.setTargetAtTime(vol.sfx, ac.currentTime, .05); mus.gain.setTargetAtTime(vol.music * .55 * duck, ac.currentTime, .15); }
 export function duckMusic(k) { duck = k; setVol(); }
 function out(n, v, rate, pan, delay, to, soft) {
-  if (!ac || !B[n]) return; const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = B[n]; s.playbackRate.value = rate; g.gain.value = v; p.pan.value = Math.max(-1, Math.min(1, pan)); let q = s;
+  if (!ac || resting || !B[n]) return; const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = B[n]; s.playbackRate.value = rate; g.gain.value = v; p.pan.value = Math.max(-1, Math.min(1, pan)); let q = s;
   if (soft) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = soft; q = s.connect(f); } q.connect(g).connect(p).connect(to); s.start(ac.currentTime + delay); return s;
 }
 export function play(n, v = 1, rate = 1, pan = 0, delay = 0) { return out(n, v, rate, pan, delay, sfx); }
@@ -29,7 +29,7 @@ export const any = (a, ...r) => play(a[Math.floor(Math.random() * a.length)], ..
 const last = {}; function pick(a) { let n; do n = a[Math.floor(Math.random() * a.length)]; while (a.length > 1 && last[a[0]] === n); last[a[0]] = n; return n; }
 function loop(n, to) { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), p = ac.createStereoPanner(); s.buffer = B[n]; s.loop = true; s.loopStart = .06; s.loopEnd = B[n].duration - .06; f.type = 'lowpass'; f.frequency.value = 20000; g.gain.value = 0; s.connect(f).connect(g).connect(p).connect(to); s.start(0, .06); return { s, g, f, p }; }
 export function music(k) { if (elName === k) return; elName = k; if (!el) return; el.src = `./assets/snd/music_${k}.mp3`; el.play().catch(() => {}); }
-export function pauseAll(p) { if (!ac) return; p ? ac.suspend() : ac.resume(); }
+let resting = false; export function pauseAll(p) { resting = p; if (!ac) return; if (p) { ac.suspend(); el.pause(); } else { ac.resume(); if (elName) el.play().catch(() => {}); } }
 
 /* ---------- the room: its own background, and how long sound hangs in it ---------- */
 let rooms = [];
