@@ -8,6 +8,7 @@ const HERE = import.meta.dirname, REPOS = path.resolve(HERE, '../../..'), imp = 
 const { chromium } = await imp('bunker-zero/tools/node_modules/playwright-core/index.mjs'), { takeGpu, cap60 } = await imp('demo-blaster/tools/qa/gpu.mjs');
 const [slug, mode, span] = process.argv.slice(2), OUT = process.env.OUT || path.join(HERE, 'clips'), URLS = { 'dead-mans-hand': 'dead-mans-hand/proto/' };
 const INIT = fs.readFileSync(path.join(HERE, 'film.js'), 'utf8').match(/const INIT=`([\s\S]*?)`;\r?\n/)[1].replace('${+seed}', process.env.SEED || '7');
+const REST = +(process.env.REST || 77); /* REST=70 for a game that heats the card fast */
 const smi = () => +execFileSync('nvidia-smi', ['--query-gpu=temperature.gpu', '--format=csv,noheader']).toString(), zz = ms => new Promise(r => setTimeout(r, ms));
 /* ROOT=<folder> films local copies of the public builds (git archive origin/main, one folder per game): no download inside the test slot */
 let BASE = 'https://jakey-snakey-studios.github.io/'; const ROOT = process.env.ROOT, TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
@@ -25,7 +26,7 @@ try {
   await p.evaluate('__clk.freeze()'); await run(slug + '.js'); console.log(slug, 'loaded', el(), smi() + ' C');
   let hot = 0, next = 0;
   const step = async (n, quiet) => {
-    if (Date.now() - hot > 1500) { hot = Date.now(); let t = smi(); top = Math.max(top, t); if (t >= 77) while ((t = smi()) > 68) await zz(3000) }
+    if (Date.now() - hot > 700) { hot = Date.now(); let t = smi(); top = Math.max(top, t); if (t >= REST) while ((t = smi()) > REST - 9) await zz(3000) }
     await p.evaluate(([n, q]) => { for (let i = 0; i < n; i++) { __clk.skip = q && i < n - 1; __clk.step(1000 / 60) } __clk.skip = false }, [n, quiet]);
     next = Math.max(next + (quiet ? 40 : 34), Date.now()); await zz(Math.max(0, next - Date.now()));
   };
