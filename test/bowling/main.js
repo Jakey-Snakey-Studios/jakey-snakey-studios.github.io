@@ -6,9 +6,11 @@ import { createFx } from './fx.js';
 import { ALLEYS, BALLS, PINS, BONUS } from './alleys.js';
 import { openWebcam, wideness } from './webcam.js';
 import { frames, gameOver, freshRack, marks, soFar, streak } from './scoring.js';
+import { Bowler, pull, flick, FLICK, HAND, script, CPU_GO } from './bowler.js';
 import { createHands, bothUp, Twin } from './hands.js';
 import { SwingTracker, laneAngle, ballSpeed, view, handUp, tooClose } from './swing.js';
 import { LEVELS, wobble, plan } from './cpu.js';
+import { fromTracker } from './coach.js';
 import { createLearn, createMini } from './learn.js';
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search), HZ = P.HEAD_Z, TEST = qs.has('test');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), text = (id, t) => { if ($(id).textContent !== String(t)) $(id).textContent = t; };
@@ -37,7 +39,7 @@ const aim = new THREE.Mesh(new THREE.PlaneGeometry(.11, 1), aimM); aim.rotation.
 function setAim(x, deg, len) { const a = deg * Math.PI / 180; aim.scale.set(wide() ? 2.6 : 1.5, len, 1); aimM.uniforms.rep.value = len / (wide() ? 1.1 : .8); aim.rotation.y = -a; aim.position.set(x + Math.sin(a) * len / 2, .006, -Math.cos(a) * len / 2); }
 
 /* ---------- game ---------- */
-const lane = P.makeWorld(); let big100 = null, world = lane; const swing = new SwingTracker(), wide = () => world.wide;
+const bowler = new Bowler(), spin0 = new THREE.Quaternion(); const lane = P.makeWorld(); let big100 = null, world = lane; const swing = new SwingTracker(), wide = () => world.wide;
 const G = { mode: 'menu', phase: 'menu', x: 0, tx: 0, hand: save.hand, help: save.help, before: 10, wait: 0, lastAngle: 0, players: [], turn: 0, tab: 'alley', paused: false };
 const nameOf = i => G.players[i]?.name || `Player ${i + 1}`;
 const me = () => G.players[G.turn], N = () => MODES[save.game].N, total = p => (N() ? soFar(p.rolls, N()) : 0) + p.bonus;
@@ -53,11 +55,11 @@ const warming = () => G.mode === 'cam' && !me().cpu && me().warm.length < 2;
 function prompt() {
   if (G.phase !== 'ready') return; const full = wide() ? 100 : 10, who = G.players.length > 1 ? `${me().name}: ` : ''; if (me().cpu) return say(`${me().name} is lining up`);
   const left = who + (G.before < full ? `${G.before} pin${G.before > 1 ? 's' : ''} left. ` : '');
-  if (G.mode === 'mouse') return say(left + 'Move to line up. Hold the button, flick up, and let go.');
+  if (G.mode === 'mouse') return say(left + 'Move to line up. Hold the button, pull back, then flick up and let go.');
   const w = warming() ? `Throw ${me().warm.length + 1} of 2: go straight so the game learns your swing. ` : '';
   say((w ? who + w : left) + (swing.state === 'swing' ? 'Swing it forward!' : swing.state === 'ready' ? 'Got the ball. Drop back and swing!' : 'Hold your hand at your chest.'));
 }
-function ready() { G.phase = 'ready'; P.removeBall(world); G.before = P.standing(world); swing.reset(); swing.bias = me().bias; swing.hookBias = me().hookBias; G.cpuT = 0; G.cpuPlan = null; dress(); board(); prompt(); }
+function ready() { G.phase = 'ready'; bowler.reset(); G.flick = null; P.removeBall(world); G.before = P.standing(world); swing.reset(); swing.bias = me().bias; swing.hookBias = me().hookBias; G.cpuT = 0; G.cpuPlan = null; dress(); board(); prompt(); }
 /* looks: chosen ball and pins, or the ones that suit the alley */
 const ballsOpen = () => Object.keys(BALLS).filter(k => open(BALLS[k]));
 const own = k => k === 'auto' || !BALLS[k] || !open(BALLS[k]) ? ALLEYS[save.alley].ball : k;
@@ -84,7 +86,8 @@ function toWide() { A.play('power', .7); wipe(save.game === 'hundred' ? '100 Pin
 function toLane(then) { wipe('', async () => { P.removeBall(big100); world = lane; S.use(save.alley); pinLook(); G.x = G.tx = 0; A.music(ALLEYS[save.alley].music); A.place(ALLEYS[save.alley].room); }).then(then); }
 function launch({ swingDeg = 0, peak = 3, hook = 0, raw = null }) {
   if (G.phase !== 'ready' || G.paused) return; const w = wide(); G.lastAngle = raw ? raw.angle : G.mode === 'mouse' ? mouseAngle(swingDeg) * (w ? 1.6 : 1) : laneAngle(swingDeg, G.help) * (w ? 2 : 1); G.x = G.tx; REC.length = 0; G.hitSeen = G.pitted = false; G.crashAt = 0;
-  P.throwBall(world, { x: G.x, angle: G.lastAngle, speed: raw ? raw.speed : ballSpeed(peak), hook: raw ? raw.hook : hook }); G.phase = 'roll'; say(''); A.land(Math.abs(world.ball.vz), G.x, w);
+  bowler.release(G.x, world.R); G.flick = null; spin0.copy(S.ball.quaternion);
+  P.throwBall(world, { x: G.x, angle: G.lastAngle, speed: raw ? raw.speed : ballSpeed(peak), hook: raw ? raw.hook : hook }); G.phase = 'roll'; say('');
   text('rA', Math.abs(swingDeg) < .5 ? 'Straight' : `${Math.abs(swingDeg).toFixed(0)}° ${swingDeg < 0 ? 'left' : 'right'}`); text('rS', `${peak.toFixed(1)} m/s`); text('rH', 'None');
 }
 /* a mouse is steadier than an arm, so a flick has to be straight: five degrees off is about seven centimetres at the pins */
@@ -92,7 +95,7 @@ const mouseAngle = d => Math.sign(d) * Math.min(1, Math.abs(d) / 35) * (G.help ?
 /* the CPU's turn: it lines up, settles, and throws */
 function cpuTurn(dt) {
   const p = me(); G.cpuT += dt; if (!G.cpuPlan) { const h = G.players.filter(q => !q.cpu), y = h.reduce((a, q) => total(q) > total(a) ? q : a, h[0]), n = y.done, up = world.pins.filter(q => !q.down && !q.gone).map(q => ({ x: q.x, z: q.z })); G.cpuPlan = plan(up, wobble(p.cpu, { form: save.form, pace: n && N() ? total(y) / n : null, frames: n, lead: N() ? total(p) - total(y) : 0 }), p.cpu, Math.random, { half: world.half, head: HZ, wide: wide() }); G.cpuFrom = G.tx; }
-  const g = G.cpuPlan, k = ease(G.cpuT, .35, 1.25); G.tx = G.cpuFrom + (g.x - G.cpuFrom) * k + .05 * Math.sin(G.cpuT * 5) * (1 - k); if (G.cpuT > 1.75) { G.tx = g.x; launch({ raw: g }); }
+  const g = G.cpuPlan, k = ease(G.cpuT, .35, 1.25); G.tx = G.cpuFrom + (g.x - G.cpuFrom) * k + .05 * Math.sin(G.cpuT * 5) * (1 - k); bowler.move(script(G.cpuT - .3)); if (G.cpuT > .3 + CPU_GO) { G.tx = g.x; launch({ raw: g }); }
 }
 function finish() {
   const p = me(), n = G.before - P.judge(world); G.warmThrow = false; G.phase = 'show'; G.wait = 1.15;
@@ -171,7 +174,8 @@ const twin = new Twin(); function onPose(lm, wl, t) {
   /* a hand still raised from pressing a button is not holding the ball yet: it has to come down once first */
   const hu = handUp(wl, lm, W); if (G.lower) { if (hu.up / hu.torso < .15) { G.lower = false; prompt(); } else { say('Lower your hand first'); return; } }
   const both = twin.push(lm, right, video.videoWidth / video.videoHeight || 16 / 9, t); if (swing.state !== 'follow' && bothUp(lm)) return swing.reset();
-  const e = swing.push({ t, x: -wl[W].x, ...hu });
+  G.fed = T; const e = swing.push({ t, x: -wl[W].x, ...hu });
+  if (G.phase === 'ready') bowler.track(fromTracker(wl, lm), right, lm[W].visibility ?? 1, t, swing.state === 'swing' || e?.type === 'release');
   if (!e) return;
   /* both arms coming up together is the pause sign, not a throw */
   if (e.type === 'release' && both) { swing.reset(); prompt(); return; }
@@ -267,7 +271,7 @@ function toMenu() { lost(''); const go = () => { G.mode = 'menu'; G.phase = 'men
 /* ---------- pause and settings ---------- */
 const debug = () => { $('read').style.display = save.debug && G.mode !== 'menu' ? 'block' : 'none'; };
 function panel() { $('hL').ariaPressed = G.hand === 'left'; $('hR').ariaPressed = G.hand === 'right'; for (const [id, v] of [['help', save.help], ['rep', save.replay], ['dbg', save.debug]]) { $(id).ariaPressed = v; text(id, v ? 'On' : 'Off'); } $('vM').value = save.music; $('vS').value = save.sfx; G.hand = save.hand; G.help = save.help; debug(); keep(); }
-function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; redraw = true; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam' || !!me()?.cpu; A.rolling(0); A.machine('stop'); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
+function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; if (G.mode === 'cam' && G.phase === 'ready') { swing.reset(); prompt(); } redraw = true; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam' || !!me()?.cpu; A.rolling(0); A.machine('stop'); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
 /* hands-free: a pointer on every menu while the webcam is in use, and both hands above the head to pause */
 const hands = createHands({ skip: ['goMouse', 'eMouse', 'save', 'bCred', 'bFull', 'pFull', 'bHow', 'howGo'], onPress: () => { G.lower = true; }, onAim: () => A.play('hover', .5), root: () => !G.hands || wiping || learn.on || asleep ? null : [...document.querySelectorAll('dialog[open]')].pop() || ['pick', 'menu'].map($).find(q => !q.hidden) || null });
 let upT = 0, upL = 0; function handsUp(lm, t) { if (t - upL > .4) upT = 0; upL = t; if (!lm || G.mode !== 'cam' || G.phase !== 'ready' || G.paused || me()?.cpu || !bothUp(lm)) { upT = 0; return; } upT ||= t; if (t - upT > 1) { upT = 0; swing.reset(); pause(); } }
@@ -314,11 +318,12 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH') { save.help = !save.help; panel(); big(`Aim Help ${save.help ? 'On' : 'Off'}`, 'sm'); }
 });
 let drag = null; const C = $('c');
-C.addEventListener('pointermove', e => { if (G.mode !== 'mouse' || G.paused) return; if (drag) drag.push([e.clientX, e.clientY, e.timeStamp]); else if (G.phase === 'ready' && !me().cpu) { const k = wide() ? 2.6 : 1; G.tx = clamp((e.clientX / innerWidth - .5) * 1.6, -.42, .42) * k; } });
-C.addEventListener('pointerdown', e => { skip(); if (G.mode === 'mouse' && G.phase === 'ready' && !me().cpu && !G.paused) drag = [[e.clientX, e.clientY, e.timeStamp]]; });
+C.addEventListener('pointermove', e => { if (G.mode !== 'mouse' || G.paused) return; if (drag) drag.push([e.clientX, e.clientY, e.timeStamp]); else if (G.phase === 'ready' && !me().cpu && !G.flick) { const k = wide() ? 2.6 : 1; G.tx = clamp((e.clientX / innerWidth - .5) * 1.6, -.42, .42) * k; } });
+C.addEventListener('pointerdown', e => { skip(); if (G.mode === 'mouse' && G.phase === 'ready' && !me().cpu && !G.paused && !G.flick) drag = [[e.clientX, e.clientY, e.timeStamp]]; });
 addEventListener('pointerup', e => {
-  if (!drag) return; const d = drag, z = [e.clientX, e.clientY, e.timeStamp]; drag = null; const a = d.find(q => z[2] - q[2] < 250) || d[0], up = a[1] - z[1];
-  if (up < 40) return; launch({ swingDeg: Math.atan2(z[0] - a[0], up) * 57.3, peak: clamp(up / Math.max(20, z[2] - a[2]) * 1.5, .9, 4) });
+  if (!drag) return; const d = drag, z = [e.clientX, e.clientY, e.timeStamp]; drag = null; const near = d.filter(q => z[2] - q[2] < 250), a = near.length ? near.reduce((m, q) => q[1] >= m[1] ? q : m) : d[0], up = a[1] - z[1];
+  if (up < 40 || G.phase !== 'ready' || G.paused) return; /* the invisible bowler finishes the swing, then the ball goes */
+  G.flick = { t: G.pull > .8 ? .2 : 0, from: bowler.want.slice(), go: { swingDeg: Math.atan2(z[0] - a[0], up) * 57.3, peak: clamp(up / Math.max(20, z[2] - a[2]) * 1.5, .9, 4) } };
 });
 
 /* ---------- loop ---------- */
@@ -331,6 +336,7 @@ function frame(now) {
 function play(dt) {
   if (G.phase === 'learn') { learn.update(dt); if (lane.ball) { acc += dt; let k = 0; while (acc > 1 / 240 && k++ < 30) { P.step(lane, 1 / 240); acc -= 1 / 240; } if (acc > .02) acc = 0; let n = 0; for (const v of lane.hits.splice(0)) if (n++ < 4) A.hit(v, 0); } return; }
   if (G.phase === 'ready' && me()?.cpu) cpuTurn(dt * fast);
+  if (G.phase === 'ready') carry(dt * fast);
   if (G.phase === 'roll' || G.phase === 'show' || G.phase === 'set') {
     G.slow = Math.max(0, (G.slow || 0) - dt); acc += (G.slow > 0 ? dt * .45 : dt) * fast; const h = wide() ? 1 / 120 : 1 / 240; let k = 0;
     while (acc > h && k++ < 60) { if (G.phase === 'set') pinsetter(h); if (G.phase === 'wait' || G.phase === 'ready' || G.phase === 'over') { acc = 0; break; } P.step(world, h); if (G.phase === 'roll') record(h); acc -= h; } if (acc > h * 4) acc = 0;
@@ -342,19 +348,31 @@ function play(dt) {
   if (G.phase === 'roll') { const early = !wide() && world.ball?.done && world.t - world.hitT > .55 && P.judge(world) === 0; if (early || P.settled(world)) finish(); }
   if (G.phase === 'replay') replay(dt * fast); if (G.phase === 'show' && (G.wait -= dt * fast) < 0) next(); G.x += (G.tx - G.x) * Math.min(1, dt * 12);
 }
+/* who holds the ball this moment, and how */
+function carry(dt) {
+  const cpu = me()?.cpu, m = G.mode === 'mouse' && !cpu, f = m && G.flick; let held, low;
+  if (cpu) { held = G.cpuT > .3; low = G.cpuT > 1.3; }
+  else if (f) { f.t += dt; held = low = true; bowler.move(flick(f.from, f.t), hand1()); }
+  else if (m) { const n = drag ? clamp((drag[drag.length - 1][1] - drag[0][1]) / (innerHeight * .2), 0, 1) : 0; /* flicking up must not take the arm back to the chest: it only follows slowly */ G.pull = drag ? Math.max(n, (G.pull || 0) - dt * .9) : 0; held = !!drag; low = G.pull > .3; bowler.move(drag ? pull(G.pull) : HAND.chest, hand1()); }
+  else { /* player gone, or a hand that has to come down first: the ball goes back to the floor */
+    if (swing.state !== 'idle' && T - G.fed > .8) { swing.reset(); prompt(); }
+    held = !G.lower && (swing.state === 'ready' || swing.state === 'swing'); low = held && swing.state === 'swing'; }
+  bowler.update(dt, { x: G.x, R: world.R, held, low }); if (f && f.t >= FLICK) launch(f.go);
+}
+const hand1 = () => G.hand === 'left' ? -1 : 1;
 function draw(dt) {
   if (!S.now) return; const b = world.ball, ph = G.phase, rolling = ph === 'roll' || ph === 'show' || ph === 'set', B = S.ball;
-  if (rolling) { B.visible = !!b && b.inWorld; if (b) { B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } } else if (ph === 'learn') { if (b) { B.visible = b.inWorld; B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } else learn.placeBall(B); } else if (ph !== 'replay') { B.visible = true; B.position.set(G.x, world.R, 0); if (ph === 'menu' || ph === 'pick') B.rotation.set(-.35, T * .5, 0); else B.rotation.set(-.35, -.3 + G.x * 3, 0); }
-  const run = (ph === 'roll' || ph === 'learn') && b && !b.done; A.rolling(run && !G.paused ? Math.hypot(b.vx, b.vz) : 0, b ? { far: clamp(b.z / HZ, 0, 1), x: b.x, gutter: !!b.gutter, big: wide() } : {});
+  if (rolling) { B.visible = !!b && b.inWorld; if (b) { const o = bowler.offset(world.t) || [0, 0, 0]; B.position.set(b.x + o[0], b.y + o[1], b.z + o[2]); B.quaternion.set(...b.q).multiply(spin0); } } else if (ph === 'learn') { if (b) { B.visible = b.inWorld; B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } else learn.placeBall(B); } else if (ph !== 'replay') { B.visible = true; const p = ph === 'ready' && bowler.pos; if (p) B.position.set(...p); else B.position.set(G.x, world.R, 0); if (ph === 'menu' || ph === 'pick') B.rotation.set(-.35, T * .5, 0); else B.rotation.set(-.35 + (p ? bowler.tilt : 0), -.3 + G.x * 3, 0); }
+  const air = ph === 'roll' && !!bowler.offset(world.t), run = (ph === 'roll' || ph === 'learn') && b && !b.done; if (ph === 'roll' && b && bowler.landed(world.t)) A.land(Math.abs(b.vz), b.x, wide()); A.rolling(run && !air && !G.paused ? Math.hypot(b.vx, b.vz) : 0, b ? { far: clamp(b.z / HZ, 0, 1), x: b.x, gutter: !!b.gutter, big: wide() } : {});
   aim.visible = ph === 'ready' || ph === 'roll' && run && b.z > HZ + 1; aimM.uniforms.off.value = T * 1.6; aimM.uniforms.a.value = ph === 'ready' ? .95 : .3; if (ph === 'ready') setAim(G.x, 0, wide() ? 13.5 : 14.5); else if (run) setAim(G.x, G.lastAngle, -HZ - .3);
-  if (run && !b.gutter && !G.paused) { fx.trail(b, BALLS[S.ballId].trail, world.R, dt); if (ph === 'roll' && !wide() && streak(me().rolls, N()) >= 2) fx.blaze(b, world.R, dt); }
+  if (run && !air && !b.gutter && !G.paused) { fx.trail(b, BALLS[S.ballId].trail, world.R, dt); if (ph === 'roll' && !wide() && streak(me().rolls, N()) >= 2) fx.blaze(b, world.R, dt); }
   const pins = ph === 'replay' ? ghostPins : world.pins; S.drawPins(pins); if (ph === 'set') S.machine(world.rakeAt.y, world.rakeAt.z, G.lift); else S.rake.visible = false;
-  const shot = ph === 'menu' || ph === 'wait' && G.mode === 'menu' ? { pins: 'rack' }[G.tab] || 'menu' : ph === 'pick' ? 'ball' : ph === 'learn' ? learn.cam ? 'learnCam' : 'learn' : ph === 'replay' ? 'replay' : fx.on && (ph === 'set' || ph === 'show') ? 'party' : !rolling ? 'aim' : !b || b.z < HZ + (wide() ? 4 : 1.25) || b.done || ph === 'show' ? 'pins' : 'follow';
-  if (shot === 'pins' && G.shot === 'follow') G.slow = wide() ? 1 : .7; G.shot = shot; S.shoot(cam, shot, { x: G.x, ballZ: b ? b.z : 0, t: G.rt || 0, side: ph === 'learn' ? (G.hand === 'left' ? -1 : 1) : (REC[0]?.[0]?.[0] ?? 0) > 0 ? -1 : 1 }, dt);
+  const shot = ph === 'menu' || ph === 'wait' && G.mode === 'menu' ? { pins: 'rack' }[G.tab] || 'menu' : ph === 'pick' ? 'ball' : ph === 'learn' ? learn.cam ? 'learnCam' : 'learn' : ph === 'replay' ? 'replay' : fx.on && (ph === 'set' || ph === 'show') ? 'party' : !rolling ? (ph === 'ready' && bowler.held ? 'hold' : 'aim') : !b || b.z < HZ + (wide() ? 4 : 1.25) || b.done || ph === 'show' ? 'pins' : 'follow';
+  if (shot === 'pins' && G.shot === 'follow') G.slow = wide() ? 1 : .7; G.shot = shot; S.shoot(cam, shot, { x: G.x, ballZ: b ? b.z : 0, t: G.rt || 0, side: ph === 'learn' ? (G.hand === 'left' ? -1 : 1) : ph === 'ready' ? bowler.side : (REC[0]?.[0]?.[0] ?? 0) > 0 ? -1 : 1 }, dt);
   S.lights(T, run ? -b.z : null, fx.on); S.shadows(B, B.visible, pins, world.half); $('tag').className = ph === 'replay' ? 'on' : ''; text('tag', 'Replay');
   const camOff = rolling || ph === 'replay' || ph === 'pick'; $('cam').classList.toggle('off', camOff); $('msg').classList.toggle('off', rolling); $('hud').classList.toggle('off', G.mode === 'menu' || ph === 'replay' || ph === 'pick' || ph === 'learn' || shot === 'party'); rack();
   if (!G.paused) fx.update(dt, T); S.tick(dt); S.render(cam); if (G.mode === 'cam' && mini && !camOff && ph !== 'wait' && ph !== 'over') mini.render($('view'), dt, swing.state);
 }
 S.use(save.alley); looks(); fx.ready(); strip(); panel(); $('menu').hidden = false; loadBar(1); $('load').classList.add('off'); requestAnimationFrame(frame);
 if (/^(localhost|127\.)/.test(location.hostname)) setInterval(() => fetch('/ping').catch(() => {}), 20000);
-if (TEST) window.T = { hands, rest, get asleep() { return asleep; }, S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };
+if (TEST) window.T = { bowler, hands, rest, get asleep() { return asleep; }, S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };
