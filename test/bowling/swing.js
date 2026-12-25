@@ -51,5 +51,17 @@ export class SwingTracker {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const hookFrom = d => Math.abs(d) < 0.08 ? 0 : clamp((d - Math.sign(d) * 0.08) / 0.22, -1, 1);
 /* swing angle in degrees to lane angle in degrees; the lane is so long that 2.5 degrees reaches the gutter */
-export const laneAngle = (swing, help) => Math.sign(swing) * Math.pow(Math.min(1, Math.abs(swing) / 35), 1.3) * (help ? 2.2 : 3.9);
-export const ballSpeed = peak => clamp(5 + (peak - 0.9) * 1.7, 5, 10.5);
+export const laneAngle = (swing, help) => Math.sign(swing) * Math.pow(Math.min(1, Math.abs(swing) / 35), 1.3) * (help ? 1.65 : 2.95);
+export const ballSpeed = peak => clamp(5 + (peak - 0.9) * 1.5, 5, 9);
+/* how much wider the camera picture is than 4:3, so one step sideways moves the ball the same on every camera */
+export const view = { k: 1 };
+/* hand height is measured from the hips. Standing close, the hips are below the picture and the tracker only guesses them:
+   then measure down from the shoulders instead, using the body length seen last (or a usual one) */
+const seen = { torso: 0 };
+export function handUp(wl, lm, W) {
+  const sy = (wl[11].y + wl[12].y) / 2, hy = (wl[23].y + wl[24].y) / 2, ok = [23, 24].every(i => (lm[i].visibility ?? 1) > .6 && lm[i].y < .98);
+  if (ok) { const t = Math.max(.25, hy - sy); seen.torso += (t - seen.torso) * (seen.torso ? .1 : 1); return { up: hy - wl[W].y, torso: t }; }
+  const t = seen.torso || .5; return { up: sy + t - wl[W].y, torso: t };
+}
+/* shoulder width against the height of the picture: over .42 there is no room left for the swing */
+export const tooClose = lm => Math.abs(lm[11].x - lm[12].x) * view.k * 4 / 3 > .42;

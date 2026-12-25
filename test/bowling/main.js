@@ -4,8 +4,9 @@ import * as A from './audio.js';
 import { createStage } from './stage.js';
 import { createFx } from './fx.js';
 import { ALLEYS, BALLS, PINS, BONUS } from './alleys.js';
+import { openWebcam, wideness } from './webcam.js';
 import { frames, gameOver, freshRack, marks, soFar, streak } from './scoring.js';
-import { SwingTracker, laneAngle, ballSpeed } from './swing.js';
+import { SwingTracker, laneAngle, ballSpeed, view, handUp, tooClose } from './swing.js';
 import { LEVELS, wobble, plan } from './cpu.js';
 import { createLearn, createMini } from './learn.js';
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search), HZ = P.HEAD_Z, TEST = qs.has('test');
@@ -78,15 +79,15 @@ function picked() { if (G.phase !== 'pick') return; A.play('confirm', .7); if (G
 let wiping = false; async function wipe(label, work) { wiping = true; G.phase = 'wait'; say(''); text2(label); $('wipe').classList.add('on'); await new Promise(r => setTimeout(r, 420)); await work(); await new Promise(r => setTimeout(r, label ? 650 : 120)); $('wipe').classList.remove('on'); wiping = false; }
 const text2 = t => { $('wipe').firstElementChild.textContent = t; };
 let bonusLoad = null; const getBonus = () => bonusLoad || (bonusLoad = S.load('bonus').then(() => { big100 ||= P.makeWorld(Math.random, true); }));
-function toWide() { A.play('power', .7); wipe(save.game === 'hundred' ? '100 Pins' : 'Bonus Round', async () => { await getBonus(); world = big100; P.removeBall(world); P.resetPins(world); S.use('bonus'); S.pinStyle(save.pins === 'auto' ? 'classic' : save.pins); G.x = G.tx = 0; S.drawPins(world.pins); fx.ready(); A.music('bonus'); }).then(() => { ready(); big(`${G.bonus.left} Ball${G.bonus.left > 1 ? 's' : ''}`, 'gold sm'); }); }
-function toLane(then) { wipe('', async () => { P.removeBall(big100); world = lane; S.use(save.alley); pinLook(); G.x = G.tx = 0; A.music(ALLEYS[save.alley].music); }).then(then); }
+function toWide() { A.play('power', .7); wipe(save.game === 'hundred' ? '100 Pins' : 'Bonus Round', async () => { await getBonus(); world = big100; P.removeBall(world); P.resetPins(world); S.use('bonus'); S.pinStyle(save.pins === 'auto' ? 'classic' : save.pins); G.x = G.tx = 0; S.drawPins(world.pins); fx.ready(); A.music('bonus'); A.place(BONUS.room); }).then(() => { ready(); big(`${G.bonus.left} Ball${G.bonus.left > 1 ? 's' : ''}`, 'gold sm'); }); }
+function toLane(then) { wipe('', async () => { P.removeBall(big100); world = lane; S.use(save.alley); pinLook(); G.x = G.tx = 0; A.music(ALLEYS[save.alley].music); A.place(ALLEYS[save.alley].room); }).then(then); }
 function launch({ swingDeg = 0, peak = 3, hook = 0, raw = null }) {
-  if (G.phase !== 'ready' || G.paused) return; const w = wide(); G.lastAngle = raw ? raw.angle : G.mode === 'mouse' ? mouseAngle(swingDeg) * (w ? 1.6 : 1) : laneAngle(swingDeg, G.help) * (w ? 2 : 1); G.x = G.tx; REC.length = 0; G.hitSeen = false;
-  P.throwBall(world, { x: G.x, angle: G.lastAngle, speed: raw ? raw.speed : ballSpeed(peak), hook: raw ? raw.hook : hook }); G.phase = 'roll'; say(''); A.play('drop', .8, w ? .7 : 1);
+  if (G.phase !== 'ready' || G.paused) return; const w = wide(); G.lastAngle = raw ? raw.angle : G.mode === 'mouse' ? mouseAngle(swingDeg) * (w ? 1.6 : 1) : laneAngle(swingDeg, G.help) * (w ? 2 : 1); G.x = G.tx; REC.length = 0; G.hitSeen = G.pitted = false; G.crashAt = 0;
+  P.throwBall(world, { x: G.x, angle: G.lastAngle, speed: raw ? raw.speed : ballSpeed(peak), hook: raw ? raw.hook : hook }); G.phase = 'roll'; say(''); A.land(Math.abs(world.ball.vz), G.x, w);
   text('rA', Math.abs(swingDeg) < .5 ? 'Straight' : `${Math.abs(swingDeg).toFixed(0)}° ${swingDeg < 0 ? 'left' : 'right'}`); text('rS', `${peak.toFixed(1)} m/s`); text('rH', 'None');
 }
 /* a mouse is steadier than an arm, so a flick has to be straight: five degrees off is about seven centimetres at the pins */
-const mouseAngle = d => Math.sign(d) * Math.min(1, Math.abs(d) / 35) * (G.help ? 2.6 : 4.2);
+const mouseAngle = d => Math.sign(d) * Math.min(1, Math.abs(d) / 35) * (G.help ? 1.95 : 3.15);
 /* the CPU's turn: it lines up, settles, and throws */
 function cpuTurn(dt) {
   const p = me(); G.cpuT += dt; if (!G.cpuPlan) { const h = G.players.filter(q => !q.cpu), y = h.reduce((a, q) => total(q) > total(a) ? q : a, h[0]), n = y.done, up = world.pins.filter(q => !q.down && !q.gone).map(q => ({ x: q.x, z: q.z })); G.cpuPlan = plan(up, wobble(p.cpu, { form: save.form, pace: n && N() ? total(y) / n : null, frames: n, lead: N() ? total(p) - total(y) : 0 }), p.cpu, Math.random, { half: world.half, head: HZ, wide: wide() }); G.cpuFrom = G.tx; }
@@ -100,17 +101,18 @@ function finish() {
   else if (n === G.before) { p.spares++; big('Spare!'); fx.spare(); A.play('crowd', .7); }
   else big(n ? String(n) : world.ball.lost ? 'Gutter' : 'Miss', n ? '' : 'sm');
 }
-/* the pinsetter, on a clock: bar down, standing pins up, sweep, pins back down */
+/* the pin machine, on a clock: bar down, table takes the standing pins, bar sweeps, table sets the pins, everything up.
+   After a full rack there is nothing to pick up, so that part is skipped */
 const ease = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-function next() { G.phase = 'set'; G.st = 0; G.did = 0; P.removeBall(world); A.play('pinsetter', .55); }
+function next() { G.phase = 'set'; G.st = 0; G.did = 0; G.lift = wide() ? 2.9 : .8; P.removeBall(world); }
 function pinsetter(dt) {
-  const t = G.st += dt, keepUp = G.next === 'sweep', w = wide(), z0 = w ? HZ + 2.05 : P.RAKE_Z, far = HZ - 1.25;
-  if (G.did < 1 && t > .3) { G.did = 1; if (keepUp) P.pickUp(world); }
-  if (G.did < 2 && t > 1.55) { G.did = 2; P.clearDeck(world); if (!keepUp) P.newRack(world); }
-  P.rake(world, 1 - .875 * (ease(t, 0, .3) - ease(t, 2.05, 2.4)), z0 + (far - z0) * (ease(t, w ? .45 : .8, 1.5) - ease(t, 1.6, 2.05))); if (w) P.intoPit(world);
-  if (G.did && G.did < 3) for (const p of world.pins) if (p.held) p.y = .8 * (keepUp ? ease(t, .3, w ? .5 : .8) - ease(t, 2, 2.6) : 1 - ease(t, 2, 2.6));
-  if (G.did < 3 && t > 2.62) { G.did = 3; P.putDown(world); A.play('drop', .3, 1.5); }
-  if (t > 2.8 && !fx.on) after();
+  const t = G.st += dt, keepUp = G.next === 'sweep', w = wide(), z0 = w ? HZ + 2.05 : P.RAKE_Z, far = HZ - 1.25, /* on the wide lane everything hangs from the ceiling, so it travels further */ UP = w ? 2.9 : .8, TOP = w ? 3.3 : 1, dn = w ? 1.05 : .75, g = dn + .05, a = keepUp ? (w ? 1.75 : 1.35) : (w ? .7 : .5), b = a + (w ? 1.1 : .75), c = b + .5, d = c + (w ? 1.05 : .75), end = d + (w ? 1.1 : .7), step = (n, at, f) => { if (G.did === n && t > at) { G.did++; f(); } };
+  step(0, 0, () => A.machine('down')); step(1, keepUp ? g : .4, () => { if (keepUp) { P.pickUp(world); A.machine('grab'); } });
+  step(2, a + .08, () => A.machine('sweep')); step(3, b + .05, () => { P.clearDeck(world); if (!keepUp) P.newRack(world); });
+  step(4, d, () => { P.putDown(world); A.machine('set'); }); step(5, d + .3, () => A.machine('up'));
+  P.rake(world, TOP - (TOP - .125) * (ease(t, 0, w ? .65 : .35) - ease(t, d + .3, end - .05)), z0 + (far - z0) * (ease(t, a, b) - ease(t, b + .05, c))); if (t > a && t < b + .05) P.drag(world, world.rakeAt.z); if (w || t > a) P.intoPit(world);
+  G.lift = UP * (1 - (keepUp ? ease(t, .3, dn) - ease(t, dn + .1, w ? 2.1 : a) : 0) - ease(t, c, d - .05) + ease(t, d + .08, w ? end : d + .5)); for (const p of world.pins) if (p.held) p.y = G.lift;
+  if (t > end && !fx.on) after();
 }
 /* whose turn, bonus rounds, and the end */
 function after() {
@@ -153,19 +155,18 @@ function onPose(lm, wl, t) {
   const right = G.hand === 'right', W = right ? 16 : 15;
   if (!lm || G.mode !== 'cam') return;
   const vis = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > -.02 && lm[i].x < 1.02 && lm[i].y < 1.02;
-  const body = vis(11) && vis(12), hips = vis(23) && vis(24);
+  const body = vis(11) && vis(12);
   track.ok = !!body; tape(lm, wl, t);
   if (G.paused || G.phase === 'pick') return lost(''); if (me()?.cpu) { lost(''); return camSay(`${me().name} is bowling`); }
   if (!body) { camSay('Get both shoulders in view'); lost('body'); prompt(); return; }
   const cx = (lm[11].x + lm[12].x) / 2;
-  if (G.phase === 'ready' && swing.state !== 'swing') G.tx = clamp((.5 - cx) * 2.1, -.42, .42) * (wide() ? 2.6 : 1);
+  if (G.phase === 'ready' && swing.state !== 'swing') G.tx = clamp((.5 - cx) * 2.1 * view.k, -.42, .42) * (wide() ? 2.6 : 1);
   /* mid-swing the hand blurs or dips out of the picture: keep following the tracker's estimate */
   const busy = swing.state !== 'idle', handOk = (lm[W].visibility ?? 1) > (busy ? .05 : .3) && lm[W].y < (busy ? 1.6 : 1.05);
-  camSay(handOk ? (hips ? 'Tracking you' : 'Tracking you. Step back for a better swing') : `Can't see your ${G.hand} hand`);
+  camSay(handOk ? (tooClose(lm) ? 'Tracking you. Step back a little' : 'Tracking you') : `Can't see your ${G.hand} hand`);
   lost(handOk || busy ? '' : 'hand'); if (!handOk) return;
-  const hy = (wl[23].y + wl[24].y) / 2, sy = (wl[11].y + wl[12].y) / 2, torso = Math.max(.25, hy - sy);
   if (G.phase !== 'ready' && swing.state !== 'follow') return;
-  const e = swing.push({ t, x: -wl[W].x, up: hy - wl[W].y, torso });
+  const e = swing.push({ t, x: -wl[W].x, ...handUp(wl, lm, W) });
   if (!e) return;
   tapeEvent(t, e);
   if (e.type === 'release') {
@@ -211,8 +212,8 @@ function pump(now, meta) {
 async function camera(tell) {
   if (landmarker) return true; tell('Starting Camera…');
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, facingMode: 'user' } });
-    video.srcObject = st; await video.play(); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
+    const st = await openWebcam();
+    video.srcObject = st; await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
     tell('Loading Tracker…'); mini ||= await createMini(R);
     const { FilesetResolver, PoseLandmarker } = await import('./lib/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks('./lib/wasm');
@@ -232,11 +233,11 @@ const learn = createLearn({ scene, S, P, A, world: lane, hand: () => G.hand });
 async function openLearn(then) { if (wiping || learn.on) return; let back = then; wipe('', async () => { await learn.load(); $('menu').hidden = true; P.removeBall(lane); P.resetPins(lane); G.mode = 'learn'; fx.ready(); A.music(ALLEYS[save.alley].music); }).then(() => { G.phase = 'learn'; learn.start(r => { learn.stop(); if (r.learned) G.taught = r.learned; if (!r.quit) { save.learned = true; keep(); } if (r.cam && !r.quit) return begin('cam', true); if (back && !r.quit) return startCam(); toMenu(); }); if (landmarker) learn.camOn(); }); }
 $('lCam').onclick = async () => { const b = $('lCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Turn On Webcam'; if (!learn.on) return; if (ok) learn.camOn(); else oops(() => $('lCam').click()); };
 $('lQuit').onclick = () => learn.close(); $('bHow').onclick = () => openLearn();
-function begin(mode) { if (wiping) return; A.play('confirm', .7); G.mode = mode; G.phase = 'wait'; G.players = []; $('menu').hidden = true; $('cam').style.display = mode === 'cam' ? 'block' : 'none'; debug(); A.music(ALLEYS[save.alley].music); A.ambience(ALLEYS[save.alley].room); if (save.game === 'arcade') getBonus(); pinLook(); newGame(true); }
+function begin(mode) { if (wiping) return; A.play('confirm', .7); G.mode = mode; G.phase = 'wait'; G.players = []; $('menu').hidden = true; $('cam').style.display = mode === 'cam' ? 'block' : 'none'; debug(); A.music(ALLEYS[save.alley].music); A.place(ALLEYS[save.alley].room); if (save.game === 'arcade') getBonus(); pinLook(); newGame(true); }
 
 /* ---------- menu ---------- */
 let want = save.alley, busy = false;
-async function pickAlley(id) { save.alley = want = id; keep(); strip(); if (busy) return; busy = true; while (S.now?.id !== want) { const k = want; { const q = [0, 0], f = i => v => { q[i] = v; cardBar(k, q[0] * .85 + q[1] * .15); }; cardBar(k, .03); await Promise.all([S.load(k, f(0)), fx.cast(k, f(1))]); cardBar(k, 1); } if (k !== want) continue; for (const q of [...S.cache.keys()]) if (q !== k && q !== 'bonus' && q !== S.now?.id) S.free(q); const old = S.now?.id; S.use(k); if (old && old !== 'bonus') S.free(old); looks(); fx.ready(); if (G.mode === 'menu') A.ambience(ALLEYS[k].room); } busy = false; }
+async function pickAlley(id) { save.alley = want = id; keep(); strip(); if (busy) return; busy = true; while (S.now?.id !== want) { const k = want; { const q = [0, 0], f = i => v => { q[i] = v; cardBar(k, q[0] * .85 + q[1] * .15); }; cardBar(k, .03); await Promise.all([S.load(k, f(0)), fx.cast(k, f(1))]); cardBar(k, 1); } if (k !== want) continue; for (const q of [...S.cache.keys()]) if (q !== k && q !== 'bonus' && q !== S.now?.id) S.free(q); const old = S.now?.id; S.use(k); if (old && old !== 'bonus') S.free(old); looks(); fx.ready(); if (G.mode === 'menu') A.place(ALLEYS[k].room); } busy = false; }
 /* the chosen alley's card fills up while that alley loads */
 let ld = ['', 1]; function cardBar(k, v) { ld = [k, v]; for (const c of document.querySelectorAll('#strip .ld')) if (c.dataset.k !== k || v >= 1) c.classList.remove('ld'); const c = v < 1 && G.tab === 'alley' && document.querySelector(`#strip [data-k="${k}"]`); if (c) { c.classList.add('ld'); c.style.setProperty('--p', v); } }
 function looks() { pinLook(); dress(); }
@@ -258,12 +259,12 @@ function toMenu() { lost(''); const go = () => { G.mode = 'menu'; G.phase = 'men
 /* ---------- pause and settings ---------- */
 const debug = () => { $('read').style.display = save.debug && G.mode !== 'menu' ? 'block' : 'none'; };
 function panel() { $('hL').ariaPressed = G.hand === 'left'; $('hR').ariaPressed = G.hand === 'right'; for (const [id, v] of [['help', save.help], ['rep', save.replay], ['dbg', save.debug]]) { $(id).ariaPressed = v; text(id, v ? 'On' : 'Off'); } $('vM').value = save.music; $('vS').value = save.sfx; G.hand = save.hand; G.help = save.help; debug(); keep(); }
-function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam' || !!me()?.cpu; A.rolling(0); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
+function pause() { if ($('pause').open || $('over').open || wiping) return; const inG = G.mode !== 'menu'; G.paused = inG; text('pT', inG ? 'Paused' : 'Settings'); text('pGo', inG ? 'Resume' : 'Done'); document.querySelectorAll('.ing').forEach(b => { b.hidden = !inG; }); document.querySelector('.cam.set').hidden = G.mode !== 'cam' || !!me()?.cpu; A.rolling(0); A.machine('stop'); A.duckMusic(inG ? .4 : 1); panel(); $('pause').showModal(); }
 function resume() { $('pause').close(); }
 $('pause').onclose = () => { G.paused = false; A.duckMusic(1); };
 $('hL').onclick = () => { save.hand = G.hand = 'left'; panel(); }; $('hR').onclick = () => { save.hand = G.hand = 'right'; panel(); };
 $('help').onclick = () => { save.help = !save.help; panel(); }; $('rep').onclick = () => { save.replay = !save.replay; panel(); }; $('dbg').onclick = () => { save.debug = !save.debug; panel(); };
-$('vM').oninput = e => { save.music = A.vol.music = +e.target.value; A.setVol(); keep(); }; $('vS').oninput = e => { save.sfx = A.vol.sfx = +e.target.value; A.setVol(); keep(); }; $('vS').onchange = () => A.play('pin2', .8);
+$('vM').oninput = e => { save.music = A.vol.music = +e.target.value; A.setVol(); keep(); }; $('vS').oninput = e => { save.sfx = A.vol.sfx = +e.target.value; A.setVol(); keep(); }; $('vS').onchange = () => A.play('knock5', .8);
 function relearn() { if (G.mode !== 'cam') return; const p = me(); p.warm = []; p.bias = p.hookBias = 0; if (G.phase === 'ready') ready(); big('Learning', 'sm'); }
 $('again').onclick = () => { resume(); relearn(); };
 $('pGo').onclick = resume; $('pRe').onclick = () => { resume(); newGame(); }; $('pQuit').onclick = toMenu; $('bSet').onclick = pause; $('oGo').onclick = () => newGame(true); $('pkGo').onclick = picked; $('pkQ').onclick = toMenu;
@@ -309,19 +310,21 @@ function play(dt) {
   if (G.phase === 'roll' || G.phase === 'show' || G.phase === 'set') {
     G.slow = Math.max(0, (G.slow || 0) - dt); acc += (G.slow > 0 ? dt * .45 : dt) * fast; const h = wide() ? 1 / 120 : 1 / 240; let k = 0;
     while (acc > h && k++ < 60) { if (G.phase === 'set') pinsetter(h); if (G.phase === 'wait' || G.phase === 'ready' || G.phase === 'over') { acc = 0; break; } P.step(world, h); if (G.phase === 'roll') record(h); acc -= h; } if (acc > h * 4) acc = 0;
-    let n = 0; const bx = world.ball?.x || 0; for (const v of world.hits.splice(0)) if (G.phase !== 'set' && n++ < 4) A.hit(v, bx / 2);
-    const b = world.ball; if (G.phase === 'roll' && !G.hitSeen && b && world.hitT && b.z < HZ + (wide() ? 2.2 : .5) && !b.lost && !b.gutter) { G.hitSeen = true; fx.impact(b.x, b.z - world.R, Math.abs(b.vz)); S.shake(wide() ? .03 : .012); }
+    let n = 0; const bx = world.ball?.x || 0; for (const v of world.hits.splice(0)) if (G.phase !== 'set' && n++ < 4) A.hit(v, bx / 2); for (const x of world.falls.splice(0)) if (G.phase !== 'set') A.tumble(x * .6);
+    const b = world.ball; if (G.phase === 'roll' && !G.hitSeen && b && world.hitT && b.z < HZ + (wide() ? 2.2 : .5) && !b.lost && !b.gutter) { G.hitSeen = true; G.crashAt = world.t + .09; fx.impact(b.x, b.z - world.R, Math.abs(b.vz)); S.shake(wide() ? .03 : .012); }
   }
+  if (G.crashAt && world.t > G.crashAt) { G.crashAt = 0; A.crash(world.pins.filter(p => p.inWorld && Math.hypot(...p.v) > .5).length * (wide() ? .3 : 1), Math.abs(world.ball?.vz || 6), world.ball?.x || 0); }
+  if (G.phase === 'roll' && world.ball?.done && !G.pitted) { G.pitted = true; A.pit(world.ball.gutter ? .45 : .8); }
   if (G.phase === 'roll') { const early = !wide() && world.ball?.done && world.t - world.hitT > .55 && P.judge(world) === 0; if (early || P.settled(world)) finish(); }
   if (G.phase === 'replay') replay(dt * fast); if (G.phase === 'show' && (G.wait -= dt * fast) < 0) next(); G.x += (G.tx - G.x) * Math.min(1, dt * 12);
 }
 function draw(dt) {
   if (!S.now) return; const b = world.ball, ph = G.phase, rolling = ph === 'roll' || ph === 'show' || ph === 'set', B = S.ball;
   if (rolling) { B.visible = !!b && b.inWorld; if (b) { B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } } else if (ph === 'learn') { if (b) { B.visible = b.inWorld; B.position.set(b.x, b.y, b.z); B.quaternion.set(...b.q); } else learn.placeBall(B); } else if (ph !== 'replay') { B.visible = true; B.position.set(G.x, world.R, 0); if (ph === 'menu' || ph === 'pick') B.rotation.set(-.35, T * .5, 0); else B.rotation.set(-.35, -.3 + G.x * 3, 0); }
-  const run = (ph === 'roll' || ph === 'learn') && b && !b.done; A.rolling(run && !G.paused && !b.gutter ? Math.hypot(b.vx, b.vz) : 0);
-  aim.visible = ph === 'ready' || ph === 'roll' && run && b.z > HZ + 1; aimM.uniforms.off.value = T * 1.6; aimM.uniforms.a.value = ph === 'ready' ? .95 : .3; if (ph === 'ready') setAim(G.x, 0, wide() ? 9.5 : 10.5); else if (run) setAim(G.x, G.lastAngle, -HZ - .3);
+  const run = (ph === 'roll' || ph === 'learn') && b && !b.done; A.rolling(run && !G.paused ? Math.hypot(b.vx, b.vz) : 0, b ? { far: clamp(b.z / HZ, 0, 1), x: b.x, gutter: !!b.gutter, big: wide() } : {});
+  aim.visible = ph === 'ready' || ph === 'roll' && run && b.z > HZ + 1; aimM.uniforms.off.value = T * 1.6; aimM.uniforms.a.value = ph === 'ready' ? .95 : .3; if (ph === 'ready') setAim(G.x, 0, wide() ? 13.5 : 14.5); else if (run) setAim(G.x, G.lastAngle, -HZ - .3);
   if (run && !b.gutter && !G.paused) { fx.trail(b, BALLS[S.ballId].trail, world.R, dt); if (ph === 'roll' && !wide() && streak(me().rolls, N()) >= 2) fx.blaze(b, world.R, dt); }
-  const pins = ph === 'replay' ? ghostPins : world.pins; S.drawPins(pins); S.rake.visible = ph === 'set' && world.rakeAt.y < .55; S.rake.position.set(0, world.rakeAt.y, world.rakeAt.z);
+  const pins = ph === 'replay' ? ghostPins : world.pins; S.drawPins(pins); if (ph === 'set') S.machine(world.rakeAt.y, world.rakeAt.z, G.lift); else S.rake.visible = false;
   const shot = ph === 'menu' || ph === 'wait' && G.mode === 'menu' ? { pins: 'rack' }[G.tab] || 'menu' : ph === 'pick' ? 'ball' : ph === 'learn' ? learn.cam ? 'learnCam' : 'learn' : ph === 'replay' ? 'replay' : fx.on && (ph === 'set' || ph === 'show') ? 'party' : !rolling ? 'aim' : !b || b.z < HZ + (wide() ? 4 : 1.25) || b.done || ph === 'show' ? 'pins' : 'follow';
   if (shot === 'pins' && G.shot === 'follow') G.slow = wide() ? 1 : .7; G.shot = shot; S.shoot(cam, shot, { x: G.x, ballZ: b ? b.z : 0, t: G.rt || 0, side: ph === 'learn' ? (G.hand === 'left' ? -1 : 1) : (REC[0]?.[0]?.[0] ?? 0) > 0 ? -1 : 1 }, dt);
   S.lights(T, run ? -b.z : null, fx.on); S.shadows(B, B.visible, pins, world.half); $('tag').className = ph === 'replay' ? 'on' : ''; text('tag', 'Replay');

@@ -7,7 +7,6 @@ Colours, sizes, detail and shapes were changed from the originals, and light was
 - Large Bone by Quaternius, CC0 (Poly Pizza)
 - Grey Alien idle by ShaxerTakkuY (reduced, new dance), CC BY 4.0: https://sketchfab.com/3d-models/4983ac47fa674c1e8e9230c8afa4546e
 - Candelabra by AndreiVNK, CC BY 4.0: https://sketchfab.com/3d-models/f00558f1fba44a9698a2df0d9feb0d59
-- Stylized Pirate Cannon by Gustavo Ribeiro, CC BY 4.0: https://sketchfab.com/3d-models/90e0e8cb529e40f68ab0659815cdf862
 - Juvenile Teratophoneus curriei by rankinstudio, CC BY 4.0: https://sketchfab.com/3d-models/2d7c4e880c2e45289ebbade3ec479979
 - Cute ghost by P3D, CC BY 4.0: https://sketchfab.com/3d-models/2c8c03bb0e5049529e653f9011a8fc90
 - Gothic Structures - Round Version by Samuel F. Angrick-Johanns (Oneironauticus), CC BY 4.0: https://sketchfab.com/3d-models/88cdaa95723449d4ab8ee64632a2c91a
@@ -30,7 +29,6 @@ Colours, sizes, detail and shapes were changed from the originals, and light was
 - Triceratops dinosaur by wojciechmiedziocha, CC BY 4.0: https://sketchfab.com/3d-models/87527079bad44917ab1b98a456b46c7e
 - cartoon UFO by Cozmoth, CC BY 4.0: https://sketchfab.com/3d-models/875d706739ea46b091c65f8365d64f07
 - Diner Booth Seat by MickChambers, CC BY 4.0: https://sketchfab.com/3d-models/5c66f61e9e5d45f6b0fc2a71b5c9dbcf
-- Arcade Cabinet, Air Hockey Arcade and Basketball Arcade by LadyLionStudios, CC BY 4.0: https://sketchfab.com/3d-models/5685d09900dc4393b245f6e924457fc7
 - Trophy Cup 001 by ngohongminh1985, CC BY 4.0: https://sketchfab.com/3d-models/6837514b47324792bcfd9b970f8a7853
 - Flamingo by fudailshajahan, CC BY 4.0: https://sketchfab.com/3d-models/696ac60d4a2a4efcba04e9ce7a5cf6cd
 - Bar Ceiling Light by mark-peters, CC BY 4.0: https://sketchfab.com/3d-models/2ba27702aabe4d37822956a2b7bf43d8
@@ -56,7 +54,7 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 - three.js, MIT
 - MediaPipe body tracking, Apache 2.0
 - Bullet physics through ammo.js, zlib licence
-- Lanes, walls and signs built in Blender for this game
+- Lanes, walls, signs and the pin machine built in Blender for this game
 
 
 ## Room pieces in the alleys
@@ -75,7 +73,6 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 - Standing Lamp by berylvanness, CC BY 4.0: https://sketchfab.com/3d-models/1adfc9dce86b4ea9aaf138b1e0e6f343
 - Pool Table Light - 2048px² by Mark Peters, CC BY 4.0: https://sketchfab.com/3d-models/d7537bc94e464de1949614f97d064964
 - Meiji Retro Stained Glass Pendant Lamp by Reddit Rabbit, CC BY 4.0: https://sketchfab.com/3d-models/ccd8c4fce32d4d548f43eb893eddc2c7
-- Old Fashioned Clock - 4096px² by Mark Peters, CC BY 4.0: https://sketchfab.com/3d-models/322775e936184a75a2cd7d3ef0a84184
 - Bowling Balls by Yanez Designs, CC BY 4.0: https://sketchfab.com/3d-models/a804776436c24d80823429bc5602d201
 - Wooden Back Bar Cabinet - 4096px² by Mark Peters, CC BY 4.0: https://sketchfab.com/3d-models/a1961b9e5a7043fb9a70b855e947e27f
 - VINTAGE RETRO RADIO by Pavlo_Holubov, CC BY 4.0: https://sketchfab.com/3d-models/26fb0de1015d4570bac28cd8b1fb0a62
@@ -89,7 +86,6 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 - Vintage Bicycle by VladNeko, CC BY 4.0: https://sketchfab.com/3d-models/1795f6e907634afda88fdaf45f67b279
 - Bar Ceiling Light - 2048px² by Mark Peters, CC BY 4.0: https://sketchfab.com/3d-models/2ba27702aabe4d37822956a2b7bf43d8
 - Chesterfield Sofa (GameReady PBR) - 4096px² by Mark Peters, CC BY 4.0: https://sketchfab.com/3d-models/cfeec5fb0a694919aa3f40b64373bc6b
-- Barrels Stack by TDR, CC BY 4.0: https://sketchfab.com/3d-models/a6526e221ff7404ead08c12e87a47c11
 - Luxurious royal green sofa, two-seater by klava88, CC BY 4.0: https://sketchfab.com/3d-models/583be14ccd6942b98ddc38b766bbc6c7
 - Grand Piano by Rocco Sengers, CC BY 4.0: https://sketchfab.com/3d-models/eb8242e116134db3891602434d6b55a9
 - Art Deco Bar by Rixx, CC BY 4.0: https://sketchfab.com/3d-models/385733562f074903ba593ff29359fd4d
@@ -105,21 +101,16 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 - CC0 - Pool Ladder 3 by plaggy, CC BY 4.0: https://sketchfab.com/3d-models/43cbe4e6e68140e1ad202cf8a3e53650
 - Amalfi_chaise_lounge by Alex_V_13, CC BY 4.0: https://sketchfab.com/3d-models/db0a3eccda4a4270a9349506eeb67255
 - Palm Trees by ElectroNick, CC BY 4.0: https://sketchfab.com/3d-models/20f8a8d5054b4191afb7cf3270dbd586
-- pinball machine by higan69, CC BY 4.0: https://sketchfab.com/3d-models/4e14ebb2feb04cce8f47742cb77c14cd
-- Pinball Machine by dgeraci, CC BY 4.0: https://sketchfab.com/3d-models/77a31717604545b2b410011c14fd74f2
 - Claw Machine by Shorty_Digitan, CC BY 4.0: https://sketchfab.com/3d-models/be864ad5a9e04b1f8bc31cad1f973193
-- Astro Gents Arcade Cabinet by dayruke, CC BY 4.0: https://sketchfab.com/3d-models/df33ff6aa315456f83b3f0fa12a3591c
 - "BAR" sign board by alina_dreiman, CC BY 4.0: https://sketchfab.com/3d-models/9c350441b24a44deb924487a92b52b33
 - Astro Gents Neon Light by dayruke, CC BY 4.0: https://sketchfab.com/3d-models/810cf16f1dd04fe88b936a493d744880
 - Free Realistic Disco Ball by Szatmari Zoltan, CC BY 4.0: https://sketchfab.com/3d-models/f59e18c05c99406086dc1bffff07bafc
 - Totem Tiki 4 by Dav1d-, CC BY 4.0: https://sketchfab.com/3d-models/a6131829d7834be7a8522ffe099343b7
 - Tiki by ocazenave, CC BY 4.0: https://sketchfab.com/3d-models/61741e9d1b664d69867905e231a183c5
 - Tiki Bar and Pineapple Drinks by KristaPolito, CC BY 4.0: https://sketchfab.com/3d-models/e92b5682574a43aab2ef40e0087f5847
-- Canoe Outrigged by dwiseftiaji, CC BY 4.0: https://sketchfab.com/3d-models/1f9c4d08a8a34107a0593976429b2c77
 - Puffer Fish by vildurr, CC BY 4.0: https://sketchfab.com/3d-models/f935708ddc81406084c6ace1fdb5470f
 - Vine lampshade Arabo by graphic.el, CC BY 4.0: https://sketchfab.com/3d-models/41aee3ae45b34b1ca256e8eb9228d69b
 - Woven Bamboo Sphere Pendant Light by Alive Lighting, CC BY 4.0: https://sketchfab.com/3d-models/fbe65646f78d449ca5d30314b396f535
-- Fishing-net by noahlunaa, CC BY 4.0: https://sketchfab.com/3d-models/9b9fdc004e3d4479b1b420ea1e1ba786
 - ( FREE ) Volcano Low poly by SDC PERFORMANCE™️, CC BY 4.0: https://sketchfab.com/3d-models/516e0bd4e78d4f5caed3f00f056e2e3a
 - Monstera Deliciosa Potted Mid-Century plant by Giora, CC BY 4.0: https://sketchfab.com/3d-models/1ab9bf841df04c07b1819be596327629
 - Coffin by BloodTea, CC BY 4.0: https://sketchfab.com/3d-models/40f961bc1b6b423fadb406e3eff9f006
@@ -131,7 +122,6 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 - Skeleton animated by danielmclogan, CC BY 4.0: https://sketchfab.com/3d-models/9210377c7a514cf6b48a31b9d3991ff3
 - Ship's wheel by galaxxxy, CC BY 4.0: https://sketchfab.com/3d-models/7db785e378c848ba9c14f90f60d0c356
 - Anchor by Calipo, CC BY 4.0: https://sketchfab.com/3d-models/69552aac91e94f99a8b1a44d2d80cebc
-- Pirate Ship Lantern by Stuffin3D.com, CC0: https://sketchfab.com/3d-models/8f9b3f3f495b482c9954c145c2e32e0e
 - Mermaid 3DScan by Sakchai.Sompila, CC BY 4.0: https://sketchfab.com/3d-models/a71c8628d49f49ffa36d8d0bc44f6d89
 - Pirate Flag animated by SusanKing, CC BY 4.0: https://sketchfab.com/3d-models/e6b2c8a5be864ad6afba3bdfdde1aff2
 - Polar Bear by kenchoo, CC BY 4.0: https://sketchfab.com/3d-models/deeb7f4add9f4c36abaacdb73ce3e553
@@ -157,6 +147,17 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 - Spotlight by R3indeer, CC BY 4.0: https://sketchfab.com/3d-models/bf2894cc5af04be6a57cc2ff66e0bbee
 - Ornate Column by Stuffin3D.com, CC0: https://sketchfab.com/3d-models/620831343a514e79976dce476a22fedc
 - Curtain by lugsserg, CC BY 4.0: https://sketchfab.com/3d-models/024b7af4893a438abeafa86bf13d09ab
+- Antique Wall Clock by 3DGunsmith, CC BY 4.0: https://sketchfab.com/3d-models/174a3fc826414bfc9693d9b00f43fe57
+- Arcade Machine Low_poly by Riyan.Afridi, CC BY 4.0: https://sketchfab.com/3d-models/b0131e1a3c7743d3bd5f39a030430760
+- Arcade Cabinet by joshtmc, CC BY 4.0: https://sketchfab.com/3d-models/b0cf90709d634eee9b104bd6cb13cb1d
+- Arcade cabinet by blagodaryov.art, CC BY 4.0: https://sketchfab.com/3d-models/f73986356b6e4d72b7a889279837aec2
+- Arcade Machine by IdkCallMeJunia, CC BY 4.0: https://sketchfab.com/3d-models/5b950cc99f7a447585fd8a4331ff4e36
+- Arcade Machine by hana.solo, CC BY 4.0: https://sketchfab.com/3d-models/f3c00fec864745a09b3422bae71138c2
+- Arcade Game Machine 001 by sanchibbo, CC BY 4.0: https://sketchfab.com/3d-models/94124b539e714bd29d7889c3cb4c5325
+- Hockey Star by AhmadGujjar, CC BY 4.0: https://sketchfab.com/3d-models/aa86959c1ef14f99830f271902715d89
+- Pinball Modern by CMBC, CC BY 4.0: https://sketchfab.com/3d-models/06fd9cd5db5048bcaf2007adf792de5a
+- 1950 Pinball by CMBC, CC BY 4.0: https://sketchfab.com/3d-models/6d19a38569d842f6b6591c6126d41a54
+- Ship cannon by James Ray Cock and Yann Kervran, barrels, wine barrel and wooden lantern from Poly Haven, CC0
 - Window views, forest mural, wall and ceiling textures, and some furniture from Poly Haven, CC0
 - Poster and neon lettering: Lobster, Bungee, Righteous, Limelight, Pacifico, Rye, Creepster and Monoton, SIL Open Font License
 - Diner Booth by West McCann, CC BY 4.0: https://sketchfab.com/3d-models/00110b996d944a658db8f24c6ccf36ec

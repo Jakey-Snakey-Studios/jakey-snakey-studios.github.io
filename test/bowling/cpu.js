@@ -18,9 +18,9 @@ export function wobble(level, { form = null, pace = null, frames = 0, lead = 0 }
 }
 const gauss = r => Math.sqrt(-2 * Math.log(1 - r() * .9999)) * Math.cos(6.2832 * r()), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* where to stand and how to throw at the pins still up. pins: [{x, z}], w: metres of wobble */
-export function plan(pins, w, level, rnd = Math.random, { half = .5334, head = -12, wide = false } = {}) {
+export function plan(pins, w, level, rnd = Math.random, { half = .5334, head = -16, wide = false } = {}) {
   const L = LEVELS[level], slip = rnd() < L.slip, miss = gauss(rnd) * w * (slip ? 2.6 : 1), speed = 8 + gauss(rnd) * .35;
-  if (wide) return { x: clamp(gauss(rnd) * .25, -.8, .8), angle: gauss(rnd) * w * 9, hook: 0, speed: 8.5 + rnd(), slip };
+  if (wide) return { x: clamp(gauss(rnd) * .25, -.8, .8), angle: gauss(rnd) * w * 6.5, hook: 0, speed: 8.5 + rnd(), slip };
   if (pins.length === 10) {
     if (level === 'pro') return { x: clamp(.3 + miss, -.42, .42), angle: 0, hook: -.62 + gauss(rnd) * w * .5, speed, slip };
     return { x: clamp(.065 + miss, -.42, .42), angle: 0, hook: 0, speed, slip };

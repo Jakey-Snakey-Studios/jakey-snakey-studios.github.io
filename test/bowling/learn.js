@@ -2,13 +2,13 @@
    and each step ticks itself off when the player does it. The camera picture is never shown. */
 import * as THREE from 'three';
 import { makeFigure, fromTracker, demo, TIMES } from './coach.js';
-import { SwingTracker, laneAngle, ballSpeed } from './swing.js';
+import { SwingTracker, laneAngle, ballSpeed, view, handUp, tooClose } from './swing.js';
 const $ = id => document.getElementById(id), LET_GO = 2.47, LOOP = 7.4;
 export function createLearn({ scene, S, P, A, world, hand, big }) {
   let coach, you, ball2, rings = [], on = false, L = null; const swing = new SwingTracker(), side = () => hand() === 'right' ? 1 : -1;
   const across = () => hand() === 'right' ? 'left' : 'right', away = () => hand() === 'right' ? 'right' : 'left';
   const STEPS = [
-    { k: 'stand', t: 'Stand Back', d: () => 'Stand about 2 metres from the camera. It needs to see your shoulders, hips and bowling hand.', todo: 'Stand still until the ring turns green' },
+    { k: 'stand', t: 'Stand Back', d: () => 'Stand where the camera sees you from the waist up, about 1.2 metres away. Your legs can be out of view.', todo: 'Stand still until the ring turns green' },
     { k: 'line', t: 'Line Up', d: () => 'Step left or right to choose where the ball starts.', todo: 'Step to the left, then to the right' },
     { k: 'hold', t: 'Pick Up the Ball', d: () => 'Hold your bowling hand at your chest for a moment. The ball jumps into it.', todo: 'Hold your hand at your chest' },
     { k: 'swing', t: 'Swing', d: () => 'Drop your hand down and back, then swing it up in front of you. The game lets go of the ball for you.', todo: 'Throw two straight balls. The game learns your arm from these' },
@@ -30,16 +30,16 @@ export function createLearn({ scene, S, P, A, world, hand, big }) {
   function start(cb) { ended = cb; on = true; L = { step: 0, t: 0, done: [], cam: false, raws: [], x: 0, tx: 0 }; coach.reset(); you.reset(); $('learn').hidden = false; go(0); }
   function stop() { on = false; $('learn').hidden = true; hide(); P.removeBall(world); P.resetPins(world); }
   function camOn() { L.cam = true; L.t = 0; P.removeBall(world); P.resetPins(world); show(); }
-  function throwBall(o) { P.resetPins(world); P.throwBall(world, o); A.play('drop', .8); }
+  function throwBall(o) { P.resetPins(world); P.throwBall(world, o); A.land(o.speed, o.x); }
 
   /* ---- the player, from the webcam ---- */
   let handOk = false, seen = 0;
-  function lookAt(lm) { const v = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > -.02 && lm[i].x < 1.02 && lm[i].y < 1.02, W = side() > 0 ? 16 : 15; if (!v(11) || !v(12)) return 'I need to see both shoulders'; const cx = (lm[11].x + lm[12].x) / 2; if (cx < .22) return 'Step to your left'; if (cx > .78) return 'Step to your right'; if (!v(23) || !v(24)) return 'Step back until I can see your hips'; if ((lm[23].y + lm[24].y - lm[11].y - lm[12].y) / 2 < .13) return 'Come a little closer'; handOk = v(W); return handOk ? '' : `I can't see your ${hand()} hand`; }
+  function lookAt(lm) { const v = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > -.02 && lm[i].x < 1.02 && lm[i].y < 1.02, W = side() > 0 ? 16 : 15; if (!v(11) || !v(12)) return 'I need to see both shoulders'; const cx = (lm[11].x + lm[12].x) / 2; if (cx < .22) return 'Step to your left'; if (cx > .78) return 'Step to your right'; if (tooClose(lm)) return 'Step back a little'; if ((lm[23].y + lm[24].y - lm[11].y - lm[12].y) / 2 < .13) return 'Come a little closer'; handOk = v(W); return handOk ? '' : `I can't see your ${hand()} hand`; }
   function onPose(lm, wl, t) {
-    if (!on || !L.cam) return; if (!lm) return; /* a skipped picture or two is normal: update() says so once you have been gone a while */ seen = performance.now(); L.miss = lookAt(lm); you.pose(fromTracker(wl, lm), 0); L.tx = Math.max(-.42, Math.min(.42, (.5 - (lm[11].x + lm[12].x) / 2) * 2.1)); const k = STEPS[L.step].k, W = side() > 0 ? 16 : 15;
+    if (!on || !L.cam) return; if (!lm) return; /* a skipped picture or two is normal: update() says so once you have been gone a while */ seen = performance.now(); L.miss = lookAt(lm); you.pose(fromTracker(wl, lm), 0); L.tx = Math.max(-.42, Math.min(.42, (.5 - (lm[11].x + lm[12].x) / 2) * 2.1 * view.k)); const k = STEPS[L.step].k, W = side() > 0 ? 16 : 15;
     if (L.next) return; if (k === 'line') { if (L.tx < -.16) L.left = true; if (L.tx > .16) L.right = true; if (L.left && L.right) win('That\'s it'); else if (L.left || L.right) status(`Now to the ${L.left ? 'right' : 'left'}`); return; }
     if (k === 'stand' || world.ball) { if (!(world.ball && swing.state === 'follow')) return; } if ((lm[W].visibility ?? 1) < (swing.state === 'idle' ? .3 : .05)) return;
-    const hy = (wl[23].y + wl[24].y) / 2, e = swing.push({ t, x: -wl[W].x, up: hy - wl[W].y, torso: Math.max(.25, hy - (wl[11].y + wl[12].y) / 2) }); if (e) event(e, k);
+    const e = swing.push({ t, x: -wl[W].x, ...handUp(wl, lm, W) }); if (e) event(e, k);
   }
   function event(e, k) {
     const bias = L.raws.length === 2 ? (L.raws[0].raw + L.raws[1].raw) / 2 : 0, straight = k === 'swing';
@@ -56,7 +56,7 @@ export function createLearn({ scene, S, P, A, world, hand, big }) {
     if (!on) return; const s = STEPS[L.step]; L.t += dt; const t = L.t % LOOP, round = Math.floor(L.t / LOOP), kind = s.k === 'aim' ? (round % 2 ? 'right' : 'left') : s.k, sd = side(), k3 = kind === 'aim' ? 'left' : kind, shown = sd < 0 && (k3 === 'left' || k3 === 'right') ? (k3 === 'left' ? 'right' : 'left') : k3, throwing = ['swing', 'aim', 'curl'].includes(s.k), d = demo(throwing ? Math.min(t, TIMES.total) : L.t, shown, sd);
     const cx = L.cam ? -1.2 : 0; coach.o.visible = true; coach.o.position.set(cx, 0, .95); coach.pose(d.J, d.x); coach.update(dt, 30); const h = coach.hand(sd > 0 ? 'r' : 'l'); const holdT = L.t % 3.4, has = throwing ? t < LET_GO || t > TIMES.total + .6 && !world.ball : s.k === 'hold' ? holdT > .95 && holdT < 2.9 : false;
     ball2.visible = has; ball2.position.copy(h); ball2.position.y -= .05; ball2.rotation.set(t, 0, 0); rings[0].visible = true; rings[0].position.set(cx + d.x, .004, .95); rings[0].material.color.set(0xffffff);
-    if (!L.cam && throwing) { if (t < .1) L.thrown = false; if (t >= LET_GO && !L.thrown) { L.thrown = true; throwBall({ x: sd * .12, angle: s.k === 'aim' ? (kind === 'left' ? -1.1 : 1.1) * 1 : -sd * .3, speed: 8 }); } if (s.k === 'curl' && world.ball && !world.ball.hook) world.ball.hook = -sd * .5; if (t < .15 && world.ball) { P.removeBall(world); P.resetPins(world); } }
+    if (!L.cam && throwing) { if (t < .1) L.thrown = false; if (t >= LET_GO && !L.thrown) { L.thrown = true; throwBall({ x: sd * .12, angle: s.k === 'aim' ? (kind === 'left' ? -.83 : .83) : -sd * .22, speed: 8 }); } if (s.k === 'curl' && world.ball && !world.ball.hook) world.ball.hook = -sd * .5; if (t < .15 && world.ball) { P.removeBall(world); P.resetPins(world); } }
     if (L.cam) {
       const fresh = performance.now() - seen < 700; you.o.visible = fresh; L.x += (L.tx - L.x) * Math.min(1, dt * 12); you.o.position.set(L.x, 0, .95); you.update(dt, 20); const good = fresh && !L.miss; rings[1].visible = true; rings[1].position.set(L.x, .004, .95); rings[1].material.color.set(good ? 0x3aff7a : 0xffb020);
       if (!fresh) L.miss = 'I can\'t see you yet'; if (s.k === 'stand' && !L.next) { L.ok = good ? L.ok + dt : 0; if (L.ok > 1.2) win('Perfect spot'); else status(L.miss || 'Hold it there'); } else if (L.miss && !L.next && !world.ball) status(L.miss); else if (!L.miss && !L.next && Object.values(BAD).some(b => $('lYou').textContent.startsWith(b))) status(s.todo);

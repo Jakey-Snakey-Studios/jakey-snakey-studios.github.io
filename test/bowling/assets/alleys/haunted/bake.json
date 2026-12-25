@@ -1,1 +1,1 @@
-{"approach": 0.15, "far": 0.9062, "ground": 0.9243, "lane": 0.8518, "mask": 0.5186, "mv_sway_chandelier": 4.1826, "props0": 5.0, "props1": 2.3145, "props2": 1.418, "rails": 0.5493, "room": 0.2971, "cut": ["mv_sway_chandelier"]}
+{"approach": 0.15, "far": 0.8564, "ground": 0.8525, "lane": 0.8721, "mask": 0.5088, "mv_sway_chandelier": 4.2031, "props0": 5.0, "props1": 2.3086, "props2": 1.4346, "rails": 0.5029, "room": 0.2705, "cut": ["mv_sway_chandelier"]}
