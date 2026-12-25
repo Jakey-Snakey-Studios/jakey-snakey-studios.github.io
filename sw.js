@@ -6,7 +6,7 @@
    Staying current: opening a saved game while online first fetches its page. If the page is unchanged
    (same ETag), the whole game runs from the cache. If it changed, that visit runs from the network and
    refreshes the cache as it goes, and the Showcase's next sync tops up anything else that changed. */
-const SHELL = 'jss-shell-25', GP = 'jss-g-';
+const SHELL = 'jss-shell-26', GP = 'jss-g-';
 const SLUGS = ['scrap-dome', 'void-ace', 'storm-talon', 'crumple-zone', 'wreck-rally', 'dead-mans-hand', 'steel-badge', 'mech-storm', 'dead-aim', 'erebus', 'bunker-zero', 'gun-range', 'snakey-quest', 'demo-blaster', 'motion-bowling'];
 const SHELL_LIST = ['/', '/index.html', '/showcase/', '/showcase/index.html', '/manifest.json', '/studio/jss-pad.js',
   '/arcade/icon-180.png', '/arcade/icon-192.png', '/arcade/icon-512.png',

@@ -27,7 +27,7 @@ try {
   let hot = 0, next = 0;
   const step = async (n, quiet) => {
     if (Date.now() - hot > 700) { hot = Date.now(); let t = smi(); top = Math.max(top, t); if (t >= REST) while ((t = smi()) > REST - 9) await zz(3000) }
-    await p.evaluate(([n, q]) => { for (let i = 0; i < n; i++) { __clk.skip = q && i < n - 1; __clk.step(1000 / 60) } __clk.skip = false }, [n, quiet]);
+    await p.evaluate(([n, q]) => { for (let i = 0; i < n; i++) { __clk.skip = q && i < n - 1; __clk.step(1000 / 60) } __clk.skip = false }, [n, quiet && process.env.SKIP !== '0']); /* SKIP=0 draws every frame: for a game that paints something once, like the Void Ace sky */
     next = Math.max(next + (quiet ? 40 : 34), Date.now()); await zz(Math.max(0, next - Date.now()));
   };
   if (process.env.GO) for (let i = 0; i < 400; i++) { await step(10, true); if (await p.evaluate('!!window.__go')) { console.log('go after', i * 10, 'frames'); break } }
@@ -43,6 +43,7 @@ try {
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log(n, 'frames');
   }
+  if (process.env.SAY) console.log('say', JSON.stringify(await p.evaluate(process.env.SAY))); /* SAY=<js>: prints something from the game at the end */
   console.log(slug, mode, 'done', el(), 'errors', ne, 'hottest', top + ' C');
 } finally { clearTimeout(lim); await br.close() }
 process.exit(0);
