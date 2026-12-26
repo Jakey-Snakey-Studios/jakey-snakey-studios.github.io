@@ -51,7 +51,7 @@ export class SwingTracker {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const hookFrom = d => Math.abs(d) < 0.08 ? 0 : clamp((d - Math.sign(d) * 0.08) / 0.22, -1, 1);
 /* swing angle in degrees to lane angle in degrees; the lane is so long that 2.5 degrees reaches the gutter */
-export const laneAngle = (swing, help) => Math.sign(swing) * Math.pow(Math.min(1, Math.abs(swing) / 35), 1.3) * (help ? 1.65 : 2.95);
+export const laneAngle = (swing, help) => Math.sign(swing) * Math.pow(Math.min(1, Math.abs(swing) / 35), 1.3) * (help ? 1.2 : 2.15);
 export const ballSpeed = peak => clamp(5 + (peak - 0.9) * 1.5, 5, 9);
 /* how much wider the camera picture is than 4:3, so one step sideways moves the ball the same on every camera */
 export const view = { k: 1 };

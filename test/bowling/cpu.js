@@ -6,7 +6,7 @@ export const LEVELS = {
   pro:    { name: 'Pro Bowler', about: 'Hooks the ball and pushes you, but still slips', gain: .95, add: 8, lo: 80, hi: 235, start: 165, slip: .08 },
 };
 /* measured by design/check_cpu.mjs: how unsteady the hand is (metres at the pins) against the average ten-frame score */
-export const STEADY = [[.02, 245], [.05, 219], [.09, 195], [.14, 174], [.22, 152], [.34, 112], [.5, 97], [.8, 82], [1.2, 62]];
+export const STEADY = [[.005, 279], [.02, 206], [.05, 177], [.09, 155], [.14, 143], [.22, 123], [.34, 97], [.5, 84], [.8, 71], [1.2, 67]];
 export function wobbleFor(score) {
   const T = STEADY; if (score >= T[0][1]) return T[0][0]; for (let i = 1; i < T.length; i++) if (score >= T[i][1]) { const [a, sa] = T[i - 1], [b, sb] = T[i]; return a + (b - a) * (sa - score) / (sa - sb); } return T[T.length - 1][0];
 }
@@ -18,9 +18,9 @@ export function wobble(level, { form = null, pace = null, frames = 0, lead = 0 }
 }
 const gauss = r => Math.sqrt(-2 * Math.log(1 - r() * .9999)) * Math.cos(6.2832 * r()), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* where to stand and how to throw at the pins still up. pins: [{x, z}], w: metres of wobble */
-export function plan(pins, w, level, rnd = Math.random, { half = .5334, head = -16, wide = false } = {}) {
+export function plan(pins, w, level, rnd = Math.random, { half = .5334, head = -22, wide = false } = {}) {
   const L = LEVELS[level], slip = rnd() < L.slip, miss = gauss(rnd) * w * (slip ? 2.6 : 1), speed = 8 + gauss(rnd) * .35;
-  if (wide) return { x: clamp(gauss(rnd) * .25, -.8, .8), angle: gauss(rnd) * w * 6.5, hook: 0, speed: 8.5 + rnd(), slip };
+  if (wide) return { x: clamp(gauss(rnd) * .25, -.8, .8), angle: gauss(rnd) * w * 4.73, hook: 0, speed: 8.5 + rnd(), slip };
   if (pins.length === 10) {
     if (level === 'pro') return { x: clamp(.3 + miss, -.42, .42), angle: 0, hook: -.62 + gauss(rnd) * w * .5, speed, slip };
     return { x: clamp(.065 + miss, -.42, .42), angle: 0, hook: 0, speed, slip };

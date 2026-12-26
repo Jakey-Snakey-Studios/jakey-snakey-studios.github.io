@@ -1,11 +1,11 @@
 /* Lane, ball and pin physics on Bullet (lib/ammo.wasm, zlib licence). Metres, seconds, kilograms.
    Lane runs toward -z, foul line at z=0, +x is the player's right. */
-export const LANE_HALF = 0.5334, HEAD_Z = -16, BALL_R = 0.108, PIN_H = 0.381;
+export const LANE_HALF = 0.5334, HEAD_Z = -22, BALL_R = 0.108, PIN_H = 0.381;
 const SP = 0.3048, ROW = 0.264, IN = 0.0254, MP = 1.53, DECK = HEAD_Z - 1.0;
 /* regulation pin outline: height, diameter (inches) */
 const OUT = [[0, 2.03], [.75, 2.828], [2.25, 3.906], [3.375, 4.51], [4.5, 4.766], [5.875, 4.563], [7.25, 3.703], [8.625, 2.472], [9.375, 1.965], [10, 1.797], [10.875, 1.87], [11.75, 2.094], [12.625, 2.406], [13.5, 2.547], [14.2, 2.2], [14.7, 1.45], [15, .3]];
 /* feel: bounce of pins, ball and side walls, pin grip, spin drag, rolling drag, extra drag once a pin is lying down (slide, spin) */
-export const TUNE = { pin: .6, ball: .5, side: .3, grip: .5, spin: .25, roll: .004, lieV: .9, lieW: .995, mass: 5.2, rack: .006, air: .04, fat: 1 };
+export const TUNE = { pin: .4, ball: .5, side: .3, grip: .15, spin: .25, roll: .004, lieV: .9, lieW: .995, mass: 5.2, rack: .006, air: .04, fat: 1 };
 let A, tv, tq, tr;
 export async function load(factory) { A = await factory(); tv = new A.btVector3(0, 0, 0); tq = new A.btQuaternion(0, 0, 0, 1); tr = new A.btTransform(); }
 const V = (x, y, z) => { tv.setValue(x, y, z); return tv; };
@@ -51,7 +51,7 @@ export function makeWorld(rand = Math.random, wide = false) {
   /* pin: body and head as two solid hulls around the balance point */
   const comp = new A.btCompoundShape(); tr.setIdentity();
   for (const [a, b] of [[0, 9], [9, OUT.length - 1]]) { const h = new A.btConvexHullShape(), n = wide ? 10 : 20; h.setMargin(.0015); for (let i = a; i <= b; i++) for (let k = 0; k < n; k++) { const t = k / n * 2 * Math.PI, r = Math.max(.001, OUT[i][1] / 2 * IN - .0015); h.addPoint(V(Math.cos(t) * r, Math.min(PIN_H - .0015, Math.max(.0015, OUT[i][0] * IN)) - PIN.cg, Math.sin(t) * r), true); } comp.addChildShape(tr, h); }
-  w.pins = (wide ? bonusSpots() : pinSpots()).map(([x, z], id) => { const b = body(w, comp, MP, x, PIN.cg, z, [PIN.ix, PIN.iy, PIN.ix], TUNE.pin, TUNE.grip); b.setDamping(TUNE.air, TUNE.spin); b.setRollingFriction(TUNE.roll); if (!wide) { b.setCcdMotionThreshold(.03); b.setCcdSweptSphereRadius(.025); } return { id, hx: x, hz: z, b, inWorld: false, x, y: 0, z, q: [0, 0, 0, 1], up: 1, down: false, gone: false, lift: 0, v: [0, 0, 0] }; });
+  w.pins = (wide ? bonusSpots() : pinSpots()).map(([x, z], id) => { const b = body(w, comp, MP, x, PIN.cg, z, [PIN.ix, PIN.iy, PIN.ix], wide ? .6 : TUNE.pin, wide ? .5 : TUNE.grip); b.setDamping(TUNE.air, TUNE.spin); b.setRollingFriction(TUNE.roll); if (!wide) { b.setCcdMotionThreshold(.03); b.setCcdSweptSphereRadius(.025); } return { id, hx: x, hz: z, b, inWorld: false, x, y: 0, z, q: [0, 0, 0, 1], up: 1, down: false, gone: false, lift: 0, v: [0, 0, 0] }; });
   const BR = w.R = wide ? .23 : BALL_R, BM = w.M = wide ? 26 : TUNE.mass, bs = new A.btSphereShape(BR), Ib = .4 * BM * BR ** 2; w.bb = body(w, bs, BM, 0, BR, 0, [Ib, Ib, Ib], TUNE.ball, .25); w.bb.setCcdMotionThreshold(.05); w.bb.setCcdSweptSphereRadius(.08);
   const rs = new A.btBoxShape(V(wide ? KB - .02 : .79, .11, .02)); w.rake = body(w, rs, 0, 0, 2, HEAD_Z + .4, [0, 0, 0], .1, .4); w.rake.setCollisionFlags(w.rake.getCollisionFlags() | 2); w.rake.setActivationState(4); w.rakeAt = { y: 2, z: HEAD_Z + .4 }; dyn.addRigidBody(w.rake);
   resetPins(w); return w;
@@ -82,13 +82,13 @@ export function throwBall(w, { x = 0, angle = 0, speed = 8, hook = 0 }) {
 }
 export function step(w, dt) {
   w.t += dt; const b = w.ball, B = w.bb;
-  if (b && b.inWorld && !b.gutter && b.z < HEAD_Z * .35 && b.z > HEAD_Z + .1 && b.hook) B.applyCentralForce(V(b.hook * .748 * w.M, 0, 0));
+  if (b && b.inWorld && !b.gutter && b.z < HEAD_Z * .35 && b.z > HEAD_Z + .1 && b.hook) B.applyCentralForce(V(b.hook * .3957 * w.M, 0, 0));
   w.dyn.stepSimulation(dt, 0);
   if (b && b.inWorld) {
     const t = B.getWorldTransform(), o = t.getOrigin(), q = t.getRotation(), v = B.getLinearVelocity(); b.x = o.x(); b.y = o.y(); b.z = o.z(); b.q = [q.x(), q.y(), q.z(), q.w()]; b.vx = v.x(); b.vz = v.z();
     if (!b.gutter && b.z > HEAD_Z - 1 && !w.wide && Math.abs(b.x) > w.half) { b.gutter = Math.sign(b.x); w.hits.push(-1); if (!w.hitT && b.z > HEAD_Z + .3) b.lost = true; }
     if (b.z > DECK && b.z < -.5 && b.vz > -1.6) B.setLinearVelocity(V(b.vx, v.y(), -1.6)); /* never lets the ball stall on the lane */
-    if (b.z < DECK - .12 || w.t > 14) { if (!b.done) { b.done = true; b.doneT = w.t; if (!w.hitT) w.hitT = w.t; } if (b.y < -.3 || w.t > 14 || w.t - b.doneT > .8) { w.dyn.removeRigidBody(B); b.inWorld = false; } }
+    if (b.z < DECK - .12 || w.t > 18) { if (!b.done) { b.done = true; b.doneT = w.t; if (!w.hitT) w.hitT = w.t; } if (b.y < -.3 || w.t > 18 || w.t - b.doneT > .8) { w.dyn.removeRigidBody(B); b.inWorld = false; } }
   }
   let move = 0;
   for (const p of w.pins) {

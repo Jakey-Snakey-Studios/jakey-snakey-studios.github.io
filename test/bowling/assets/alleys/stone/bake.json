@@ -1,1 +1,1 @@
-{"approach": 0.7334, "far": 3.6777, "ground": 0.4062, "lane": 2.5312, "mask": 0.7988, "mv_sway_ptero": 0.3865, "props0": 5.0, "props1": 0.7079, "props2": 0.5645, "rails": 1.1543, "room": 1.04, "cut": ["far", "props0", "props1", "props2"]}
+{"approach": 0.7148, "far": 1.9053, "ground": 0.3953, "lane": 2.0859, "mask": 0.7686, "mv_sway_ptero": 0.4675, "props0": 2.9102, "props1": 0.4556, "props2": 0.3899, "rails": 1.1191, "room": 0.4319, "cut": ["far", "props0", "props1", "props2"]}

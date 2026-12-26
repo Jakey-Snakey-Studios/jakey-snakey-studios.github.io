@@ -155,8 +155,8 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 - Arcade Machine by hana.solo, CC BY 4.0: https://sketchfab.com/3d-models/f3c00fec864745a09b3422bae71138c2
 - Arcade Game Machine 001 by sanchibbo, CC BY 4.0: https://sketchfab.com/3d-models/94124b539e714bd29d7889c3cb4c5325
 - Hockey Star by AhmadGujjar, CC BY 4.0: https://sketchfab.com/3d-models/aa86959c1ef14f99830f271902715d89
-- Pinball Modern by CMBC, CC BY 4.0: https://sketchfab.com/3d-models/06fd9cd5db5048bcaf2007adf792de5a
-- 1950 Pinball by CMBC, CC BY 4.0: https://sketchfab.com/3d-models/6d19a38569d842f6b6591c6126d41a54
+- Retro Pinball Machine by DavidDellamarque, CC BY 4.0: https://sketchfab.com/3d-models/36f8d1eaa6684ad39ce56b4993b4fac7
+- Pinball Machine by dgeraci, CC BY 4.0: https://sketchfab.com/3d-models/77a31717604545b2b410011c14fd74f2
 - Ship cannon by James Ray Cock and Yann Kervran, barrels, wine barrel and wooden lantern from Poly Haven, CC0
 - Window views, forest mural, wall and ceiling textures, and some furniture from Poly Haven, CC0
 - Poster and neon lettering: Lobster, Bungee, Righteous, Limelight, Pacifico, Rye, Creepster and Monoton, SIL Open Font License
