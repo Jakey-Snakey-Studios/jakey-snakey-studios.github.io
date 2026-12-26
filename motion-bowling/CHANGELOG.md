@@ -1,5 +1,8 @@
 # Motion Bowling Changelog
 
+## 0.9.2 (26 Dec 2026): Quiet Lane
+- The motion tracking library can no longer send usage statistics to Google. The page only talks to its own site.
+
 ## 0.9.1 (26 Dec 2026): Steady Lights
 - Strike shows no longer make the room flicker. Only the neon tubes pulse, and every burst of light swells and fades.
 - Going back to the menu can no longer fail if the chosen alley is still loading.
