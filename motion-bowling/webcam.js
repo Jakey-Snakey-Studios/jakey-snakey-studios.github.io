@@ -8,7 +8,7 @@ export const builtIn = l => /integrated|built-?in|internal|facetime|chicony|usb2
 /* names are only given once the player has allowed a camera */
 const list = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId);
 /* now: the camera the browser gave. It is only left for one the player chose before, or for one that was plugged in */
-export const bestWebcam = (cams, saved, now) => cams.find(c => saved && c.label === saved) ?? (now && !builtIn(now) && !fake(now) ? cams.find(c => c.label === now) : null) ?? cams.find(c => c.label && !builtIn(c.label) && !fake(c.label)) ?? cams.find(c => c.label === now) ?? cams[0];
+export const bestWebcam = (cams, saved, now) => cams.find(c => saved && c.label === saved) ?? (now && !builtIn(now) && !fake(now) ? cams.find(c => c.label === now) : null) ?? cams.find(c => c.label && !builtIn(c.label) && !fake(c.label)) ?? cams.find(c => c.label === now && !fake(now)) ?? cams.find(c => !fake(c.label)) ?? cams[0];
 export async function openWebcam() {
   let st = await navigator.mediaDevices.getUserMedia(want());
   try {

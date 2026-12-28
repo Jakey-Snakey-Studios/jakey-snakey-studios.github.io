@@ -223,8 +223,8 @@ function see(lm, wl, t) {
 /* turns the camera and tracker on. say(text) reports progress; true when it works */
 let opening = null; const live = () => video.srcObject?.getVideoTracks()[0]?.readyState === 'live';
 /* shut counts the times the camera was switched off: a start that was cut off by that is made again for whoever still wants the webcam */
-let shut = 0, from = 0; const start = tell => { if (!opening) { from = shut; opening = openCam(tell).finally(() => { opening = null; }); } return opening; };
-async function camera(tell) { let ok = await start(tell); if (!ok && from !== shut && G.mode !== 'mouse') ok = await start(tell); if (G.mode === 'mouse') { closeCam(); return false; } return ok; }
+let shut = 0; const start = tell => { if (!opening) { const from = shut; opening = openCam(tell).then(ok => ({ ok, cut: from !== shut })).finally(() => { opening = null; }); } return opening; };
+async function camera(tell) { let r = await start(tell); for (let i = 0; i < 3 && !r.ok && r.cut && G.mode !== 'mouse'; i++) r = await start(tell); if (G.mode === 'mouse') { closeCam(); return false; } return r.ok; }
 /* mouse play needs no camera: switch it off, light and all */
 function closeCam() { shut++; marker?.drop(); video.srcObject?.getTracks().forEach(t => t.stop()); video.srcObject = null; G.hands = false; hands.off(); }
 /* the webcam starts with the game, so the hand works on the menu from the first moment. Only where the player has allowed the camera before: nobody is asked out of the blue */
