@@ -240,7 +240,7 @@ async function openCam(tell) {
   if (marker && live()) return true; tell('Starting Camera…');
   try {
     const st = await openWebcam();
-    video.srcObject = st; lastV = -1; upT = 0; steady.reset(); rate.reset(); pace.reset(); marker?.drop(); told = false; console.info("camera:", st.getVideoTracks()[0].label); twin.b = []; swing.reset(); await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
+    video.srcObject = st; lastV = -1; upT = 0; steady.reset(); rate.reset(); pace.reset(true); marker?.drop(); told = false; console.info("camera:", st.getVideoTracks()[0].label); twin.b = []; swing.reset(); await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
     tell('Loading Tracker…'); mini ||= await createMini(R);
     const cold = !marker; if (cold) { const { createTracker } = await import('./tracker.js'); marker = await createTracker({ page: new URLSearchParams(location.search).has('onpage'), onPose: see }); track.on = marker.on; }
     if (document.hasFocus()) rest(false); if (cold) pump(); if (!live()) camErr = GONE; return live();
