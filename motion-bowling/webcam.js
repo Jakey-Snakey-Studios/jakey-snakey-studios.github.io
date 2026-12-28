@@ -23,7 +23,5 @@ export async function openWebcam() {
 export async function nextWebcam(label) {
   const cams = await list(); if (cams.length < 2) return null; const c = cams[(cams.findIndex(q => q.label === label) + 1) % cams.length]; try { localStorage.setItem(KEY, c.label); } catch { /* private window: not remembered */ } return c.label;
 }
-/* a slower camera, for a computer whose tracking can't read every picture: an even 30 is better than an uneven 100 */
-export const setSpeed = async (st, fps) => { const v = st?.getVideoTracks()[0], q = v?.getSettings(); if (q) try { await v.applyConstraints({ width: { ideal: q.width }, height: { ideal: q.height }, frameRate: { ideal: fps }, resizeMode: 'none' }); } catch (e) { console.warn('camera speed', e); } };
 /* how much wider the picture is than 4:3, so a step sideways counts the same on every camera */
 export const wideness = video => video.videoWidth / video.videoHeight * .75 || 1;

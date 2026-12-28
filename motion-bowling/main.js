@@ -4,7 +4,7 @@ import * as A from './audio.js';
 import { createStage } from './stage.js';
 import { createFx } from './fx.js';
 import { ALLEYS, BALLS, PINS, BONUS } from './alleys.js';
-import { openWebcam, wideness, setSpeed } from './webcam.js'; import { CamRate } from './camrate.js'; import { Steady } from './steady.js';
+import { openWebcam, wideness } from './webcam.js'; import { CamRate } from './camrate.js'; import { Steady } from './steady.js';
 import { frames, gameOver, freshRack, marks, soFar, streak } from './scoring.js';
 import { Bowler, pull, flick, FLICK, HAND, script, CPU_GO } from './bowler.js';
 import { createHands, bothUp, Twin } from './hands.js';
@@ -213,9 +213,9 @@ function pump(now, meta) {
   /* time each picture by when the camera took it */
   track.lag = meta?.captureTime ? performance.now() - meta.captureTime : 0; const t = meta?.mediaTime ?? performance.now() / 1000; rate.shot(t); marker.look(video, t);
 }
-/* the check at the start of the game: how fast the camera is and how much of it the tracking can read. The pointer is set to match, and a camera that is too fast for this computer is slowed down */
-const rate = new CamRate(); let slowed = 0;
-function match(t) { rate.read(t); hands.gap = rate.gap; const n = slowed < 2 ? rate.better : 0; if (n) { slowed++; console.info(`camera ${rate.fps.toFixed(0)}, read ${rate.reads.toFixed(0)}: asking for ${n}`); rate.reset(); setSpeed(video.srcObject, n); } }
+/* the check at the start of the game: how fast the camera is and how much of it the tracking can read. The pointer is set to match */
+const rate = new CamRate(); let told = false;
+function match(t) { rate.read(t); hands.gap = rate.gap; if (!told && rate.ready) { told = true; console.info(`camera ${rate.fps.toFixed(0)} a second, read ${rate.reads.toFixed(0)}, pointer matched`); } }
 /* one read camera picture, back from the tracking thread. The pointer takes every one; the throw gets them at an even 30 a second, however fast the camera is */
 function see(lm, wl, t) {
   if (asleep) return; track.ms = marker?.ms ?? 0; track.n++; match(t); hands.push(lm, video.videoWidth / video.videoHeight, t);
@@ -240,7 +240,7 @@ async function openCam(tell) {
   if (marker && live()) return true; tell('Starting Camera…');
   try {
     const st = await openWebcam();
-    video.srcObject = st; lastV = -1; upT = 0; steady.reset(); rate.reset(); slowed = 0; twin.b = []; swing.reset(); await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
+    video.srcObject = st; lastV = -1; upT = 0; steady.reset(); rate.reset(); told = false; twin.b = []; swing.reset(); await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
     tell('Loading Tracker…'); mini ||= await createMini(R);
     const cold = !marker; if (cold) { const { createTracker } = await import('./tracker.js'); marker = await createTracker({ page: new URLSearchParams(location.search).has('onpage'), onPose: see }); track.on = marker.on; }
     if (document.hasFocus()) rest(false); if (cold) pump(); if (!live()) camErr = GONE; return live();
