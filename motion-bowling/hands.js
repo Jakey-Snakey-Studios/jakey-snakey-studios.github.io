@@ -69,6 +69,7 @@ export class Twin {
   constructor() { this.b = []; }
   push(lm, right, aspect, t) {
     const M = right ? 16 : 15, O = right ? 15 : 16, w = Math.max(.02, Math.abs(lm[11].x - lm[12].x) * aspect), cx = (lm[11].x + lm[12].x) / 2; if ((lm[O].visibility ?? 1) < .5) { this.b = []; return false; }
+    /* the camera was opened again: its clock starts over */ if (this.b.length && t < this.b[this.b.length - 1].t) this.b = [];
     this.b.push({ t, m: lm[M].y / w, o: lm[O].y / w }); while (this.b[0].t < t - .25) this.b.shift(); const a = this.b[0], z = this.b[this.b.length - 1], m = a.m - z.m, o = a.o - z.o;
     return m > .35 && o > m * .7 && Math.abs(lm[O].x - cx) * aspect / w < 1.4;
   }

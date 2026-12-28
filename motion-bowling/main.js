@@ -222,9 +222,11 @@ function see(lm, wl, t) {
 }
 /* turns the camera and tracker on. say(text) reports progress; true when it works */
 let opening = null; const live = () => video.srcObject?.getVideoTracks()[0]?.readyState === 'live';
-async function camera(tell) { try { return await (opening ||= openCam(tell)); } finally { opening = null; } }
+/* shut counts the times the camera was switched off: a start that was cut off by that is made again for whoever still wants the webcam */
+let shut = 0, from = 0; const start = tell => { if (!opening) { from = shut; opening = openCam(tell).finally(() => { opening = null; }); } return opening; };
+async function camera(tell) { let ok = await start(tell); if (!ok && from !== shut && G.mode !== 'mouse') ok = await start(tell); if (G.mode === 'mouse') { closeCam(); return false; } return ok; }
 /* mouse play needs no camera: switch it off, light and all */
-function closeCam() { marker?.drop(); video.srcObject?.getTracks().forEach(t => t.stop()); video.srcObject = null; G.hands = false; hands.off(); }
+function closeCam() { shut++; marker?.drop(); video.srcObject?.getTracks().forEach(t => t.stop()); video.srcObject = null; G.hands = false; hands.off(); }
 /* the webcam starts with the game, so the hand works on the menu from the first moment. Only where the player has allowed the camera before: nobody is asked out of the blue */
 async function autoCam() {
   try { if ((await navigator.permissions.query({ name: 'camera' })).state !== 'granted') return; } catch { return; }
@@ -235,7 +237,7 @@ async function openCam(tell) {
   if (marker && live()) return true; tell('Starting Camera…');
   try {
     const st = await openWebcam();
-    video.srcObject = st; await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
+    video.srcObject = st; lastV = -1; upT = 0; steady.reset(); twin.b = []; swing.reset(); await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
     tell('Loading Tracker…'); mini ||= await createMini(R);
     const cold = !marker; if (cold) { const { createTracker } = await import('./tracker.js'); marker = await createTracker({ page: new URLSearchParams(location.search).has('onpage'), onPose: see }); track.on = marker.on; }
     if (document.hasFocus()) rest(false); if (cold) pump(); if (!live()) camErr = GONE; return live();
