@@ -238,15 +238,20 @@ async function openCam(tell) {
     video.srcObject = st; await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
     tell('Loading Tracker…'); mini ||= await createMini(R);
     const cold = !marker; if (cold) { const { createTracker } = await import('./tracker.js'); marker = await createTracker({ page: new URLSearchParams(location.search).has('onpage'), onPose: see }); track.on = marker.on; }
-    if (document.hasFocus()) rest(false); if (cold) pump(); return true;
+    if (document.hasFocus()) rest(false); if (cold) pump(); if (!live()) camErr = GONE; return live();
   } catch (e) {
     console.error(e); video.srcObject?.getTracks().forEach(t => t.stop()); video.srcObject = null;
     camErr = { NotAllowedError: ['Camera Blocked', 'Allow the camera from the icon in the address bar, then try again.'], NotFoundError: ['No Camera Found', 'Plug in a webcam, then try again.'], NotReadableError: ['Camera Busy', 'Another app is using the camera. Close it, then try again.'] }[e.name] || ['Tracking Failed', 'The motion tracking could not start. Try again, or play with the mouse.'];
   }
   return false;
 }
-let camErr = ['', '']; function oops(again) { text('eT', camErr[0]); text('eD', camErr[1]); $('eMouse').hidden = G.mode !== 'menu'; $('eGo').onclick = () => { $('oops').close(); again(); }; $('oops').showModal(); A.play('gutter', .4, .8); }
- async function startCam() { const b = $('goCam'); b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Play with Webcam'; if (ok) begin('cam'); else oops(startCam); }
+const GONE = ['Webcam Lost', 'The webcam stopped sending pictures. Check that it is plugged in, then try again.'];
+/* unplugged, or taken by another app, in the middle of a game: stop and say so. Back leaves the pause screen open */
+function gone() { marker.drop(); hands.off(); video.srcObject = null; camErr = GONE; pause(); const again = async () => { if (!await camera(() => {})) oops(again); }; oops(again); }
+/* after the tutorial, with neither the tutorial nor the menu showing */
+const between = () => G.mode === 'learn' && !learn.on;
+let camErr = ['', '']; function oops(again) { text('eT', camErr[0]); text('eD', camErr[1]); $('eMouse').hidden = G.mode !== 'menu' && !between(); $('eGo').onclick = () => { $('oops').close(); again(); }; $('oops').showModal(); A.play('gutter', .4, .8); }
+ async function startCam() { const b = $('goCam'), was = G.mode; b.disabled = true; const ok = await camera(t => { b.textContent = t; }); b.disabled = false; b.textContent = 'Play with Webcam'; /* something else was picked while it was starting */ if (G.mode !== was || learn.on) { if (G.mode === 'mouse') closeCam(); return; } if (ok) begin('cam'); else oops(startCam); }
 /* ---------- how to play ---------- */
 const learn = createLearn({ scene, S, P, A, world: lane, hand: () => G.hand });
 async function openLearn(then) { if (wiping || learn.on) return; let back = then; wipe('', async () => { await learn.load(); $('menu').hidden = true; P.removeBall(lane); P.resetPins(lane); G.mode = 'learn'; fx.ready(); A.music(ALLEYS[save.alley].music); }).then(() => { G.phase = 'learn'; learn.start(r => { learn.stop(); if (r.learned) G.taught = r.learned; if (!r.quit) { save.learned = true; keep(); } if (r.cam && !r.quit) return begin('cam', true); if (back && !r.quit) return startCam(); toMenu(); }); if (marker && live()) learn.camOn(); }); }
@@ -306,7 +311,7 @@ $('pkS').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!
 $('bCred').onclick = async () => { if (!$('cT').innerHTML) { const md = await fetch('./CREDITS.md').then(r => r.text()); $('cT').innerHTML = md.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])).split('\n').map(l => l.startsWith('# ') ? '' : l.startsWith('## ') ? `<h3>${l.slice(3)}</h3>` : l.startsWith('- ') ? `<li>${l.slice(2).replace(/^(.*?): (https:\S+)$/, '<a href="$2" target="_blank" rel="noopener">$1</a>')}</li>` : l ? `<p>${l}</p>` : '').join(''); } $('cred').showModal(); }; $('cNo').onclick = () => $('cred').close();
 document.addEventListener('click', e => { A.unlock(); if (e.target.closest('button') && !e.target.closest('#strip,#tabs,#pkS')) A.play('click', .7); }, true);
 document.addEventListener('pointerdown', () => { A.unlock(); if (G.mode === 'menu') A.music('menu'); }, { once: true });
-$('goCam').onclick = () => { if (save.learned) startCam(); else $('how').showModal(); }; $('howNo').onclick = () => { $('how').close(); save.learned = true; keep(); startCam(); }; $('howGo').onclick = () => { $('how').close(); openLearn(true); }; $('howX').onclick = () => $('how').close(); $('goMouse').onclick = () => begin('mouse'); $('eMouse').onclick = () => { $('oops').close(); begin('mouse'); }; $('eNo').onclick = () => $('oops').close();
+$('goCam').onclick = () => { if (save.learned) startCam(); else $('how').showModal(); }; $('howNo').onclick = () => { $('how').close(); save.learned = true; keep(); startCam(); }; $('howGo').onclick = () => { $('how').close(); openLearn(true); }; $('howX').onclick = () => $('how').close(); $('goMouse').onclick = () => begin('mouse'); $('eMouse').onclick = () => { $('oops').close(); begin('mouse'); }; $('eNo').onclick = () => { $('oops').close(); if (between()) toMenu(); };
 /* arrow keys move between buttons in menus and panels: the nearest one in that direction */
 addEventListener('keydown', e => {
   const v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code]; if (!v || wiping) return;
@@ -336,7 +341,7 @@ addEventListener('pointerup', e => {
 /* ---------- loop ---------- */
 const cap = Number(qs.get('cap')) || 0, fast = TEST && Number(qs.get('speed')) || 1; let prev = performance.now(), acc = 0, fN = 0, fT = prev, T = 0; const cost = [];
 function frame(now) {
-  requestAnimationFrame(frame); if (window.HOLD || (asleep || G.paused) && !redraw) { prev = now; return; } redraw = false; if (cap && now - prev < 1000 / cap - 2) return;
+  requestAnimationFrame(frame); if (G.mode === 'cam' && marker && !opening && !asleep && !wiping && !live() && !['oops', 'pause', 'over'].some(q => $(q).open)) gone(); if (window.HOLD || (asleep || G.paused) && !redraw) { prev = now; return; } redraw = false; if (cap && now - prev < 1000 / cap - 2) return;
   const c0 = performance.now(), dt = Math.min(.05, (now - prev) / 1000); prev = now; T += dt; if (!G.paused) play(dt); draw(dt); if (TEST) { const ms = performance.now() - c0; cost.push(ms); if (ms > 25) (window.SLOW ||= []).push(`${G.phase} ${ms | 0}ms st${(G.st || 0).toFixed(1)}`); if (cost.length > 600) cost.shift(); }
   fN++; if (now - fT > 1000) { const s = (now - fT) / 1000; text('rF', `${Math.round(fN / s)} fps`); text('rT', G.mode === 'cam' ? `${Math.round(track.n / s)}/s, ${track.ms.toFixed(0)} ms` : 'Mouse'); fN = track.n = 0; fT = now; }
 }
