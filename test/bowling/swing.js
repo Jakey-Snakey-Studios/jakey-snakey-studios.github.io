@@ -1,11 +1,14 @@
 /* Turns body-tracking samples into a bowling throw.
    Sample: {t seconds, x metres (+ = player's right), up metres above the hips, torso metres hip to shoulder} */
 export class SwingTracker {
-  constructor() { this.bias = 0; this.hookBias = 0; this.reset(); }
+  constructor() { this.bias = 0; this.hookBias = 0; this.asleep = false; this.reset(); }
+  /* turn.js decides when a throw may start. Asleep, nothing starts and nothing fires. wake: the ball is in the hand */
+  sleep() { this.asleep = true; this.reset(); }
+  wake() { this.asleep = this.threw = false; this.reset(); this.state = 'ready'; }
   reset() { this.state = 'idle'; this.buf = []; this.hold = 0; this.last = null; this.rel = null; }
   push(s) {
-    const prev = this.last; this.last = s;
-    if (prev && s.t - prev.t > (this.state === 'swing' ? 0.7 : 0.35)) { this.reset(); this.last = s; return null; }
+    const prev = this.last; this.last = s; if (this.asleep) return null;
+    if (prev && (s.t < prev.t || s.t - prev.t > (this.state === 'swing' ? 0.7 : 0.35))) { this.reset(); this.last = s; return null; }
     const h = s.up / s.torso, dt = prev ? s.t - prev.t : 0;
     this.h = h;
     if (dt <= 0) return null;
@@ -34,7 +37,7 @@ export class SwingTracker {
       const n = up.length, mx = up.reduce((a, q) => a + q.x, 0) / n, mu = up.reduce((a, q) => a + q.up, 0) / n;
       let sxy = 0, suu = 0; for (const q of up) { sxy += (q.x - mx) * (q.up - mu); suu += (q.up - mu) ** 2; }
       const slope = suu > 1e-6 ? sxy / suu : 0;
-      this.rel = { ...s, slope }; this.state = 'follow';
+      this.rel = { ...s, slope }; this.state = 'follow'; this.threw = true;
       const raw = Math.max(-50, Math.min(50, Math.atan(slope) * 180 / Math.PI));
       return { type: 'release', raw, swing: raw - this.bias, peak, samples: n };
     }

@@ -2,18 +2,20 @@
    and each step ticks itself off when the player does it. The camera picture is never shown. */
 import * as THREE from 'three';
 import { makeFigure, fromTracker, demo, TIMES } from './coach.js';
+import { Turn } from './turn.js';
 import { SwingTracker, laneAngle, ballSpeed, view, handUp, tooClose } from './swing.js';
 const $ = id => document.getElementById(id), LET_GO = 2.47, LOOP = 7.4;
 export function createLearn({ scene, S, P, A, world, hand, big }) {
-  let coach, you, ball2, rings = [], on = false, L = null; const swing = new SwingTracker(), side = () => hand() === 'right' ? 1 : -1;
+  let coach, you, ball2, rings = [], on = false, L = null; const swing = new SwingTracker(), turn = new Turn(), side = () => hand() === 'right' ? 1 : -1;
   const across = () => hand() === 'right' ? 'left' : 'right', away = () => hand() === 'right' ? 'right' : 'left';
   const STEPS = [
     { k: 'stand', t: 'Stand Back', d: () => 'Stand where the camera sees you from the waist up, about 1.2 metres away. Your legs can be out of view.', todo: 'Stand still until the ring turns green' },
     { k: 'line', t: 'Line Up', d: () => 'Step left or right to choose where the ball starts.', todo: 'Step to the left, then to the right' },
-    { k: 'hold', t: 'Pick Up the Ball', d: () => 'Hold your bowling hand at your chest for a moment. The ball jumps into it.', todo: 'Hold your hand at your chest' },
-    { k: 'swing', t: 'Swing', d: () => 'Drop your hand down and back, then swing it up in front of you. The game lets go of the ball for you.', todo: 'Throw two straight balls. The game learns your arm from these' },
+    { k: 'hold', t: 'Pick Up the Ball', d: () => 'Hold both hands together at your chest for a moment, as if the ball were in them. It jumps into your bowling hand.', todo: 'Hold both hands at your chest' },
+    { k: 'swing', t: 'Swing', d: () => 'Drop your bowling hand down and back, then swing it up in front of you. The game lets go of the ball for you.', todo: 'Throw two straight balls. The game learns your arm from these' },
     { k: 'aim', t: 'Aim', d: () => `Swing across your body to send the ball ${across()}. Swing outward to send it ${away()}.`, todo: 'Throw one to each side' },
     { k: 'curl', t: 'Hook', d: () => `As the ball leaves, keep going and curl your arm across your body. The ball bends ${across()}.`, todo: 'Throw one with a curl' },
+    { k: 'point', t: 'Point With Your Hand', d: () => 'Between throws, raise one hand and hold it for a moment. It becomes a pointer. Close your hand on a button to press it, or hold still. Lower it to bowl.', todo: 'Raise one hand and hold it there' },
   ];
   async function load() {
     if (coach) return; [coach, you] = await Promise.all([makeFigure(), makeFigure({ body: 0xffc63d, joint: 0xe0a22a })]); scene.add(coach.o, you.o); ball2 = new THREE.Mesh(S.ball.geometry, S.ball.material); scene.add(ball2);
@@ -23,11 +25,11 @@ export function createLearn({ scene, S, P, A, world, hand, big }) {
   const dots = () => { $('lDots').innerHTML = STEPS.map((s, i) => `<i class="${i === L.step ? 'on' : ''} ${L.done[i] ? 'ok' : ''}"></i>`).join(''); };
   function show() { const s = STEPS[L.step]; $('lNo').textContent = `Step ${L.step + 1} of ${STEPS.length}`; $('lT').textContent = s.t; $('lD').textContent = s.d(); $('lBack').disabled = !L.step; $('lNext').textContent = L.step === STEPS.length - 1 ? 'Finish' : L.cam && !L.done[L.step] ? 'Skip Step' : 'Next'; $('lCam').hidden = L.cam; $('lYou').hidden = !L.cam; status(s.todo); dots(); }
   function status(t, ok = false) { if ($('lYou').textContent !== t) $('lYou').textContent = t; $('lYou').className = ok ? 'ok' : ''; }
-  function go(i) { if (i >= STEPS.length) return finish(); L.step = Math.max(0, i); L.t = 0; L.thrown = false; L.ok = 0; L.left = L.right = false; L.next = 0; L.n = 0; swing.reset(); P.removeBall(world); P.resetPins(world); show(); }
+  function go(i) { if (i >= STEPS.length) return finish(); L.step = Math.max(0, i); L.t = 0; L.thrown = false; L.ok = 0; L.left = L.right = false; L.next = 0; L.n = 0; turn.lowered(); turn.rest(swing); P.removeBall(world); P.resetPins(world); show(); }
   function win(t) { if (L.next) return; L.done[L.step] = true; status(t, true); A.play('confirm', .7); L.next = 2; dots(); $('lNext').textContent = L.step === STEPS.length - 1 ? 'Finish' : 'Next'; }
   let ended = () => {};
   function finish() { const g = L.cam && L.raws.length === 2 ? { warm: L.raws.map(r => ({ raw: r.raw, hook: r.hook || 0 })), bias: (L.raws[0].raw + L.raws[1].raw) / 2, hookBias: ((L.raws[0].hook || 0) + (L.raws[1].hook || 0)) / 2 } : null; ended({ cam: L.cam, learned: g }); }
-  function start(cb) { ended = cb; on = true; L = { step: 0, t: 0, done: [], cam: false, raws: [], x: 0, tx: 0 }; coach.reset(); you.reset(); $('learn').hidden = false; go(0); }
+  function start(cb) { ended = cb; on = true; L = { step: 0, t: 0, done: [], cam: false, raws: [], x: 0, tx: 0 }; coach.reset(); you.reset(); turn.reset(); swing.sleep(); $('learn').hidden = false; go(0); }
   function stop() { on = false; $('learn').hidden = true; hide(); P.removeBall(world); P.resetPins(world); }
   function camOn() { L.cam = true; L.t = 0; P.removeBall(world); P.resetPins(world); show(); }
   function throwBall(o) { P.resetPins(world); P.throwBall(world, o); A.land(o.speed, o.x); }
@@ -35,16 +37,18 @@ export function createLearn({ scene, S, P, A, world, hand, big }) {
   /* ---- the player, from the webcam ---- */
   let handOk = false, seen = 0;
   function lookAt(lm) { const v = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > -.02 && lm[i].x < 1.02 && lm[i].y < 1.02, W = side() > 0 ? 16 : 15; if (!v(11) || !v(12)) return 'I need to see both shoulders'; const cx = (lm[11].x + lm[12].x) / 2; if (cx < .22) return 'Step to your left'; if (cx > .78) return 'Step to your right'; if (tooClose(lm)) return 'Step back a little'; if ((lm[23].y + lm[24].y - lm[11].y - lm[12].y) / 2 < .13) return 'Come a little closer'; handOk = v(W); return handOk ? '' : `I can't see your ${hand()} hand`; }
-  function onPose(lm, wl, t) {
-    if (!on || !L.cam) return; if (!lm) return; /* a skipped picture or two is normal: update() says so once you have been gone a while */ seen = performance.now(); L.miss = lookAt(lm); you.pose(fromTracker(wl, lm), 0); L.tx = Math.max(-.42, Math.min(.42, (.5 - (lm[11].x + lm[12].x) / 2) * 2.1 * view.k)); const k = STEPS[L.step].k, W = side() > 0 ? 16 : 15;
-    if (L.next) return; if (k === 'line') { if (L.tx < -.16) L.left = true; if (L.tx > .16) L.right = true; if (L.left && L.right) win('That\'s it'); else if (L.left || L.right) status(`Now to the ${L.left ? 'right' : 'left'}`); return; }
-    if (k === 'stand' || world.ball) { if (!(world.ball && swing.state === 'follow')) return; } if ((lm[W].visibility ?? 1) < (swing.state === 'idle' ? .3 : .05)) return;
-    const e = swing.push({ t, x: -wl[W].x, ...handUp(wl, lm, W) }); if (e) event(e, k);
+  function onPose(lm, wl, t, asp = 16 / 9) {
+    if (!on || !L.cam) return; turn.see(t, lm, asp); if (!lm) return; /* a skipped picture or two is normal: update() says so once you have been gone a while */ seen = performance.now(); L.miss = lookAt(lm); you.pose(fromTracker(wl, lm), 0); L.tx = Math.max(-.42, Math.min(.42, (.5 - (lm[11].x + lm[12].x) / 2) * 2.1 * view.k)); const k = STEPS[L.step].k, W = side() > 0 ? 16 : 15;
+    const can = ['hold', 'swing', 'aim', 'curl'].includes(k) && !world.ball && !L.next, right = side() > 0;
+    if (L.next && swing.state !== 'follow') return; /* the curl of a throw is read after it is let go */ if (k === 'point') { if (turn.push(t, lm, swing, right, false) === 'raise') win('That hand is your pointer now'); else if (!turn.fresh) status('Lower your hands first'); else status(STEPS[L.step].todo); return; } if (k === 'line') { if (L.tx < -.16) L.left = true; if (L.tx > .16) L.right = true; if (L.left && L.right) win('That\'s it'); else if (L.left || L.right) status(`Now to the ${L.left ? 'right' : 'left'}`); return; }
+    if (k === 'stand') return; const e = (lm[W].visibility ?? 1) >= .05 ? swing.push({ t, x: -wl[W].x, ...handUp(wl, lm, W) }) : null; if (e) event(e, k);
+    /* one hand up is only a pointer in its own step */
+    const c = turn.push(t, lm, swing, right, can && !world.ball); if (c === 'raise') turn.lowered(); if (c === 'throw') event({ type: 'ready' }, k); if (c === 'rest' && !world.ball && !L.next) status('Hold both hands at your chest');
   }
   function event(e, k) {
     const bias = L.raws.length === 2 ? (L.raws[0].raw + L.raws[1].raw) / 2 : 0, straight = k === 'swing';
-    if (e.type === 'ready') { A.play('pop', .7); if (k === 'hold') win('Got it'); else status('Got the ball. Drop back and swing'); return; } if (k === 'hold') return;
-    if (e.type === 'slow') return status('A bit faster on the way up'); if (e.type === 'cancel') return status('Hold your hand at your chest again');
+    if (e.type === 'swing') return; if (e.type === 'ready') { A.play('pop', .7); if (k === 'hold') win('Got it'); else status('Got the ball. Drop back and swing'); return; } if (k === 'hold') return;
+    if (e.type === 'slow') return status('A bit faster on the way up'); if (e.type === 'cancel') return status('Hold both hands at your chest again');
     if (e.type === 'release') { const d = straight ? 0 : e.raw - bias; throwBall({ x: L.x, angle: laneAngle(d, true), speed: ballSpeed(e.peak) }); L.wait = 0;
       if (straight) { L.raws.push({ raw: e.raw }); if (L.raws.length > 2) L.raws.shift(); if (++L.n >= 2) win('Two good throws. I know your swing now'); else status('Good throw. One more, straight'); }
       if (k === 'aim') { if (d < -5) L.left = true; if (d > 5) L.right = true; if (L.left && L.right) win('Both ways'); else status(Math.abs(d) <= 5 ? 'That one was straight. Swing more to the side' : `Now send one ${L.left ? 'right' : 'left'}`); } return; }

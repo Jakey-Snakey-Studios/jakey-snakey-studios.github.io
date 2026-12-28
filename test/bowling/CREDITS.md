@@ -52,7 +52,7 @@ All by Kevin MacLeod (incompetech.com), CC BY 4.0 (creativecommons.org/licenses/
 ## Fonts and Code
 - Chango and Fredoka, Open Font License
 - three.js, MIT
-- MediaPipe body tracking, Apache 2.0
+- MediaPipe body and hand tracking (Pose Landmarker, Hand Landmarker) by Google, Apache 2.0
 - Bullet physics through ammo.js, zlib licence
 - Lanes, walls, signs and the pin machine built in Blender for this game
 
