@@ -1,5 +1,10 @@
 # Motion Bowling Changelog
 
+## 0.9.4 (28 Dec 2026): First In Line
+- Tracking comes first. On some computers, drawing the game slowed body tracking to a crawl. The game now draws 30 pictures a second there, and remembers it for a week.
+- The hand pointer moves on every drawn picture and is matched to how fast your camera is really read.
+- A long freeze no longer stops the tracking for good.
+
 ## 0.9.3 (28 Dec 2026): Fast Eyes
 - Faster webcams work properly. At 60 pictures a second the ball often could not be picked up, because tiny shakes in the tracking looked like the hand moving.
 - Body tracking runs on its own thread, so a fast camera no longer slows the picture down.
