@@ -5,11 +5,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Aim {
   constructor() { this.reset(); }
   reset() { this.up = false; this.side = 0; this.w = 0; this.p = null; this.t = 0; this.lost = 0; }
+  /* gap: seconds between two readings, measured by camrate.js. More readings mean less shake to hide, so the pointer follows the hand more closely on a fast camera (k) */
+  gap = 1 / 30;
   /* lm: picture landmarks (not mirrored: the player's right is the smaller x), aspect: picture width / height, t: seconds */
   push(lm, aspect, t) {
-    const vis = i => (lm[i].visibility ?? 1) > .5, dt = clamp(t - this.t, .001, .2); this.t = t;
+    const vis = i => (lm[i].visibility ?? 1) > .5, dt = t > this.t ? clamp(t - this.t, .004, .2) : this.gap, k = Math.min(2, Math.max(1, Math.sqrt(1 / 30 / this.gap))); this.t = t;
     if (!vis(11) || !vis(12)) return this.miss(dt);
-    const w = Math.max(.02, Math.abs(lm[11].x - lm[12].x) * aspect); this.w = this.w ? this.w + (w - this.w) * (w > this.w ? .08 : .03) : w;
+    const w = Math.max(.02, Math.abs(lm[11].x - lm[12].x) * aspect); this.w = this.w ? this.w + (w - this.w) * (1 - Math.exp(-dt * (w > this.w ? 2.5 : .9))) : w;
     const cx = (lm[11].x + lm[12].x) / 2, cy = (lm[11].y + lm[12].y) / 2, of = i => ({ x: (cx - lm[i].x) * aspect / this.w, y: (cy - lm[i].y) / this.w, ok: (lm[i].visibility ?? 1) > .4 && lm[i].y < 1.03 });
     const R = of(16), L = of(15), at = s => s > 0 ? R : L;
     /* the higher hand leads, and keeps the lead until it goes down */
@@ -17,11 +19,20 @@ export class Aim {
     this.lost = 0; const h = at(this.side), raw = { x: clamp((h.x * this.side + .7) / 2.4, -.02, 1.02), y: clamp((.7 - h.y) / 1.5, -.02, 1.02) }; if (this.side < 0) raw.x = 1 - raw.x;
     if (!this.p) return this.p = { ...raw, vx: 0, vy: 0 };
     /* steady when slow, quick when fast */
-    for (const k of ['x', 'y']) { const v = (raw[k] - this.p[k]) / dt, s = this.p['v' + k] += (v - this.p['v' + k]) * .35, a = 1 - Math.exp(-dt * 6.28 * (.7 + Math.abs(s) * 2.2)); this.p[k] += (raw[k] - this.p[k]) * a; }
+    for (const q of ['x', 'y']) { const v = (raw[q] - this.p[q]) / dt, s = this.p['v' + q] += (v - this.p['v' + q]) * (1 - Math.exp(-dt * 14)), a = 1 - Math.exp(-dt * 6.28 * k * (1 + Math.abs(s) * 5)); this.p[q] += (raw[q] - this.p[q]) * a; }
     return this.p;
   }
   /* a blurred picture or two is normal, so keep the last spot for a moment */
   miss(dt) { this.lost += dt; if (this.lost > .4) { this.up = false; this.p = null; } return this.p; }
+}
+/* The pointer as drawn. A webcam sends 15 to 30 pictures a second and the screen shows far more, so between pictures the pointer carries on the way the hand was going, then settles.
+   p: what Aim last gave, age: seconds since that picture */
+export class Glide {
+  constructor() { this.at = null; }
+  tick(p, dt, age = 0) {
+    if (!p) return this.at = null; const lead = Math.min(age, .07) * .7, x = p.x + p.vx * lead, y = p.y + p.vy * lead; if (!this.at) return this.at = { x, y };
+    /* small shakes are followed gently, real moves at once */ const a = 1 - Math.exp(-dt * (5 + 35 * Math.min(1, Math.hypot(x - this.at.x, (y - this.at.y) * .56) / .012))); this.at.x += (x - this.at.x) * a; this.at.y += (y - this.at.y) * a; return this.at;
+  }
 }
 /* boxes: [{ key, x, y, w, h }] in pixels. Returns { key, k: 0..1 filled, press } */
 export class Dwell {
@@ -44,25 +55,27 @@ export const bothUp = lm => [0, 11, 12, 15, 16].every(i => (lm[i].visibility ?? 
 
 /* root(): the screen in use, or null. skip: ids the hand can't press. onAim(): a button came under the hand */
 export function createHands({ root, skip = [], onAim = () => {}, onPress = () => {} }) {
-  const aim = new Aim(), dwell = new Dwell(), el = document.createElement('div'), tip = document.createElement('div'); el.id = 'hand'; tip.id = 'tip'; el.innerHTML = '<i></i>';
-  for (const q of [el, tip]) { q.popover = 'manual'; document.body.append(q); } let at = null, last = 0, lit = null, shown = '', seen = 0;
+  const aim = new Aim(), dwell = new Dwell(), glide = new Glide(), el = document.createElement('div'), tip = document.createElement('div'); el.id = 'hand'; tip.id = 'tip'; el.innerHTML = '<i></i>';
+  for (const q of [el, tip]) { q.popover = 'manual'; document.body.append(q); } let at = null, last = 0, lit = null, shown = '', seen = 0, goal = null, goalAt = 0;
   const top = (q, on) => { if (on !== q.matches(':popover-open')) on ? q.showPopover() : q.hidePopover(); }, light = b => { if (lit === b) return; lit?.classList.remove('aimed'); lit = b; if (b) { b.classList.add('aimed'); onAim(); } };
   const idOf = b => b.id || `${b.parentElement.id}:${b.dataset.k}`;
-  function off() { if (!at) return; at = null; light(null); top(el, false); top(tip, false); shown = ''; aim.reset(); dwell.fresh(); }
+  function off() { goal = null; if (!at) return; at = null; light(null); top(el, false); top(tip, false); shown = ''; aim.reset(); dwell.fresh(); }
   function say(t) { if (t !== shown) { shown = t; tip.textContent = t; } top(tip, !!t); }
+  /* call once for every drawn frame: moves the pointer smoothly between camera pictures */
+  function tick(dt) { const q = glide.tick(goal, dt, (performance.now() - goalAt) / 1000); if (q) el.style.transform = `translate(${(q.x * innerWidth).toFixed(1)}px,${(q.y * innerHeight).toFixed(1)}px)`; }
   function push(lm, aspect, t) {
-    const r = root(); if (!r) return off(); const dt = clamp(t - last, 0, .1); last = t;
+    const r = root(); if (!r) return off(); const dt = clamp(t - last, 0, .1); last = t; if (t < seen) seen = t;
     /* a new screen opens above the pointer, so lift the pointer back on top of it */
     if (r !== at) { at = r; light(null); dwell.fresh(); top(el, false); top(tip, false); shown = ''; }
-    const p = lm ? aim.push(lm, aspect, t) : aim.miss(dt); if (lm) seen = t;
+    const p = lm ? aim.push(lm, aspect, t) : aim.miss(dt); if (lm) seen = t; goal = p; goalAt = performance.now();
     if (!p) { dwell.push(null, [], dt); light(null); top(el, false); return say(t - seen > 1.5 ? 'Step into view to use your hands' : 'Raise a hand to point. Hold still on a button to press it'); }
     const x = p.x * innerWidth, y = p.y * innerHeight, all = new Map(), boxes = [];
     /* near the end of a card row, the row slides */
     let slides = false; for (const s of r.querySelectorAll('.strip')) { const b = s.getBoundingClientRect(), z = b.width * .13; if (y < b.top - 10 || y > b.bottom + 10) continue; const v = x > b.left - 30 && x < b.left + z ? (x - b.left - z) / z : x > b.right - z && x < b.right + 30 ? (x - b.right + z) / z : 0, room = v < 0 ? s.scrollLeft > 2 : s.scrollLeft < s.scrollWidth - s.clientWidth - 2; if (v && room) { s.scrollLeft += clamp(v, -1, 1) * 900 * dt + Math.sign(v) * 2; slides = true; } }
     if (!slides) for (const b of r.querySelectorAll('button')) { if (b.disabled || !b.offsetParent || skip.includes(b.id)) continue; let q = b.getBoundingClientRect(), l = q.left, rt = q.right; const s = b.closest('.strip'); if (s) { const c = s.getBoundingClientRect(); l = Math.max(l, c.left); rt = Math.min(rt, c.right); if (rt - l < q.width * .4) continue; } const key = idOf(b); all.set(key, b); boxes.push({ key, x: l, y: q.top, w: rt - l, h: q.height }); }
-    const o = dwell.push({ x, y }, boxes, dt); say(''); top(el, true); el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; el.style.setProperty('--k', o.k); el.classList.toggle('slide', slides); const b = all.get(o.key) || null; light(b); if (o.press) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); b.click(); onPress(); }
+    const o = dwell.push({ x, y }, boxes, dt); say(''); top(el, true); el.style.setProperty('--k', o.k); el.classList.toggle('slide', slides); const b = all.get(o.key) || null; light(b); if (o.press) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); b.click(); onPress(); }
   }
-  return { push, off };
+  return { push, off, tick, set gap(s) { aim.gap = s; } };
 }
 /* true when both arms are coming up together, close to the body: the pause sign, not a bowling swing with the other arm out for balance */
 export class Twin {
