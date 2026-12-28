@@ -4,7 +4,7 @@ import * as A from './audio.js';
 import { createStage } from './stage.js';
 import { createFx } from './fx.js';
 import { ALLEYS, BALLS, PINS, BONUS } from './alleys.js';
-import { openWebcam, wideness } from './webcam.js'; import { Steady } from './steady.js';
+import { openWebcam, wideness, setSpeed } from './webcam.js'; import { CamRate } from './camrate.js'; import { Steady } from './steady.js';
 import { frames, gameOver, freshRack, marks, soFar, streak } from './scoring.js';
 import { Bowler, pull, flick, FLICK, HAND, script, CPU_GO } from './bowler.js';
 import { createHands, bothUp, Twin } from './hands.js';
@@ -211,11 +211,14 @@ let lastV = -1; const steady = new Steady();
 function pump(now, meta) {
   video.requestVideoFrameCallback(pump); if (asleep || video.readyState < 2 || video.currentTime === lastV) return; lastV = video.currentTime;
   /* time each picture by when the camera took it */
-  track.lag = meta?.captureTime ? performance.now() - meta.captureTime : 0; marker.look(video, meta?.mediaTime ?? performance.now() / 1000);
+  track.lag = meta?.captureTime ? performance.now() - meta.captureTime : 0; const t = meta?.mediaTime ?? performance.now() / 1000; rate.shot(t); marker.look(video, t);
 }
+/* the check at the start of the game: how fast the camera is and how much of it the tracking can read. The pointer is set to match, and a camera that is too fast for this computer is slowed down */
+const rate = new CamRate(); let slowed = 0;
+function match(t) { rate.read(t); hands.gap = rate.gap; const n = slowed < 2 ? rate.better : 0; if (n) { slowed++; console.info(`camera ${rate.fps.toFixed(0)}, read ${rate.reads.toFixed(0)}: asking for ${n}`); rate.reset(); setSpeed(video.srcObject, n); } }
 /* one read camera picture, back from the tracking thread. The pointer takes every one; the throw gets them at an even 30 a second, however fast the camera is */
 function see(lm, wl, t) {
-  if (asleep) return; track.ms = marker?.ms ?? 0; track.n++; hands.push(lm, video.videoWidth / video.videoHeight, performance.now() / 1000);
+  if (asleep) return; track.ms = marker?.ms ?? 0; track.n++; match(t); hands.push(lm, video.videoWidth / video.videoHeight, t);
   const even = steady.push(t, lm, wl); if (!even) return; ({ t, lm, wl } = even);
   if (learn.on) learn.onPose(lm, wl, t); else if (lm && G.mode === 'cam') mini.pose(lm, wl, G.hand === 'right' ? 'r' : 'l');
   if (lm) onPose(lm, wl, t); else { track.ok = false; camSay("Can't see you yet"); if (!learn.on) lost('body'); }
@@ -237,7 +240,7 @@ async function openCam(tell) {
   if (marker && live()) return true; tell('Starting Camera…');
   try {
     const st = await openWebcam();
-    video.srcObject = st; lastV = -1; upT = 0; steady.reset(); twin.b = []; swing.reset(); await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
+    video.srcObject = st; lastV = -1; upT = 0; steady.reset(); rate.reset(); slowed = 0; twin.b = []; swing.reset(); await video.play(); view.k = wideness(video); { const q = st.getVideoTracks()[0].getSettings(); TP.info.camera = { w: q.width, h: q.height, fps: q.frameRate }; }
     tell('Loading Tracker…'); mini ||= await createMini(R);
     const cold = !marker; if (cold) { const { createTracker } = await import('./tracker.js'); marker = await createTracker({ page: new URLSearchParams(location.search).has('onpage'), onPose: see }); track.on = marker.on; }
     if (document.hasFocus()) rest(false); if (cold) pump(); if (!live()) camErr = GONE; return live();
@@ -342,8 +345,9 @@ addEventListener('pointerup', e => {
 
 /* ---------- loop ---------- */
 const cap = Number(qs.get('cap')) || 0, fast = TEST && Number(qs.get('speed')) || 1; let prev = performance.now(), acc = 0, fN = 0, fT = prev, T = 0; const cost = [];
+let handT = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (G.mode === 'cam' && marker && !opening && !asleep && !wiping && !live() && !['oops', 'pause', 'over'].some(q => $(q).open)) gone(); if (window.HOLD || (asleep || G.paused) && !redraw) { prev = now; return; } redraw = false; if (cap && now - prev < 1000 / cap - 2) return;
+  requestAnimationFrame(frame); /* the pointer moves on every picture, on the pause screen too */ if (!asleep) hands.tick(Math.min(.1, (now - handT) / 1000)); handT = now; if (G.mode === 'cam' && marker && !opening && !asleep && !wiping && !live() && !['oops', 'pause', 'over'].some(q => $(q).open)) gone(); if (window.HOLD || (asleep || G.paused) && !redraw) { prev = now; return; } redraw = false; if (cap && now - prev < 1000 / cap - 2) return;
   const c0 = performance.now(), dt = Math.min(.05, (now - prev) / 1000); prev = now; T += dt; if (!G.paused) play(dt); draw(dt); if (TEST) { const ms = performance.now() - c0; cost.push(ms); if (ms > 25) (window.SLOW ||= []).push(`${G.phase} ${ms | 0}ms st${(G.st || 0).toFixed(1)}`); if (cost.length > 600) cost.shift(); }
   fN++; if (now - fT > 1000) { const s = (now - fT) / 1000; text('rF', `${Math.round(fN / s)} fps`); text('rT', G.mode === 'cam' ? `${Math.round(track.n / s)}/s, ${track.ms.toFixed(0)} ms` : 'Mouse'); fN = track.n = 0; fT = now; }
 }
@@ -389,4 +393,4 @@ function draw(dt) {
 }
 S.use(save.alley); looks(); fx.ready(); strip(); panel(); $('menu').hidden = false; loadBar(1); $('load').classList.add('off'); requestAnimationFrame(frame); autoCam();
 if (/^(localhost|127\.)/.test(location.hostname)) setInterval(() => fetch('/ping').catch(() => {}), 20000);
-if (TEST) window.T = { bowler, hands, rest, get asleep() { return asleep; }, S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };
+if (TEST) window.T = { rate, get marker() { return marker; }, bowler, hands, rest, get asleep() { return asleep; }, S, scene, cam, G, learn, get mini() { return mini; }, get world() { return world; }, lane, swing, P, A, fx, frames, onPose, begin, launch, track, R, save, pickAlley, cost, strip, looks, toMenu, results, tick(dt) { T += dt; play(dt); draw(dt); } };
