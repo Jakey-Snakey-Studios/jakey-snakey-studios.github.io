@@ -15,6 +15,4 @@ export class CamRate {
   get gap() { return this.reads ? Math.min(.1, 1 / this.reads) : 1 / 30; }
   /* true after three and a half seconds. Only the last two are judged, so the slow first moments never count against the camera */
   get ready() { return this.from !== null && this.now - this.from > 3.5 && this.s.length > 10; }
-  /* the camera speed this computer can follow: the fastest usual one that the tracking reads nearly all of. 0 = leave it */
-  get better() { const f = this.fps, r = this.reads; if (!this.ready || f < 40 || r > f * .8) return 0; const n = [100, 60, 50, 30].find(k => k < f * .9 && k <= r * 1.15) ?? 30; return n; }
 }
