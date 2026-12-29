@@ -173,6 +173,22 @@ html.nocur,html.nocur *{cursor:none!important}
 .g.sv em{display:block}
 .offline .g:not(.sv) .im{filter:grayscale(1) brightness(.4)}
 
+/* the front page: one tile per group, each showing the games inside it */
+#gname{display:none;font-size:4.6rem;line-height:1.05;font-weight:700;white-space:nowrap;text-shadow:0 .15rem .8rem rgba(0,0,0,.6)}
+.home #gname{display:block}.home #logo{display:none}
+.home #hero{bottom:calc(var(--my) + 17.4rem)}
+.home .g{flex:1 1 0;width:auto;min-width:0}
+.home .g .im{display:grid;grid-template-columns:1fr 1fr;gap:.2rem;background:#000}
+.home .g .im>b{background:#15171c center/cover}
+.home .g .im.two>b{background-size:auto 100%}
+.home .g .nm{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;font-size:1.45rem;font-weight:700;color:var(--ink)}
+.g .nm s{text-decoration:none;font-weight:400;font-size:1.15rem;color:var(--soft);white-space:nowrap}
+@media (max-width:1366px){.home .g .nm{display:block}.home .g .nm s{display:block;margin-top:.15rem}.home #hero{bottom:calc(var(--my) + 18.6rem)}}
+.home #bPlay svg{display:none}.home #bPlay{padding:0 2.2rem}
+.home .ns{display:none!important}.offline .home.nosv #bPlay{display:inline-flex}
+#where{display:none;align-items:center;gap:1.2rem;font-size:1.5rem;font-weight:700;text-shadow:0 .1rem .5rem rgba(0,0,0,.8)}
+.ingroup #where{display:flex}.ingroup #brand{display:none}
+
 /* left alone: the menus step back and the game has the whole screen. The title comes back near the end with how to start.
    Nothing stays lit in one place for long, which also protects OLED TVs from burn-in. */
 @media (orientation:landscape){
@@ -180,7 +196,7 @@ html.nocur,html.nocur *{cursor:none!important}
 .idle #top{transform:translateY(-2rem);opacity:0}
 .idle #top *{pointer-events:none}
 .idle #act{opacity:0;pointer-events:none}
-.idle #hero{transform:translateY(14.6rem)}
+.idle #hero{transform:translateY(14.6rem)}.idle.home #hero{transform:translateY(17.4rem)}
 .idle #ask{opacity:1}
 .idle #shade{opacity:0}.idle #shade2{opacity:1}
 .idle.film #hero,.idle.film #shade2{opacity:0}
@@ -193,6 +209,7 @@ html.nocur,html.nocur *{cursor:none!important}
 .pn .hd{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.4rem}
 .pn h2{font-size:2.4rem;line-height:1.15;font-weight:700}
 .it{display:flex;align-items:center;gap:1.4rem;min-height:max(5rem,56px);padding:.8rem 1.6rem;border-radius:.5rem;background:#1a1d23;text-align:left;transition:background-color .15s linear}
+.it[hidden]{display:none}
 .it:hover,.it:focus-visible,.it.padf{background:#2c313b}
 .it svg{width:2.1rem;height:2.1rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .it b{display:block;font-size:1.55rem;line-height:1.25}
@@ -221,7 +238,8 @@ html.nocur,html.nocur *{cursor:none!important}
 @media (orientation:landscape) and (max-height:520px){
 #hero{bottom:calc(var(--my) + 9.4rem);gap:.7rem}#brand{visibility:hidden}#logo{height:6.4rem;width:24rem}#logo.flat{width:28rem}
 #tag{font-size:1.15rem}.g{width:9.4rem}.g .nm{margin-top:.5rem;font-size:1rem}#shelf{gap:1rem}
-.b.play{font-size:1.3rem}.idle #hero{transform:translateY(9.4rem)}#ask{top:calc(100% - 3.4rem);font-size:1.3rem}
+#gname{font-size:3rem}.home #hero{bottom:calc(var(--my) + 12.6rem)}.ingroup #logo{height:4.8rem}.home .g .im{aspect-ratio:2/1}.home .g .nm{font-size:1.1rem}.g .nm s{font-size:.95rem}#where{font-size:1.2rem}
+.b.play{font-size:1.3rem}.idle #hero{transform:translateY(9.4rem)}.idle.home #hero{transform:translateY(11.6rem)}#ask{top:calc(100% - 3.4rem);font-size:1.3rem}
 }
 /* held upright: the clip on top, then the game, then every game to scroll through */
 @media (orientation:portrait){
@@ -231,7 +249,8 @@ html{font-size:clamp(13px,1.7vw,22px)}
 #stage{position:sticky;top:0;height:56.25vw;z-index:2;inset:auto;width:100%;padding-top:0}
 #shade,#shade2,#ask,#brand,#bFull{display:none}
 #tap{height:56.25vw;bottom:auto;z-index:3}
-#top{z-index:4;left:auto;top:max(14px,env(safe-area-inset-top))}
+#top{z-index:4;top:max(14px,env(safe-area-inset-top))}#top #bMenu{margin-left:auto}#where span{display:none}
+#gname{font-size:2.8rem;white-space:normal}.home #shelf{grid-template-columns:1fr 1fr}.home .g .nm{display:block}.home .g .nm s{display:block;margin-top:.2rem}
 #hero{position:static;width:auto;padding:1.8rem var(--mx) 0}#logo,#logo.flat{width:auto;height:auto;max-width:78vw;max-height:9rem}#tag{max-width:none;font-size:1.4rem}
 #act{width:100%}#bPlay{flex:1}
 #shelf{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:1.6rem 1.2rem;overflow:visible;padding-top:2.4rem}
@@ -249,13 +268,14 @@ html{font-size:clamp(13px,1.7vw,22px)}
   <div id="tap"></div>
   <div id="top">
     <div id="brand">Jakey Snakey</div>
+    <div id="where"><button class="b" id="bBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All Groups</button><span id="whereT"></span></div>
     <button class="b" id="bMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
   </div>
   <div id="hero">
-    <img id="logo" alt="">
+    <img id="logo" alt=""><h1 id="gname"></h1>
     <p id="tag"></p>
     <div id="act">
-      <button class="b play" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play</button>
+      <button class="b play" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span id="playT">Play</span></button>
       <div class="ns">Not Saved. Connect To Play.</div>
       <button class="b sq" id="bPause" aria-label="Pause Demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pIc" d="M9 5v14M15 5v14"/></svg></button>
       <button class="b sq" id="bFull" aria-label="Full Screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -268,6 +288,7 @@ html{font-size:clamp(13px,1.7vw,22px)}
     <div class="hd"><h2>Menu</h2><button class="b sq" id="menuX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <button class="it" id="mFull"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><div><b id="mFullT">Full Screen</b><span>Best on the TV. Games you start stay full screen too.</span></div></button>
     <button class="it" id="bOff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><div><b>Offline Mode</b><span>Save games to play with no internet. <i id="offN" style="font-style:normal"></i></span></div></button>
+    <button class="it" id="mOut" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5l-7 7 7 7M3 12h18"/></svg><div><b>Back To Junior</b><span>Close the games.</span></div></button>
     <a class="it btn" href="/test/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 14h9"/></svg><div><b>Test Area</b><span>Try the next version of a game.</span></div></a>
     <a class="it btn" href="/lab/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg><div><b>Device Lab</b><span>Check how games run on this screen.</span></div></a>
   </div></div>
@@ -282,30 +303,11 @@ html{font-size:clamp(13px,1.7vw,22px)}
     <div class="st" id="offMsg"></div>
   </div></div>
 </div>
+<script src="games.js"></script>
 <script>
 'use strict';
-// The games, in show order. slug = the game's folder on the studio site. short = a shorter name for the shelf.
-// Each one has: showcase/clips/<slug>.mp4 (1080p, 60 fps) and <slug>-m.mp4 (720p, 60 fps, phones and tablets),
-// arcade/tex/scr-<slug>.webp (a frame of that clip) and arcade/tex/logo-<slug>.webp (the title from the game's own title screen).
-// studio/film/film.js films the clips; studio/film/logos.js takes the titles.
-const GAMES = [
-  {slug:'scrap-dome',     title:'Scrap Dome',      tag:'Car combat in the arena, and a whole city to wreck.',                     c:'#ff4a35'},
-  {slug:'void-ace',       title:'Void Ace',        tag:'Space combat and trading across the frontier.',                           c:'#ffc24a'},
-  {slug:'storm-talon',    title:'Storm Talon',     tag:'Air strike shooter over land and sea.',                                   c:'#ffa62b', flat:1},
-  {slug:'crumple-zone',   title:'Crumple Zone',    tag:'Soft-body crash sandbox in an open city.',                                c:'#ff4a35'},
-  {slug:'wreck-rally',    title:'Wreck Rally',     tag:'Top-down combat racing with guns, rockets, cops and choppers.',           c:'#ff4a35'},
-  {slug:'dead-mans-hand', title:"Dead Man's Hand", tag:'Light-gun western. From the saloon and the bank to the 4:10 Express and the Ridge Road.',     c:'#d9b04a', flat:1},
-  {slug:'steel-badge',    title:'Steel Badge',     tag:'Light-gun cop shooter. Two episodes, from the docks to Tower Siege.',      c:'#e8b923'},
-  {slug:'mech-storm',     title:'Mech Storm',      tag:'Giant mech city defence. Hold the wards against an alien swarm.',            c:'#ff8a1f', flat:1},
-  {slug:'dead-aim',       title:'Nobody Leaves Hollis Street', short:'Hollis Street', tag:'Light-gun zombie shooter. Seven levels, one night, one way out.', c:'#ef4336', flat:1},
-  {slug:'erebus',         title:'Erebus',          tag:'Light-gun demon shooter in a hellish moon base.',                         c:'#ff6a26'},
-  {slug:'bunker-zero',    title:'Bunker Zero',     tag:'Light-gun turret defence. One laser against a machine army and its giants.', c:'#3fe8ff'},
-  {slug:'gun-range',      title:'Gun Range',       tag:'Light-gun target shooting against the clock.',                            c:'#ff6a1f'},
-  {slug:'snakey-quest',   title:'Snakey Quest',    tag:'Sword and magic against goblins, trolls and dragonkin.',                  c:'#e0a94a'},
-  {slug:'demo-blaster',   title:'Demo Blaster',    tag:'Light-gun demolition. A giant robot, an arm cannon and a city to take apart.', c:'#ff5a1f'},
-  {slug:'motion-bowling', title:'Motion Bowling',  tag:'Bowl with your own arm on a webcam, or play with the mouse.',         c:'#d3271a'},
-  {slug:'motion-golf',    title:'Motion Golf',     tag:'A full driving range at home. Swing with your webcam, or play with the mouse.', c:'#e8a33c', flat:1},
-];
+// The games and their groups live in showcase/games.js, which Junior shares (as games.json).
+const GAMES = JSS_LIST.games, GROUPS = JSS_LIST.groups, bySlug = s => GAMES.find(g => g.slug === s);
 const RUN = 12;   // seconds on a game whose clip will not play; a game with a clip stays up for one pass of it
 const $ = id => document.getElementById(id), root = document.documentElement;
 const app = $('app'), stage = $('stage'), shelf = $('shelf'), hero = $('hero');
@@ -313,12 +315,27 @@ const small = !!(window.JSS_DEV && (JSS_DEV.phone || JSS_DEV.tab)), upright = ()
 const art = s => `../arcade/tex/scr-${s}.webp`, clip = s => `clips/${s}${small ? '-m' : ''}.mp4`;
 let cur = -1, vid = null, nextV = null, t = 0, paused = false, idleT = 0, last = performance.now(), later = 0, input = small ? 'touch' : 'mouse';
 
-GAMES.forEach((g, i) => {
-  const d = document.createElement('button'); d.className = 'g'; d.setAttribute('aria-label', g.title); d.tabIndex = -1;
-  d.innerHTML = `<span class="im" style="background-image:url(${art(g.slug)})"><span class="bar"><i></i></span><em title="Saved Offline"></em></span><span class="nm">${g.short || g.title}</span>`;
-  d.onclick = e => { e.stopPropagation(); if (i === cur && !upright()) playNow(); else { go(i, i > cur ? 1 : -1); if (upright()) app.scrollTo({ top: 0, behavior: 'smooth' }) } wake() };
-  shelf.appendChild(d); g.el = d; g.bar = d.querySelector('.bar i');
-});
+// Two views on one shelf. Front page: group is null and the shelf holds the groups. Inside a group: the shelf holds its games.
+let group = null, items = [];
+const film = it => it.slug || it.games[it.turn = (it.turn || 0) % it.games.length];   /* a group shows its games' films in turn */
+function view(gr, i, dir) {
+  if (cur >= 0 && items[cur]) items[cur].el.classList.remove('on');
+  group = gr; items = gr ? gr.games.map(bySlug) : GROUPS; cur = -1;
+  app.classList.toggle('home', !gr); app.classList.toggle('ingroup', !!gr); $('whereT').textContent = gr ? gr.title : ''; $('playT').textContent = gr ? 'Play' : 'Show Games';
+  shelf.textContent = '';
+  items.forEach((g, i) => {
+    const d = document.createElement('button'); d.className = 'g'; d.tabIndex = -1; d.setAttribute('aria-label', gr ? g.title : `${g.title}, ${g.games.length} Games`);
+    const im = gr ? `<span class="im" style="background-image:url(${art(g.slug)})">` : `<span class="im${g.games.length < 4 ? ' two' : ''}">` + g.games.slice(0, g.games.length < 4 ? 2 : 4).map(s => `<b style="background-image:url(${art(s)})"></b>`).join('');
+    const note = gr ? '' : `<s>${small && g.pc ? 'Best On PC' : g.games.length + ' Games'}</s>`;
+    d.innerHTML = im + `<span class="bar"><i></i></span><em title="Saved Offline"></em></span><span class="nm">${gr ? g.short || g.title : g.title}${note}</span>`;
+    d.onclick = e => { e.stopPropagation(); if (!group || i === cur && !upright()) { if (i !== cur) go(i, 0); playNow() } else { go(i, i > cur ? 1 : -1); if (upright()) app.scrollTo({ top: 0, behavior: 'smooth' }) } wake() };
+    shelf.appendChild(d); g.el = d; g.bar = d.querySelector('.bar i') });
+  marks(); if (dir !== undefined) app.scrollTo({ top: 0 }); go(i || 0, dir || 0);
+}
+const openGroup = (gr, slug, dir) => view(gr, Math.max(0, gr.games.indexOf(slug)), dir);
+const goHome = () => { if (group) view(null, GROUPS.indexOf(group), -1); wake() };
+function hopGroup(d) { if (group) openGroup(GROUPS[(GROUPS.indexOf(group) + d + GROUPS.length) % GROUPS.length], '', d); else go(cur + d, d) }
+function marks() { items.forEach(g => g.el.classList.toggle('sv', group ? !!OFF.saved[g.slug] : g.games.some(s => OFF.saved[s]))) }
 
 function mkVideo(slug) { const v = document.createElement('video');
   v.muted = v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.tabIndex = -1; v.dataset.slug = slug;
@@ -326,25 +343,26 @@ function mkVideo(slug) { const v = document.createElement('video');
 function drop(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'); v.load() } catch (e) {} v.remove() }
 
 function go(i, dir) {
-  i = (i + GAMES.length) % GAMES.length; const g = GAMES[i]; if (cur >= 0) { GAMES[cur].el.classList.remove('on'); GAMES[cur].bar.style.transform = '' } cur = i;
+  i = (i + items.length) % items.length; const g = items[i]; if (cur >= 0) { items[cur].el.classList.remove('on'); items[cur].bar.style.transform = '' } cur = i;
+  const slug = film(g);
   root.style.setProperty('--c', g.c); hero.style.setProperty('--dx', (dir < 0 ? -1.6 : 1.6) + 'rem');
-  const lg = $('logo'); lg.src = `../arcade/tex/logo-${g.slug}.webp`; lg.alt = g.title; lg.classList.toggle('flat', !!g.flat); $('tag').textContent = g.tag;
-  $('bPlay').setAttribute('aria-label', 'Play ' + g.title);
+  if (group) { const lg = $('logo'); lg.src = `../arcade/tex/logo-${slug}.webp`; lg.alt = g.title; lg.classList.toggle('flat', !!g.flat) } else $('gname').textContent = g.title;
+  $('tag').textContent = g.tag; $('bPlay').setAttribute('aria-label', group ? 'Play ' + g.title : 'Show ' + g.title);
   hero.classList.remove('swap'); void hero.offsetWidth; if (dir) hero.classList.add('swap');
   g.el.classList.add('on'); centre(!!dir); app.classList.remove('film'); t = 0;
-  history.replaceState(history.state, '', '#' + g.slug); offMark();
+  history.replaceState(history.state, '', location.pathname + location.search + '#' + (group ? slug : 'group-' + g.id)); try { sessionStorage.jssGroup = group ? group.id : '' } catch (e) {} offMark();
   // the new game's picture is up at once; its clip fades in over it as soon as it can play
-  const old = [...stage.children], pic = document.createElement('img'); pic.className = 'pic'; pic.alt = ''; pic.src = art(g.slug); stage.appendChild(pic);
+  const old = [...stage.children], pic = document.createElement('img'); pic.className = 'pic'; pic.alt = ''; pic.src = art(slug); stage.appendChild(pic);
   if (vid) { try { vid.pause() } catch (e) {} } vid = null;
   setTimeout(() => old.forEach(o => o.tagName === 'VIDEO' ? drop(o) : o.remove()), 480);
-  clearTimeout(later); const ready = nextV && nextV.dataset.slug === g.slug;
+  clearTimeout(later); const ready = nextV && nextV.dataset.slug === slug;
   if (!ready) { drop(nextV); nextV = null }
   later = setTimeout(start, ready ? 0 : 200);   /* flicking along the shelf doesn't start a download for every game passed */
 }
-function start() { if (gl) return; const g = GAMES[cur], v = vid = nextV && nextV.dataset.slug === g.slug ? nextV : mkVideo(g.slug); nextV = null; stage.appendChild(v);
+function start() { if (gl) return; const slug = film(items[cur]), v = vid = nextV && nextV.dataset.slug === slug ? nextV : mkVideo(slug); nextV = null; stage.appendChild(v);
   const show = () => { if (vid === v) { v.classList.add('on') } }; v.addEventListener('playing', show, { once: true });
   if (!paused) v.play().catch(() => {}) }
-function centre(smooth) { if (upright()) return; const el = GAMES[cur].el; shelf.scrollTo({ left: el.offsetLeft - (shelf.clientWidth - el.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' }) }
+function centre(smooth) { if (upright()) return; const el = items[cur].el; shelf.scrollTo({ left: el.offsetLeft - (shelf.clientWidth - el.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' }) }
 addEventListener('resize', () => centre(false));
 
 // runs once per screen refresh, on real time, so it is as smooth as the TV allows
@@ -353,18 +371,18 @@ function tick(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; if (cur < 0 || gl) return;
   const live = vid && vid.duration > 2 && !vid.dataset.err, run = live ? vid.duration : RUN, busy = document.querySelector('.pn.on');
   if (live) t = vid.currentTime; else if (!paused && !busy) t += dt;
-  GAMES[cur].bar.style.transform = `scaleX(${Math.min(1, t / run)})`;
+  items[cur].bar.style.transform = `scaleX(${Math.min(1, t / run)})`;
   if (paused || busy) return;
-  if (live && vid.ended || t >= run) { go(cur + 1, 1); return }
-  if (live && !nextV && t > run * .5 && !upright()) nextV = mkVideo(GAMES[(cur + 1) % GAMES.length].slug);   // have the next clip ready, so the change is instant
+  if (live && vid.ended || t >= run) { if (!group) items[cur].turn++; go(cur + 1, 1); return }
+  if (live && !nextV && t > run * .5 && !upright()) nextV = mkVideo(film(items[(cur + 1) % items.length]));   // have the next clip ready, so the change is instant
   idleT += dt; if (idleT > 9) { if (!app.classList.contains('idle')) setAsk(); app.classList.add('idle') }
   app.classList.toggle('film', idleT > 9 && t > 5 && t < run - 5);
 }
-function setAsk() { $('ask').innerHTML = input === 'pad' ? `Press <kbd>${window.JSSPAD && JSSPAD.ps ? '\u2715' : 'A'}</kbd> To Play` : input === 'keys' ? 'Press Enter To Play' : input === 'touch' ? 'Tap For Games' : 'Pull The Trigger Or Click For Games' }
+function setAsk() { $('ask').innerHTML = input === 'pad' ? `Press <kbd>${window.JSSPAD && JSSPAD.ps ? '\u2715' : 'A'}</kbd> ${group ? 'To Play' : 'For Games'}` : input === 'keys' ? group ? 'Press Enter To Play' : 'Press Enter For Games' : input === 'touch' ? 'Tap For Games' : 'Pull The Trigger Or Click For Games' }
 function wake() { idleT = 0; app.classList.remove('idle', 'film') }
 function setPause(p) { paused = p; if (vid) { if (p) vid.pause(); else vid.play().catch(() => {}) } $('pIc').setAttribute('d', p ? 'M8 5l11 7-11 7z' : 'M9 5v14M15 5v14'); $('bPause').setAttribute('aria-label', p ? 'Resume Demo' : 'Pause Demo'); wake() }
 
-function playNow() { const g = GAMES[cur]; if (!g) return; if (!navigator.onLine && !OFF.saved[g.slug]) { openOff(); return } if (isFull()) openGame(g); else location.href = `../${g.slug}/` }
+function playNow() { const g = items[cur]; if (!g) return; if (!group) { openGroup(g, '', 1); wake(); return } if (!navigator.onLine && !OFF.saved[g.slug]) { openOff(); return } if (isFull()) openGame(g); else location.href = `../${g.slug}/` }
 // A browser always leaves full screen when the page changes, so when the gallery is full screen, Play opens the game
 // inside it instead. The game's own back link, or the browser's Back, closes it and returns to that game.
 let gl = null;
@@ -389,6 +407,15 @@ function full() { const d = document; if (isFull()) (d.exitFullscreen || d.webki
 if (!(root.requestFullscreen || root.webkitRequestFullscreen)) $('bFull').style.display = $('mFull').style.display = 'none';
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => $('mFullT').textContent = isFull() ? 'Leave Full Screen' : 'Full Screen');
 
+// Opened from Junior (open.js): Junior holds full screen, and the Menu gets a way back.
+const inJunior = window.parent !== window;
+if (inJunior) { $('mOut').hidden = false; $('mOut').onclick = () => parent.postMessage({ jss: 'close' }, '*'); $('bFull').style.display = $('mFull').style.display = 'none' }
+// ?full=1: go full screen at once if the browser lets us, else on the first click or key
+if (/[?&]full=1/.test(location.search) && !inJunior && root.requestFullscreen) {
+  const ev = ['pointerup', 'keydown'], try1 = () => { if (isFull()) { ev.forEach(n => removeEventListener(n, try1, true)); return } root.requestFullscreen().then(() => ev.forEach(n => removeEventListener(n, try1, true))).catch(() => {}) };
+  ev.forEach(n => addEventListener(n, try1, true)); try1();
+}
+
 // ---- panels ----
 const panel = () => document.querySelector('.pn.on');
 const btns = p => [...p.querySelectorAll('button,a')].filter(b => b.offsetParent && !b.disabled);
@@ -401,6 +428,7 @@ $('bMenu').onclick = e => { e.stopPropagation(); openMenu() };
 $('menuX').onclick = closeMenu; $('mFull').onclick = () => { full(); closeMenu() };
 $('menu').onclick = e => { if (e.target === $('menu')) closeMenu() };
 
+$('bBack').onclick = e => { e.stopPropagation(); goHome(); blur() };
 $('bPlay').onclick = e => { e.stopPropagation(); playNow() };
 $('bPause').onclick = e => { e.stopPropagation(); setPause(!paused); blur() };
 $('bFull').onclick = e => { e.stopPropagation(); full(); blur() };
@@ -426,6 +454,7 @@ addEventListener('keydown', e => {
     return }
   if (k === 'Tab') { wake(); return }
   if (k === 'Enter') { if (document.activeElement && document.activeElement.matches('#top button,#act button')) return; e.preventDefault(); playNow() }
+  else if (k === 'Escape' || k === 'Backspace') { e.preventDefault(); goHome() }
   else if (k === 'ArrowRight') go(cur + 1, 1); else if (k === 'ArrowLeft') go(cur - 1, -1);
   else if (k === ' ') { e.preventDefault(); setPause(!paused) } else if (k === 'f' || k === 'F') full();
   else if (k === 'm' || k === 'M' || k === 'ArrowUp') { e.preventDefault(); openMenu(); return }
@@ -518,7 +547,7 @@ async function offLoad() {
 function offProg(slug) { const r = document.querySelector(`#off .row[data-s="${slug}"] .pg i`); if (r) r.style.width = Math.round((OFF.prog[slug] || 0) * 100) + '%'; const z = document.querySelector(`#off .row[data-s="${slug}"] .z`); if (z) z.textContent = 'Saving ' + Math.round((OFF.prog[slug] || 0) * 100) + '%' }
 function offRender() {
   const n = GAMES.filter(g => OFF.saved[g.slug]).length; $('offN').textContent = n ? n + ' Of ' + GAMES.length + ' Saved' : '';
-  document.querySelectorAll('.g').forEach((el, i) => el.classList.toggle('sv', !!OFF.saved[GAMES[i].slug]));
+  marks();
   if (!$('off').classList.contains('on')) return;
   const on = navigator.onLine;
   // controller: remember which game's row had the pad's highlight, so it stays there when the list redraws
@@ -539,7 +568,7 @@ function offRender() {
 }
 function offMark() {
   document.body.classList.toggle('offline', !navigator.onLine);
-  const g = GAMES[cur]; if (!g) return; const ns = !OFF.saved[g.slug];
+  const g = items[cur]; if (!g) return; const ns = !!group && !OFF.saved[g.slug];
   app.classList.toggle('nosv', ns);
 }
 function openOff() { closeMenu(); $('off').classList.add('on'); offRender(); focusIn($('off')) }
@@ -580,7 +609,7 @@ if (hasCache) navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(()
 
 
 // ---- game controller ----
-// The gallery reads the pad itself: left/right (D-pad or left stick) and LB/RB change game, A or Y plays the game,
+// The gallery reads the pad itself: left/right (D-pad or left stick) move along the shelf, LB/RB change group, A or Y opens the group or plays the game, B goes back to the groups,
 // X pauses the clip, View goes full screen, Start opens the Menu. Panels use the Studio Pad Kit (../studio/jss-pad.js): B closes them.
 window.JSS_PAD = {
   playing: () => !!gl || !panel(),   /* while a game is open the Pad Kit stays out of the way too */
@@ -603,8 +632,9 @@ window.JSS_PAD = {
     if (act) {
       const ax = p.axes[0] || 0, d = b(14) || ax < -.6 ? -1 : b(15) || ax > .6 ? 1 : 0;
       if (d) { if (d !== dir) { dir = d; rep = .42; go(cur + d, d) } else if ((rep -= dt) <= 0) { rep = .16; go(cur + d, d) } } else dir = 0;
-      if (edge(4)) go(cur - 1, -1);
-      if (edge(5)) go(cur + 1, 1);
+      if (edge(4)) hopGroup(-1);
+      if (edge(5)) hopGroup(1);
+      if (edge(1)) soon(goHome);
       if (edge(0) || edge(3)) soon(playNow);
       if (edge(2)) soon(() => setPause(!paused));
       if (edge(8)) full();
@@ -616,8 +646,11 @@ window.JSS_PAD = {
   requestAnimationFrame(loop);
 })();
 
-// open on the game in the link, or the first one
-{ const want = GAMES.findIndex(g => '#' + g.slug === location.hash); go(want >= 0 ? want : 0, 0) }
+// open on the front page, or on the group or game in the link. A game that sends you back returns you to the group you picked it from.
+{ const h = location.hash.slice(1), gi = GROUPS.findIndex(g => 'group-' + g.id === h); let last = ''; try { last = sessionStorage.jssGroup || '' } catch (e) {}
+  const gr = bySlug(h) && (GROUPS.find(g => g.id === last && g.games.includes(h)) || GROUPS.find(g => g.games.includes(h)));
+  const inside = GROUPS.find(g => 'open-' + g.id === h);   /* a Junior tile: straight into the group */
+  if (inside) openGroup(inside, ''); else if (gr) openGroup(gr, h); else view(null, Math.max(0, gi)) }
 requestAnimationFrame(tick);
 </script>
 <script src="../studio/jss-pad.js"></script>
