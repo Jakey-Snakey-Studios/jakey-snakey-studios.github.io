@@ -1,0 +1,299 @@
+{
+ "site": "https://jakey-snakey-studios.github.io/showcase/",
+ "groups": [
+  {
+   "id": "ios",
+   "title": "iOS Games",
+   "tag": "Ready for iPad and iPhone. Play with touch.",
+   "color": "#4fc3ff",
+   "madeForPC": false,
+   "url": "https://jakey-snakey-studios.github.io/showcase/#open-ios",
+   "games": [
+    "scrap-dome",
+    "void-ace",
+    "storm-talon",
+    "crumple-zone",
+    "wreck-rally",
+    "bunker-zero"
+   ]
+  },
+  {
+   "id": "controller",
+   "title": "Controller Games",
+   "tag": "Pick up an Xbox or PlayStation controller.",
+   "color": "#ffb347",
+   "madeForPC": true,
+   "url": "https://jakey-snakey-studios.github.io/showcase/#open-controller",
+   "games": [
+    "snakey-quest",
+    "mech-storm",
+    "scrap-dome",
+    "void-ace",
+    "storm-talon",
+    "crumple-zone",
+    "wreck-rally"
+   ]
+  },
+  {
+   "id": "lightgun",
+   "title": "Light Gun Games",
+   "tag": "Aim at the screen and pull the trigger. A mouse works too.",
+   "color": "#ff4a35",
+   "madeForPC": true,
+   "url": "https://jakey-snakey-studios.github.io/showcase/#open-lightgun",
+   "games": [
+    "steel-badge",
+    "dead-mans-hand",
+    "dead-aim",
+    "bunker-zero",
+    "erebus",
+    "demo-blaster",
+    "gun-range"
+   ]
+  },
+  {
+   "id": "motion",
+   "title": "Motion Games",
+   "tag": "Stand up and play with your whole body, on a webcam.",
+   "color": "#2bdc8a",
+   "madeForPC": true,
+   "url": "https://jakey-snakey-studios.github.io/showcase/#open-motion",
+   "games": [
+    "motion-bowling",
+    "motion-golf"
+   ]
+  }
+ ],
+ "games": [
+  {
+   "slug": "scrap-dome",
+   "title": "Scrap Dome",
+   "short": "Scrap Dome",
+   "tag": "Car combat in the arena, and a whole city to wreck.",
+   "color": "#ff4a35",
+   "groups": [
+    "ios",
+    "controller"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/scrap-dome/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-scrap-dome.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-scrap-dome.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/scrap-dome.mp4"
+  },
+  {
+   "slug": "void-ace",
+   "title": "Void Ace",
+   "short": "Void Ace",
+   "tag": "Space combat and trading across the frontier.",
+   "color": "#ffc24a",
+   "groups": [
+    "ios",
+    "controller"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/void-ace/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-void-ace.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-void-ace.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/void-ace.mp4"
+  },
+  {
+   "slug": "storm-talon",
+   "title": "Storm Talon",
+   "short": "Storm Talon",
+   "tag": "Air strike shooter over land and sea.",
+   "color": "#ffa62b",
+   "groups": [
+    "ios",
+    "controller"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/storm-talon/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-storm-talon.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-storm-talon.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/storm-talon.mp4"
+  },
+  {
+   "slug": "crumple-zone",
+   "title": "Crumple Zone",
+   "short": "Crumple Zone",
+   "tag": "Soft-body crash sandbox in an open city.",
+   "color": "#ff4a35",
+   "groups": [
+    "ios",
+    "controller"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/crumple-zone/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-crumple-zone.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-crumple-zone.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/crumple-zone.mp4"
+  },
+  {
+   "slug": "wreck-rally",
+   "title": "Wreck Rally",
+   "short": "Wreck Rally",
+   "tag": "Top-down combat racing with guns, rockets, cops and choppers.",
+   "color": "#ff4a35",
+   "groups": [
+    "ios",
+    "controller"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/wreck-rally/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-wreck-rally.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-wreck-rally.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/wreck-rally.mp4"
+  },
+  {
+   "slug": "dead-mans-hand",
+   "title": "Dead Man's Hand",
+   "short": "Dead Man's Hand",
+   "tag": "Light-gun western. From the saloon and the bank to the 4:10 Express and the Ridge Road.",
+   "color": "#d9b04a",
+   "groups": [
+    "lightgun"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/dead-mans-hand/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-dead-mans-hand.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-dead-mans-hand.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/dead-mans-hand.mp4"
+  },
+  {
+   "slug": "steel-badge",
+   "title": "Steel Badge",
+   "short": "Steel Badge",
+   "tag": "Light-gun cop shooter. Two episodes, from the docks to Tower Siege.",
+   "color": "#e8b923",
+   "groups": [
+    "lightgun"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/steel-badge/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-steel-badge.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-steel-badge.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/steel-badge.mp4"
+  },
+  {
+   "slug": "mech-storm",
+   "title": "Mech Storm",
+   "short": "Mech Storm",
+   "tag": "Giant mech city defence. Hold the wards against an alien swarm.",
+   "color": "#ff8a1f",
+   "groups": [
+    "controller"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/mech-storm/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-mech-storm.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-mech-storm.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/mech-storm.mp4"
+  },
+  {
+   "slug": "dead-aim",
+   "title": "Nobody Leaves Hollis Street",
+   "short": "Hollis Street",
+   "tag": "Light-gun zombie shooter. Seven levels, one night, one way out.",
+   "color": "#ef4336",
+   "groups": [
+    "lightgun"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/dead-aim/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-dead-aim.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-dead-aim.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/dead-aim.mp4"
+  },
+  {
+   "slug": "erebus",
+   "title": "Erebus",
+   "short": "Erebus",
+   "tag": "Light-gun demon shooter in a hellish moon base.",
+   "color": "#ff6a26",
+   "groups": [
+    "lightgun"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/erebus/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-erebus.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-erebus.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/erebus.mp4"
+  },
+  {
+   "slug": "bunker-zero",
+   "title": "Bunker Zero",
+   "short": "Bunker Zero",
+   "tag": "Light-gun turret defence. One laser against a machine army and its giants.",
+   "color": "#3fe8ff",
+   "groups": [
+    "ios",
+    "lightgun"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/bunker-zero/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-bunker-zero.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-bunker-zero.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/bunker-zero.mp4"
+  },
+  {
+   "slug": "gun-range",
+   "title": "Gun Range",
+   "short": "Gun Range",
+   "tag": "Light-gun target shooting against the clock.",
+   "color": "#ff6a1f",
+   "groups": [
+    "lightgun"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/gun-range/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-gun-range.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-gun-range.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/gun-range.mp4"
+  },
+  {
+   "slug": "snakey-quest",
+   "title": "Snakey Quest",
+   "short": "Snakey Quest",
+   "tag": "Sword and magic against goblins, trolls and dragonkin.",
+   "color": "#e0a94a",
+   "groups": [
+    "controller"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/snakey-quest/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-snakey-quest.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-snakey-quest.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/snakey-quest.mp4"
+  },
+  {
+   "slug": "demo-blaster",
+   "title": "Demo Blaster",
+   "short": "Demo Blaster",
+   "tag": "Light-gun demolition. A giant robot, an arm cannon and a city to take apart.",
+   "color": "#ff5a1f",
+   "groups": [
+    "lightgun"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/demo-blaster/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-demo-blaster.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-demo-blaster.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/demo-blaster.mp4"
+  },
+  {
+   "slug": "motion-bowling",
+   "title": "Motion Bowling",
+   "short": "Motion Bowling",
+   "tag": "Bowl with your own arm on a webcam, or play with the mouse.",
+   "color": "#d3271a",
+   "groups": [
+    "motion"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/motion-bowling/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-motion-bowling.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-motion-bowling.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/motion-bowling.mp4"
+  },
+  {
+   "slug": "motion-golf",
+   "title": "Motion Golf",
+   "short": "Motion Golf",
+   "tag": "A full driving range at home. Swing with your webcam, or play with the mouse.",
+   "color": "#e8a33c",
+   "groups": [
+    "motion"
+   ],
+   "play": "https://jakey-snakey-studios.github.io/motion-golf/",
+   "picture": "https://jakey-snakey-studios.github.io/arcade/tex/scr-motion-golf.webp",
+   "logo": "https://jakey-snakey-studios.github.io/arcade/tex/logo-motion-golf.webp",
+   "clip": "https://jakey-snakey-studios.github.io/showcase/clips/motion-golf.mp4"
+  }
+ ]
+}
