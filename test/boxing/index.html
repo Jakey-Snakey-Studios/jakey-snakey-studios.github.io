@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:"><link rel="icon" href="data:,"><title>Motion Boxing Punch Test (Working Name)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="ui.css"><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head><body>
+<canvas id="c"></canvas>
+<div id="hud" class="off"><div class="man"><b>You</b><div class="hp"><i id="hpP"></i></div></div><div id="clock">90</div><div class="man far"><b>Opponent</b><div class="hp"><i id="hpE"></i></div></div></div>
+<div id="tell" role="status"></div><div id="big" role="status"></div><div id="seen"></div><div id="warn" role="alert"></div>
+<div id="step" hidden><h2 id="sT"></h2><p id="sD"></p><div id="dots"></div></div>
+<div id="load"><h1>Punch Test</h1><div class="bar"><i></i></div><p id="loadMsg"></p><button id="retry" class="go" hidden>Try Again</button></div>
+<main id="menu" hidden><div id="card"><h1 id="mT">Motion Boxing</h1><p class="tag" id="mD">Punch Test. Working name, early build, stand-in room.</p><div id="res"></div>
+<div class="row"><button class="go" id="bCheck">Punch Check</button><button class="go" id="bEasy">Fight, Easy</button><button class="go" id="bNorm">Fight, Normal</button></div>
+<p class="how"><b>Webcam:</b> stand back until your head, hips and fists all fit in the picture. Clear the space around you. You only see a 3D figure; the video stays on this computer and is never shown or saved.</p>
+<div class="keys"><b>Straight</b><span>Left or Right Click</span><b>Hook</b><span>Q or E</span><b>Uppercut</b><span>Z or C</span><b>Guard</b><span>Hold Space</span><b>Duck</b><span>Hold S</span><b>Lean</b><span>Hold A or D</span></div>
+<div class="row small"><button id="bMode"></button><button id="bSave" hidden>Save Punch Data</button><button id="bCred">Credits</button></div><p id="info"></p></div></main>
+<dialog id="cred"><h2>Credits</h2><div id="credT"></div><button id="credX">Close</button></dialog>
+<video id="v" playsinline muted hidden></video><script type="module" src="main.js"></script></body></html>
