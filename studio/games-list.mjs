@@ -17,4 +17,7 @@ const out = { site: SITE + '/showcase/', groups: groups.map(g => ({ id: g.id, ti
   games: games.map(g => ({ slug: g.slug, title: g.title, short: g.short || g.title, tag: g.tag, color: g.c, groups: groups.filter(k => k.games.includes(g.slug)).map(k => k.id),
     play: `${SITE}/${g.slug}/`, picture: `${SITE}/arcade/tex/scr-${g.slug}.webp`, logo: `${SITE}/arcade/tex/logo-${g.slug}.webp`, clip: `${SITE}/showcase/clips/${g.slug}.mp4` })) };
 fs.writeFileSync(at('showcase/games.json'), JSON.stringify(out, null, 1) + '\n');
+// The page also carries the plain list, as it did before 29 Dec 2026, for anything that reads the games out of the page itself.
+const page = at('showcase/index.html'), q = v => JSON.stringify(v), old = '/* PLAIN-LIST made by studio/games-list.mjs, not used by this page\nconst GAMES = [\n' + games.map(g => `  {slug:'${g.slug}', title:${q(g.title)}, ${g.short ? `short:${q(g.short)}, ` : ''}tag:${q(g.tag)}, c:'${g.c}'${g.flat ? ', flat:1' : ''}},`).join('\n') + '\n];\nPLAIN-LIST */';
+let h = fs.readFileSync(page, 'utf8'); h = /\/\* PLAIN-LIST[\s\S]*?PLAIN-LIST \*\//.test(h) ? h.replace(/\/\* PLAIN-LIST[\s\S]*?PLAIN-LIST \*\//, () => old) : h.replace("'use strict';\n", () => "'use strict';\n" + old + '\n'); fs.writeFileSync(page, h);
 console.log(groups.map(g => `${g.title}: ${g.games.length}`).join(', '), '·', games.length, 'games');
