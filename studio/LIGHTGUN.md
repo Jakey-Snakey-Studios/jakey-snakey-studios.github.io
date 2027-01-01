@@ -41,6 +41,13 @@ So the beat is 0.1 s:
 4. Hide the held gun while `JSSGun.on`.
 5. `JSSGun.shot('pistol')` for each round fired (`light`, `pistol`, `auto`, `magnum`, `rifle`, `shotgun`), `JSSGun.impact` for each hit, `JSSGun.near` for near misses.
 6. A controller that steers the game's own crosshair calls `JSSGun.pad(true)`.
+7. **Light the button that the shot will press.** With a saved calibration, CSS `:hover` follows the raw gun and lights a neighbour; the module marks the right button with `.jgHot`. So never style plain `:hover` on a button. Write both, and `:where` keeps the rule's strength as it was:
+
+   ```css
+   :where(html:not(.jss-lg)) .btn:hover, :where(html.jss-lg) .btn.jgHot, .btn:focus-visible { /* the lit look */ }
+   ```
+
+   The `html.jss-lg` part matters: without it the button stays lit after the mode is turned off. Found in Gun Range 0.12.1 (1 Jan 2027). Check with its `tools/qa/gunpress.mjs`, a simulated gun with a calibration that presses every button.
 
 Test switches: `?lightgun` turns the mode on, `?lightgun=0` off, `?window` keeps the page out of full screen.
 
