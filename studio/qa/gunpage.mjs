@@ -1,8 +1,9 @@
 // Any shooter's real page with a stand-in X-Gunner: opens Light Gun Set-Up, connects with a real mouse, lists failed files and errors. About 20 seconds, draws on the processor.
 // node studio/qa/gunpage.mjs <game folder or https address> [page]   PW=folder of playwright-core
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+import os from 'node:os'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const PW = process.env.PW || path.resolve(import.meta.dirname, '../../../bunker-zero/tools/node_modules/playwright-core'), { chromium } = await import(pathToFileURL(path.join(PW, 'index.mjs'))), [at, page = ''] = process.argv.slice(2), web = /^https/.test(at), ROOT = path.resolve(at);
 const M = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
+if (os.freemem() < 8 * 2 ** 30) { console.log('NOT RUN: under 8 GB of memory free (studio rule)'); process.exit(3) }
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': M[path.extname(f)] || 'application/octet-stream' }); r.end(d) }) }).listen(0);
 const br = await chromium.launch({ channel: 'msedge', headless: true, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), lim = setTimeout(() => { console.log('TIME LIMIT'); br.close(); process.exit(1) }, 75000); let bad = 1;
 try { const pg = await br.newPage({ viewport: { width: 960, height: 540 } }), er = []; pg.on('pageerror', e => er.push(e.message)); pg.on('response', r => r.status() >= 400 && !/favicon/.test(r.url()) && er.push(r.status() + ' ' + r.url()));
