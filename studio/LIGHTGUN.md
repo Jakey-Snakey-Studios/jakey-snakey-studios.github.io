@@ -37,6 +37,7 @@ So the beat is 0.1 s:
 1. Copy both files into `lib/`. Make the script the **first** one in `<head>`, before the game's code: `<script src="lib/jss-lightgun.js?v=VERSION"></script>`.
 2. `JSSGun.hook({ playing: () => ..., changed: on => ..., own: '#crosshair', grow: '.btn' })`. `playing` is true only while shots count.
 3. Two settings buttons: `<button data-jss-gun="mode">` and `<button data-jss-gun="setup">`. The module fills them in.
+   And the Gun Kick row (1.1): a `<span data-jss-gun="kicknote">`, `<button data-jss-gun="try" data-kinds="magnum:Magnum,shotgun:Shotgun">`, `<button data-jss-gun="kick">`, and `kickadd` only where two can play. Copy it from Steel Badge's Settings.
 4. Hide the held gun while `JSSGun.on`.
 5. `JSSGun.shot('pistol')` for each round fired (`light`, `pistol`, `auto`, `magnum`, `rifle`, `shotgun`), `JSSGun.impact` for each hit, `JSSGun.near` for near misses.
 6. A controller that steers the game's own crosshair calls `JSSGun.pad(true)`.
