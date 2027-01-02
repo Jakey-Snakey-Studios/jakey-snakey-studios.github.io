@@ -19,6 +19,7 @@ Read from the X-Gunner's own program (V261222) and firmware (V261214) on 1 Jan 2
 
 - **Single:** one pull is one click.
 - **Rapid:** 10 clicks a second from the factory, 1 to 15 in its settings, for as long as the trigger is held.
+- **Several games open:** one page at a time can hold the gun. `gunlink.js` 1.2 passes it to the page in front and takes it back on return. Check with `node studio/qa/guntabs.mjs`.
 - **Connecting:** a button that connects the gun must not also ask for full screen: one press allows the browser one thing, and its port list was refused (Jacob, 1 Jan 2027: "couldn't connect"). Give a game's own connect button `data-jss-port`. Check with `node studio/qa/gunconnect.mjs` and `node studio/qa/gunlink.mjs`.
 - **Kick:** the coil needs 70 ms between two kicks. 10 a second (100 ms) is safe.
 
